@@ -101,13 +101,17 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/health", get(health))
         .route("/api/status", get(status))
         .route("/api/dokumente", get(liste))
+        .route("/api/typen", get(typen))
         .route("/api/suche", get(suche))
         //axums DefaultBodyLimit (2 MB) wäre für gescannte Dokumente zu klein.
         .route(
             "/api/dokumente/upload",
             post(upload).layer(DefaultBodyLimit::max(100 * 1024 * 1024)),
         )
-        .route("/api/dokumente/{id}", delete(loeschen))
+        .route(
+            "/api/dokumente/{id}",
+            get(dokument_detail).delete(loeschen).patch(dokument_aidern),
+        )
         .with_state(zustand);
 
     println!("Athenaeum-Server lauscht auf http://{addr}");
@@ -140,7 +144,8 @@ async fn status(State(zustand): State<Geteilter>) -> Json<Value> {
 async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
     let conn = zustand.db.lock().unwrap();
     let mut stmt = match conn.prepare(
-        "SELECT id, titel, angelegt, sha256, length(coalesce(inhalt,'')) FROM dokument ORDER BY id DESC",
+        "SELECT d.id, d.titel, d.angelegt, d.sha256, length(coalesce(d.inhalt,'')), d.typ_id, t.name
+         FROM dokument d LEFT JOIN dokument_typ t ON t.id = d.typ_id ORDER BY d.id DESC",
     ) {
         Ok(s) => s,
         Err(e) => return Json(json!({ "fehler": e.to_string() })),
@@ -153,6 +158,8 @@ async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
                 "angelegt": r.get::<_, String>(2)?,
                 "sha256": r.get::<_, String>(3)?,
                 "text_laenge": r.get::<_, i64>(4)?,
+                "typ_id": r.get::<_, Option<i64>>(5)?,
+                "typ": r.get::<_, Option<String>>(6)?,
             }))
         })
         .map(|rows| rows.filter_map(Result::ok).collect())
@@ -222,6 +229,79 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
         };
     }
     Json(json!({ "fehler": "Es wurde kein Dateifeld 'datei' übermittelt." }))
+}
+
+/// Alle Dokumenttypen mit Anzahl zugeordneter Dokumente (für die Navigation).
+async fn typen(State(zustand): State<Geteilter>) -> Json<Value> {
+    let conn = zustand.db.lock().unwrap();
+    let mut stmt = match conn.prepare(
+        "SELECT t.id, t.name, COUNT(d.id) FROM dokument_typ t
+         LEFT JOIN dokument d ON d.typ_id = t.id GROUP BY t.id ORDER BY t.name",
+    ) {
+        Ok(s) => s,
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    };
+    let zeilen: Vec<Value> = stmt
+        .query_map([], |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "name": r.get::<_, String>(1)?,
+                "anzahl": r.get::<_, i64>(2)?,
+            }))
+        })
+        .map(|rows| rows.filter_map(Result::ok).collect())
+        .unwrap_or_default();
+    Json(json!({ "typen": zeilen }))
+}
+
+/// Ein Dokument im Detail (inkl. Volltext) für die Vorschau.
+async fn dokument_detail(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
+    let conn = zustand.db.lock().unwrap();
+    match conn.query_row(
+        "SELECT d.id, d.titel, d.angelegt, d.inhalt, d.sha256, d.typ_id, t.name
+         FROM dokument d LEFT JOIN dokument_typ t ON t.id = d.typ_id WHERE d.id = ?1",
+        [id],
+        |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "titel": r.get::<_, String>(1)?,
+                "angelegt": r.get::<_, String>(2)?,
+                "inhalt": r.get::<_, Option<String>>(3)?,
+                "sha256": r.get::<_, String>(4)?,
+                "typ_id": r.get::<_, Option<i64>>(5)?,
+                "typ": r.get::<_, Option<String>>(6)?,
+            }))
+        },
+    ) {
+        Ok(v) => Json(v),
+        Err(_) => Json(json!({ "fehler": "Dokument nicht gefunden" })),
+    }
+}
+
+/// Dokument verändern: Titel und/oder Typ zuordnen.
+async fn dokument_aidern(
+    State(zustand): State<Geteilter>,
+    Path(id): Path<i64>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let mut conn = zustand.db.lock().unwrap();
+    if let Some(titel) = felder.get("titel").and_then(|v| v.as_str()) {
+        conn.execute("UPDATE dokument SET titel = ?1 WHERE id = ?2", rusqlite::params![titel, id])
+            .ok();
+    }
+    if let Some(v) = felder.get("typ_id") {
+        match v.as_i64() {
+            Some(tid) => {
+                conn.execute("UPDATE dokument SET typ_id = ?1 WHERE id = ?2", rusqlite::params![tid, id])
+                    .ok();
+            }
+            None => {
+                conn.execute("UPDATE dokument SET typ_id = NULL WHERE id = ?1", [id])
+                    .ok();
+            }
+        };
+    }
+    Json(json!({ "ok": true }))
 }
 
 /// Dokument löschen: Zeile aus der DB und Datei im Archiv entfernen.
