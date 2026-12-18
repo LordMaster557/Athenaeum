@@ -32,7 +32,9 @@ h1{font-family:"EB Garamond","Palatino Linotype",Georgia,serif;
 .unter{color:var(--sekundaer);font-size:12.5px;margin-top:1px}
 /* Layout: Sidebar + Hauptbereich */
 .layout{display:flex;max-width:1200px;margin:0 auto;padding:20px 20px 60px;gap:22px}
-aside{width:200px;flex-shrink:0}
+/* Sidebar bleibt beim Scrollen stehen (wie eine macOS-Quellenleiste). */
+aside{width:200px;flex-shrink:0;position:sticky;top:116px;align-self:flex-start;
+  max-height:calc(100vh - 132px);overflow-y:auto;padding-right:6px}
 .navitem{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;
   background:none;border:none;color:var(--sekundaer);font:inherit;font-size:13.5px;
   padding:8px 12px;border-radius:10px;cursor:pointer;text-align:left}
@@ -260,6 +262,14 @@ async function oeffnen(id){
       <input id="neuer-bereich" type="text" placeholder="Neuer Bereich …" style="min-width:130px;padding:7px 12px">
       <button onclick="bereichHinzufuegen()">Hinzufügen</button>
     </div>
+    <div class="navkopf" style="margin:12px 0 0">Stichworte</div>
+    <div class="chip-zeile">
+      ${(d.stichworte||[]).map((w,i)=>`<span class="chip" title="Klick zum Entfernen" style="cursor:pointer" onclick="stichwortLoeschen(${id},${i})">${fluchter(w)}</span>`).join('')}
+    </div>
+    <div class="zeile" style="margin-top:6px">
+      <input id="neues-stichwort" type="text" placeholder="Stichwort …" style="min-width:130px;padding:7px 12px">
+      <button onclick="stichwortHinzufuegen(${id})">Hinzufügen</button>
+    </div>
     <img src="/api/dokumente/${id}/vorschau" alt="Seitenvorschau"
       onerror="this.remove()"
       style="width:100%;border-radius:10px;margin-top:10px;border:1px solid var(--hairline)">
@@ -270,6 +280,25 @@ async function oeffnen(id){
       <button onclick="schliessen()">Schließen</button>
     </div>`;
   aktualisieren();
+}
+
+// Stichworte eines Dokuments pflegen (ersetzen die vollständige Liste).
+async function setzeStichworte(id, liste){
+  await fetch('/api/dokumente/'+id, {method:'PATCH',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({stichworte: liste})});
+}
+function stichwortLoeschen(id, i){
+  const cur = (letztesDetail.stichworte||[]).slice();
+  cur.splice(i,1);
+  setzeStichworte(id, cur).then(()=>oeffnen(id));
+}
+function stichwortHinzufuegen(id){
+  const inp = document.getElementById('neues-stichwort');
+  const w = inp.value.trim(); if(!w) return;
+  const cur = (letztesDetail.stichworte||[]).slice();
+  if(!cur.includes(w)) cur.push(w);
+  inp.value = '';
+  setzeStichworte(id, cur).then(()=>oeffnen(id));
 }
 
 // Neuen Bereich direkt aus der Sidebar anlegen (ohne Dokument-Kontext).

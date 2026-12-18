@@ -34,6 +34,13 @@ CREATE TABLE IF NOT EXISTS dokument_tag (
     PRIMARY KEY (dokument_id, tag_id)
 );
 
+-- Stichworte je Dokument (editierbar in der Vorschau).
+CREATE TABLE IF NOT EXISTS dokument_stichwort (
+    dokument_id INTEGER NOT NULL REFERENCES dokument(id) ON DELETE CASCADE,
+    wort        TEXT NOT NULL,
+    PRIMARY KEY (dokument_id, wort)
+);
+
 -- Auto-Regeln / späteres LLM: Vorschläge, die der Nutzer annimmt oder ablehnt.
 CREATE TABLE IF NOT EXISTS vorschlaege (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,

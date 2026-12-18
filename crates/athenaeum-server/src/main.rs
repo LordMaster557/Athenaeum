@@ -338,16 +338,32 @@ async fn vorschlaege_liste(State(zustand): State<Geteilter>) -> Json<Value> {
 /// Vorschlag annehmen: Typ setzen und Bereiche an das Dokument anhängen.
 async fn vorschlag_annehmen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
     let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
-    let zeile: Option<(Option<i64>, String, i64)> = conn
+    let zeile: Option<(Option<i64>, String, i64, String)> = conn
         .query_row(
-            "SELECT typ_id, tag_ids, dokument_id FROM vorschlaege WHERE id = ?1 AND status = 'offen'",
+            "SELECT typ_id, tag_ids, dokument_id, begruendung FROM vorschlaege WHERE id = ?1 AND status = 'offen'",
             [id],
-            |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)),
+            |r| {
+                Ok((
+                    r.get::<_, Option<i64>>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, String>(3)?,
+                ))
+            },
         )
         .ok();
-    let Some((typ_id, tag_ids, dokument_id)) = zeile else {
+    let Some((typ_id, tag_ids, dokument_id, begruendung)) = zeile else {
         return Json(json!({ "fehler": "Vorschlag nicht gefunden" }));
     };
+    // Die Stichworte, aus denen der Vorschlag entstand, werden Initial-Stichworte
+    // des Dokuments - von dort kann man sie in der Vorschau weiter bearbeiten.
+    for w in begruendung.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        conn.execute(
+            "INSERT OR IGNORE INTO dokument_stichwort (dokument_id, wort) VALUES (?1, ?2)",
+            rusqlite::params![dokument_id, w],
+        )
+        .ok();
+    }
     if let Some(tid) = typ_id {
         conn.execute(
             "UPDATE dokument SET typ_id = ?1 WHERE id = ?2",
@@ -476,6 +492,14 @@ async fn typen(State(zustand): State<Geteilter>) -> Json<Value> {
 /// Ein Dokument im Detail (inkl. Volltext und Bereichen) für die Vorschau.
 async fn dokument_detail(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
     let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let stichworte: Vec<String> = conn
+        .prepare("SELECT wort FROM dokument_stichwort WHERE dokument_id = ?1 ORDER BY wort")
+        .map(|mut s| {
+            s.query_map([id], |r| r.get::<_, String>(0))
+                .map(|rows| rows.filter_map(Result::ok).collect())
+                .unwrap_or_default()
+        })
+        .unwrap_or_default();
     let bereiche: Vec<Value> = conn
         .prepare(
             "SELECT tg.id, tg.name FROM tag tg JOIN dokument_tag dt ON dt.tag_id = tg.id
@@ -503,6 +527,7 @@ async fn dokument_detail(State(zustand): State<Geteilter>, Path(id): Path<i64>) 
                 "typ_id": r.get::<_, Option<i64>>(5)?,
                 "typ": r.get::<_, Option<String>>(6)?,
                 "bereiche": bereiche.clone(),
+                "stichworte": stichworte.clone(),
             }))
         },
     ) {
@@ -533,6 +558,22 @@ async fn dokument_aidern(
                     .ok();
             }
         };
+    }
+    // Stichworte ersetzen: die Liste im Body ist die neue, vollständige Auswahl.
+    if let Some(arr) = felder.get("stichworte").and_then(|v| v.as_array()) {
+        conn.execute("DELETE FROM dokument_stichwort WHERE dokument_id = ?1", [id])
+            .ok();
+        for w in arr {
+            if let Some(s) = w.as_str() {
+                if !s.trim().is_empty() {
+                    conn.execute(
+                        "INSERT OR IGNORE INTO dokument_stichwort (dokument_id, wort) VALUES (?1, ?2)",
+                        rusqlite::params![id, s.trim()],
+                    )
+                    .ok();
+                }
+            }
+        }
     }
     // Bereiche (Tags) ersetzen: die Liste im Body ist die neue, vollständige Auswahl.
     if let Some(arr) = felder.get("bereiche").and_then(|v| v.as_array()) {
