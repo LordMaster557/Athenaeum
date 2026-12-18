@@ -129,7 +129,7 @@ async fn health() -> (StatusCode, Json<Value>) {
 /// Kleine Statusübersicht: Version, Laufzeit, Anzahl Dokumente.
 async fn status(State(zustand): State<Geteilter>) -> Json<Value> {
     let anzahl: i64 = {
-        let conn = zustand.db.lock().unwrap();
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
         conn.query_row("SELECT COUNT(*) FROM dokument", [], |r| r.get(0)).unwrap_or(-1)
     };
     Json(json!({
@@ -143,7 +143,7 @@ async fn status(State(zustand): State<Geteilter>) -> Json<Value> {
 
 /// Alle Dokumente (neueste zuerst), ohne den vollen Text.
 async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
-    let conn = zustand.db.lock().unwrap();
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let mut stmt = match conn.prepare(
         "SELECT d.id, d.titel, d.angelegt, d.sha256, length(coalesce(d.inhalt,'')), d.typ_id, t.name,
                 GROUP_CONCAT(tg.name, ',')
@@ -184,7 +184,7 @@ async fn suche(
     }
     // Anführungszeichen neutralisieren und als Phrase suchen – robust gegen FTS-Spezialzeichen.
     let sicher = frage.replace('"', "\"\"");
-    let conn = zustand.db.lock().unwrap();
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let mut stmt = match conn.prepare(
         "SELECT d.id, d.titel, d.angelegt, snippet(dokument_fts, 1, '[', ']', '…', 12)
          FROM dokument_fts f JOIN dokument d ON d.id = f.rowid
@@ -218,7 +218,7 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
             Ok(b) => b,
             Err(e) => return Json(json!({ "fehler": format!("Datei kann nicht gelesen werden: {e}") })),
         };
-        let mut conn = zustand.db.lock().unwrap();
+        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
         return match ingest::ingest(
             &mut conn,
             &zustand.konfig.data_dir,
@@ -239,7 +239,7 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
 
 /// Alle Bereiche (Tags) mit Anzahl zugeordneter Dokumente (für die Navigation).
 async fn tags(State(zustand): State<Geteilter>) -> Json<Value> {
-    let conn = zustand.db.lock().unwrap();
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let mut stmt = match conn.prepare(
         "SELECT t.id, t.name, COUNT(dt.dokument_id) FROM tag t
          LEFT JOIN dokument_tag dt ON dt.tag_id = t.id GROUP BY t.id ORDER BY t.name",
@@ -266,7 +266,7 @@ async fn tag_anlegen(State(zustand): State<Geteilter>, Json(felder): Json<Value>
         Some(n) if !n.trim().is_empty() => n.trim().to_string(),
         _ => return Json(json!({ "fehler": "name fehlt" })),
     };
-    let mut conn = zustand.db.lock().unwrap();
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     conn.execute("INSERT OR IGNORE INTO tag (name) VALUES (?1)", [&name])
         .ok();
     let id: i64 = conn
@@ -277,7 +277,7 @@ async fn tag_anlegen(State(zustand): State<Geteilter>, Json(felder): Json<Value>
 
 /// Alle Dokumenttypen mit Anzahl zugeordneter Dokumente (für die Navigation).
 async fn typen(State(zustand): State<Geteilter>) -> Json<Value> {
-    let conn = zustand.db.lock().unwrap();
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let mut stmt = match conn.prepare(
         "SELECT t.id, t.name, COUNT(d.id) FROM dokument_typ t
          LEFT JOIN dokument d ON d.typ_id = t.id GROUP BY t.id ORDER BY t.name",
@@ -300,7 +300,7 @@ async fn typen(State(zustand): State<Geteilter>) -> Json<Value> {
 
 /// Ein Dokument im Detail (inkl. Volltext und Bereichen) für die Vorschau.
 async fn dokument_detail(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
-    let conn = zustand.db.lock().unwrap();
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let bereiche: Vec<Value> = conn
         .prepare(
             "SELECT tg.id, tg.name FROM tag tg JOIN dokument_tag dt ON dt.tag_id = tg.id
@@ -342,7 +342,7 @@ async fn dokument_aidern(
     Path(id): Path<i64>,
     Json(felder): Json<Value>,
 ) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap();
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(titel) = felder.get("titel").and_then(|v| v.as_str()) {
         conn.execute("UPDATE dokument SET titel = ?1 WHERE id = ?2", rusqlite::params![titel, id])
             .ok();
@@ -378,7 +378,7 @@ async fn dokument_aidern(
 
 /// Dokument löschen: Zeile aus der DB und Datei im Archiv entfernen.
 async fn loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap();
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let pfad: Option<String> = conn
         .query_row("SELECT archiv_pfad FROM dokument WHERE id = ?1", [id], |r| r.get(0))
         .ok();
@@ -427,7 +427,7 @@ async fn watch_task(zustand: Geteilter) {
                     .unwrap_or_else(|| "unbenannt".into());
 
                 let ergebnis = {
-                    let mut conn = zustand.db.lock().unwrap();
+                    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
                     ingest::ingest(
                         &mut conn,
                         &zustand.konfig.data_dir,

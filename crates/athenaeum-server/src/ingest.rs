@@ -61,7 +61,14 @@ pub fn ingest(
         ocr_text = String::from_utf8_lossy(inhalt).to_string();
     } else if ext == "pdf" {
         // 4a. Eingebettete Textebene (digital erzeugte PDFs) – ohne externe Tools.
-        let textebene = pdf_extract::extract_text_from_mem(inhalt).unwrap_or_default();
+        //     pdf-extract kann bei kaputten PDFs paniken: catch_unwind hält den
+        //     Server am Leben, das Dokument fällt dann auf den OCR-Zweig zurück.
+        let textebene = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            pdf_extract::extract_text_from_mem(inhalt)
+        }))
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or_default();
         if textebene.trim().chars().count() > 20 {
             ocr_text = textebene;
         } else {
