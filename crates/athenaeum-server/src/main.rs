@@ -102,6 +102,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/status", get(status))
         .route("/api/dokumente", get(liste))
         .route("/api/typen", get(typen))
+        .route("/api/tags", get(tags).post(tag_anlegen))
         .route("/api/suche", get(suche))
         //axums DefaultBodyLimit (2 MB) wäre für gescannte Dokumente zu klein.
         .route(
@@ -144,8 +145,12 @@ async fn status(State(zustand): State<Geteilter>) -> Json<Value> {
 async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
     let conn = zustand.db.lock().unwrap();
     let mut stmt = match conn.prepare(
-        "SELECT d.id, d.titel, d.angelegt, d.sha256, length(coalesce(d.inhalt,'')), d.typ_id, t.name
-         FROM dokument d LEFT JOIN dokument_typ t ON t.id = d.typ_id ORDER BY d.id DESC",
+        "SELECT d.id, d.titel, d.angelegt, d.sha256, length(coalesce(d.inhalt,'')), d.typ_id, t.name,
+                GROUP_CONCAT(tg.name, ',')
+         FROM dokument d LEFT JOIN dokument_typ t ON t.id = d.typ_id
+         LEFT JOIN dokument_tag dt ON dt.dokument_id = d.id
+         LEFT JOIN tag tg ON tg.id = dt.tag_id
+         GROUP BY d.id ORDER BY d.id DESC",
     ) {
         Ok(s) => s,
         Err(e) => return Json(json!({ "fehler": e.to_string() })),
@@ -160,6 +165,7 @@ async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
                 "text_laenge": r.get::<_, i64>(4)?,
                 "typ_id": r.get::<_, Option<i64>>(5)?,
                 "typ": r.get::<_, Option<String>>(6)?,
+                "tags": r.get::<_, Option<String>>(7)?,
             }))
         })
         .map(|rows| rows.filter_map(Result::ok).collect())
@@ -231,6 +237,44 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
     Json(json!({ "fehler": "Es wurde kein Dateifeld 'datei' übermittelt." }))
 }
 
+/// Alle Bereiche (Tags) mit Anzahl zugeordneter Dokumente (für die Navigation).
+async fn tags(State(zustand): State<Geteilter>) -> Json<Value> {
+    let conn = zustand.db.lock().unwrap();
+    let mut stmt = match conn.prepare(
+        "SELECT t.id, t.name, COUNT(dt.dokument_id) FROM tag t
+         LEFT JOIN dokument_tag dt ON dt.tag_id = t.id GROUP BY t.id ORDER BY t.name",
+    ) {
+        Ok(s) => s,
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    };
+    let zeilen: Vec<Value> = stmt
+        .query_map([], |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "name": r.get::<_, String>(1)?,
+                "anzahl": r.get::<_, i64>(2)?,
+            }))
+        })
+        .map(|rows| rows.filter_map(Result::ok).collect())
+        .unwrap_or_default();
+    Json(json!({ "tags": zeilen }))
+}
+
+/// Neuen Bereich anlegen (falls noch nicht vorhanden); liefert id + name.
+async fn tag_anlegen(State(zustand): State<Geteilter>, Json(felder): Json<Value>) -> Json<Value> {
+    let name = match felder.get("name").and_then(|v| v.as_str()) {
+        Some(n) if !n.trim().is_empty() => n.trim().to_string(),
+        _ => return Json(json!({ "fehler": "name fehlt" })),
+    };
+    let mut conn = zustand.db.lock().unwrap();
+    conn.execute("INSERT OR IGNORE INTO tag (name) VALUES (?1)", [&name])
+        .ok();
+    let id: i64 = conn
+        .query_row("SELECT id FROM tag WHERE name = ?1", [&name], |r| r.get(0))
+        .unwrap_or(0);
+    Json(json!({ "id": id, "name": name }))
+}
+
 /// Alle Dokumenttypen mit Anzahl zugeordneter Dokumente (für die Navigation).
 async fn typen(State(zustand): State<Geteilter>) -> Json<Value> {
     let conn = zustand.db.lock().unwrap();
@@ -254,9 +298,22 @@ async fn typen(State(zustand): State<Geteilter>) -> Json<Value> {
     Json(json!({ "typen": zeilen }))
 }
 
-/// Ein Dokument im Detail (inkl. Volltext) für die Vorschau.
+/// Ein Dokument im Detail (inkl. Volltext und Bereichen) für die Vorschau.
 async fn dokument_detail(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
     let conn = zustand.db.lock().unwrap();
+    let bereiche: Vec<Value> = conn
+        .prepare(
+            "SELECT tg.id, tg.name FROM tag tg JOIN dokument_tag dt ON dt.tag_id = tg.id
+             WHERE dt.dokument_id = ?1 ORDER BY tg.name",
+        )
+        .map(|mut s| {
+            s.query_map([id], |r| {
+                Ok(json!({ "id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)? }))
+            })
+            .map(|rows| rows.filter_map(Result::ok).collect())
+            .unwrap_or_default()
+        })
+        .unwrap_or_default();
     match conn.query_row(
         "SELECT d.id, d.titel, d.angelegt, d.inhalt, d.sha256, d.typ_id, t.name
          FROM dokument d LEFT JOIN dokument_typ t ON t.id = d.typ_id WHERE d.id = ?1",
@@ -270,6 +327,7 @@ async fn dokument_detail(State(zustand): State<Geteilter>, Path(id): Path<i64>) 
                 "sha256": r.get::<_, String>(4)?,
                 "typ_id": r.get::<_, Option<i64>>(5)?,
                 "typ": r.get::<_, Option<String>>(6)?,
+                "bereiche": bereiche.clone(),
             }))
         },
     ) {
@@ -301,6 +359,20 @@ async fn dokument_aidern(
             }
         };
     }
+    // Bereiche (Tags) ersetzen: die Liste im Body ist die neue, vollständige Auswahl.
+    if let Some(arr) = felder.get("bereiche").and_then(|v| v.as_array()) {
+        conn.execute("DELETE FROM dokument_tag WHERE dokument_id = ?1", [id])
+            .ok();
+        for t in arr {
+            if let Some(tid) = t.as_i64() {
+                conn.execute(
+                    "INSERT OR IGNORE INTO dokument_tag (dokument_id, tag_id) VALUES (?1, ?2)",
+                    rusqlite::params![id, tid],
+                )
+                .ok();
+            }
+        }
+    }
     Json(json!({ "ok": true }))
 }
 
@@ -309,6 +381,8 @@ async fn loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json
     let mut conn = zustand.db.lock().unwrap();
     let pfad: Option<String> = conn
         .query_row("SELECT archiv_pfad FROM dokument WHERE id = ?1", [id], |r| r.get(0))
+        .ok();
+    conn.execute("DELETE FROM dokument_tag WHERE dokument_id = ?1", [id])
         .ok();
     let entfernt = conn
         .execute("DELETE FROM dokument WHERE id = ?1", [id])

@@ -41,6 +41,13 @@ aside{width:200px;flex-shrink:0}
 .navitem .zahl{font-size:11.5px;color:var(--sekundaer)}
 .navkopf{font-size:11.5px;color:var(--sekundaer);text-transform:uppercase;
   letter-spacing:1.2px;margin:16px 12px 6px}
+/* Bereichs-Chips (Tags) */
+.chip{display:inline-block;background:rgba(154,107,255,.18);color:#c9b8ff;
+  border:none;border-radius:999px;padding:3px 10px;font-size:11.5px;margin:0 4px 4px 0}
+button.chip{cursor:pointer;font-family:inherit}
+button.chip:hover{filter:brightness(1.2)}
+button.chip.aktiv{background:var(--akzent);color:#fff}
+.chip-zeile{margin-top:8px}
 .haupt{flex:1;min-width:0;display:grid;gap:18px;align-content:start}
 .dokbereich{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px}
 @media(max-width:900px){.dokbereich{grid-template-columns:1fr}}
@@ -98,6 +105,8 @@ select{background:var(--feld);color:var(--text);border:none;border-radius:999px;
     <button class="navitem aktiv" id="nav-alle" onclick="filtern(null)">
       <span>Alle Dokumente</span><span class="zahl" id="zahl-alle">0</span>
     </button>
+    <div class="navkopf">Bereiche</div>
+    <div id="nav-bereiche"></div>
     <div class="navkopf">Typen</div>
     <div id="nav-typen"></div>
   </aside>
@@ -136,49 +145,72 @@ select{background:var(--feld);color:var(--text);border:none;border-radius:999px;
 const fluchter = s => String(s).replace(/[&<>"']/g, c => (
   {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let typenCache = [];
+let tagsCache = [];
 let aktuellerTyp = null;
+let aktuellerTag = null;
 let gewaehlteId = null;
+let letztesDetail = null;
 
 // Liste + Sidebar aktualisieren (Dokumente und Typen gemeinsam).
 async function aktualisieren(){
-  const [dok, typ] = await Promise.all([
+  const [dok, typ, bereiche] = await Promise.all([
     fetch('/api/dokumente').then(r=>r.json()),
     fetch('/api/typen').then(r=>r.json()),
+    fetch('/api/tags').then(r=>r.json()),
   ]);
   typenCache = typ.typen || [];
+  tagsCache = bereiche.tags || [];
   document.getElementById('zahl-alle').textContent = (dok.dokumente||[]).length;
   document.getElementById('nav-typen').innerHTML = typenCache.map(t =>
     `<button class="navitem ${t.id===aktuellerTyp?'aktiv':''}" onclick="filtern(${t.id})">
        <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span></button>`).join('');
-  document.getElementById('nav-alle').classList.toggle('aktiv', aktuellerTyp===null);
+  document.getElementById('nav-bereiche').innerHTML = tagsCache.length ? tagsCache.map(t =>
+    `<button class="navitem ${t.id===aktuellerTag?'aktiv':''}" onclick="filterTag(${t.id})">
+       <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span></button>`).join('')
+    : '<div class="leer">Noch keine Bereiche.</div>';
+  document.getElementById('nav-alle').classList.toggle('aktiv', aktuellerTyp===null && aktuellerTag===null);
 
-  const list = (dok.dokumente||[]).filter(d => aktuellerTyp===null || d.typ_id===aktuellerTyp);
+  const tagName = aktuellerTag===null ? null : (tagsCache.find(t=>t.id===aktuellerTag)||{}).name;
+  const list = (dok.dokumente||[]).filter(d =>
+    (aktuellerTyp===null || d.typ_id===aktuellerTyp) &&
+    (tagName===null || (d.tags||'').split(',').includes(tagName)));
   document.getElementById('liste').innerHTML = list.length ? list.map(d => `
     <div class="dok waehlbar ${d.id===gewaehlteId?'aktiv':''}" onclick="oeffnen(${d.id})">
       <div><div class="t">${fluchter(d.titel)}</div>
-        <div class="m">${fluchter(d.angelegt)} · ${d.text_laenge} Zeichen${d.typ?' · '+fluchter(d.typ):''}</div></div>
+        <div class="m">${fluchter(d.angelegt)} · ${d.text_laenge} Zeichen${d.typ?' · '+fluchter(d.typ):''}</div>
+        ${(d.tags||'').split(',').filter(Boolean).length ? '<div class="chip-zeile">'+(d.tags||'').split(',').filter(Boolean).map(n=>`<span class="chip">${fluchter(n)}</span>`).join('')+'</div>' : ''}</div>
       <div class="m">${d.sha256.slice(0,8)}…</div>
     </div>`).join('')
     : '<div class="leer">Keine Dokumente in dieser Ansicht. 📄</div>';
 }
 
-function filtern(tid){ aktuellerTyp = tid; aktualisieren(); }
+function filtern(tid){ aktuellerTyp = tid; aktuellerTag = null; aktualisieren(); }
+function filterTag(tid){ aktuellerTag = tid; aktuellerTyp = null; aktualisieren(); }
 
 // Dokument in der Vorschau öffnen.
 async function oeffnen(id){
   gewaehlteId = id;
   const d = await fetch('/api/dokumente/'+id).then(r=>r.json());
   if (d.fehler) return;
+  letztesDetail = d;
   document.getElementById('detail-karte').hidden = false;
   document.getElementById('detail-titel').textContent = 'Vorschau: ' + d.titel;
   const optionen = ['<option value="">— kein Typ —</option>'].concat(
     typenCache.map(t => `<option value="${t.id}" ${d.typ_id===t.id?'selected':''}>${fluchter(t.name)}</option>`)).join('');
   const inhalt = d.inhalt || '';
+  const hatBereich = tid => (d.bereiche||[]).some(b=>b.id===tid);
   document.getElementById('detail-inhalt').innerHTML = `
     <div class="meta">${fluchter(d.angelegt)}</div>
     <div class="meta">sha256: ${d.sha256.slice(0,16)}…</div>
     <div class="trenn"></div>
     <select onchange="typWaehlen(${id}, this.value)">${optionen}</select>
+    <div class="chip-zeile">
+      ${tagsCache.map(t=>`<button class="chip ${hatBereich(t.id)?'aktiv':''}" onclick="toggleBereich(${t.id})">${fluchter(t.name)}</button>`).join('')}
+    </div>
+    <div class="zeile" style="margin-top:6px">
+      <input id="neuer-bereich" type="text" placeholder="Neuer Bereich …" style="min-width:130px;padding:7px 12px">
+      <button onclick="bereichHinzufuegen()">Hinzufügen</button>
+    </div>
     <div class="vorschau">${fluchter(inhalt.slice(0,600))}${inhalt.length>600?' …':''}</div>
     <div class="trenn"></div>
     <div class="zeile">
@@ -186,6 +218,33 @@ async function oeffnen(id){
       <button onclick="schliessen()">Schließen</button>
     </div>`;
   aktualisieren();
+}
+
+// Bereich (Tag) zu- oder abwählen; die Liste im Body ist die neue Auswahl.
+async function setzeBereiche(ids){
+  await fetch('/api/dokumente/'+letztesDetail.id, {method:'PATCH',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({bereiche: ids})});
+}
+async function toggleBereich(tid){
+  const cur = new Set((letztesDetail.bereiche||[]).map(b=>b.id));
+  if (cur.has(tid)) cur.delete(tid); else cur.add(tid);
+  await setzeBereiche([...cur]);
+  oeffnen(letztesDetail.id);
+}
+async function bereichHinzufuegen(){
+  const inp = document.getElementById('neuer-bereich');
+  const name = inp.value.trim();
+  if (!name || !letztesDetail) return;
+  const r = await fetch('/api/tags', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})}).then(r=>r.json());
+  if (r.id) {
+    const cur = new Set((letztesDetail.bereiche||[]).map(b=>b.id));
+    cur.add(r.id);
+    await setzeBereiche([...cur]);
+    inp.value = '';
+    await aktualisieren();
+    oeffnen(letztesDetail.id);
+  }
 }
 
 function typWaehlen(id, val){
