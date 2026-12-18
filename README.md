@@ -61,24 +61,32 @@ Ohne Config gelten die eingebauten Standards in `crates/athenaeum-server/src/rul
 Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 (0 Beanstandungen, Stand 17.12.2026).
 
-## Status (17.12.2026)
+## Status (18.12.2026, Abend)
 
-- Phase 0 + 1 erreicht und **live auf dem RasPi** („Raspi-Guard", 192.0.2.10:8420),
-  als systemd-Dienst `athenaeum.service` mit Autostart, Daten unter `/srv/athenaeum`.
-- Funktionen: Upload, OCR (tesseract, deu+eng), Volltextsuche (FTS5),
-  Duplikat-Erkennung (sha256), Watch-Ordner, Lösch-Endpunkt.
-- PDFs: eingebettete Textebene wird direkt gelesen (reines Rust);
-  gescannte PDFs werden über die erste Seite gerastert (poppler/pdftoppm)
-  und per OCR gelesen – Voraussetzung auf dem Server: `poppler-utils`.
-- UI im Apple-/Auris-Look, Kontrast-/Layout-Audit sauber (0 Beanstandungen).
-- Trademark & Schriftbild (18.12.): Master-Icon „Eule auf Säule" mit goldenem
-  Schnabel (Entwurf des Users via NanoBanana3) als 512px-PNG fest in der Binary
-  (`/icon.png`), Header-Icon in Blockhöhe (68px); Wordmark in EB Garamond,
-  UI-Schrift in Inter – beide Open-Source (OFL), fest eingebettet
-  (`/fonts/…woff2`); Gold-Akzent auf „100 % lokal". Frühere SVG-Varianten
-  (P2b etc.) liegen in der Git-Historie.
+- Phase 0–2 erreicht, Phase 3 (Ollama) und 4 (Scanner) teilweise; live auf dem
+  „Raspi-Guard" (192.0.2.10:8420) als systemd-Dienst `athenaeum`, Daten unter
+  `/srv/athenaeum`.
+- Funktionen: Upload mit Fortschritt, OCR (tesseract, deu+eng), PDF-Textebene
+  mit Scan-Fallback (poppler), Volltextsuche (FTS5), sha256-Duplikate,
+  Watch-Ordner, Bereiche & Typen (anlegen/umbenennen/mergen/löschen),
+  editierbare Stichworte, Vorschlags-Queue (Regeln + lokales LLM) mit
+  Annehmen/Ablehnen, Seitenvorschau (PDF-Raster + Bilder), Umbenennen per Dialog.
+- Scanner: HP OfficeJet Pro 8610 per eSCL-Pull auf dem Pi – Einzug-/Glas-Knöpfe,
+  PDF-Ausgabe, Kooldown-Retries, staging gegen halbe Dateien, `scan-fehler.log`.
+- Erkennung: Regeln aus `athenaeum.toml` (`[[regeln]]`) + Ollama (Hauptinstanz:
+  Jellyfin 192.0.2.20 mit qwen2.5:7b, Fallback: Pi mit qwen2.5:1.5b) –
+  immer nur Vorschläge; Scan-Titel setzt die KI automatisch, der Bleistift
+  corrigiert manuell.
+- UI: Design „Gold & Plume", sticky Sidebar mit ruhenden Segmenten,
+  Verwalten-Modus für Bereiche und Typen, Meldungskarte mit Live-Schritten
+  statt Browser-Dialoge, no-cache-Auslieferung der Seite.
+- Backup: täglich 07:30 + bei Anmeldung holt dieser PC `daten/` und spiegelt
+  nach `P:\Athenaeum_Backup` (pCloud-Mount, Mobile sieht den Stand über die
+  pCloud-App); dazu Git-Bundle + DB-Kopie als Sicherheitsnetz.
+- Trademark & Schriftbild: Master-Icon „Eule auf Säule" als PNG fest in der
+  Binary; EB Garamond + Inter eingebettet (OFL); Gold-Akzent auf „100 % lokal".
 - Deploy-Weg: Archiv → `scp` → `cargo build --release` auf dem Pi →
-  `sudo systemctl restart athenaeum`.
+  `sudo systemctl restart athenaeum` (UI per Hard-Reload frisch, da no-cache).
 
 ### Nächste Schritte (Backlog)
 

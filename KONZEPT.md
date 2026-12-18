@@ -95,19 +95,21 @@ Stand: 17.12.2026 – Konzept v0.1
 | Phase | Inhalt | Status |
 |---|---|---|
 | **0 (heute)** | Konzept + Projektgerüst kompiliert, live auf dem RasPi | ✅ |
-| 1 | Upload + Watch-Ordner + Tesseract-OCR + FTS5-Suche | ✅ API steht & lokal getestet; UI offen |
-| 2 | Typen/Tags, Weboberfläche in Auris-Optik, Duplikats-Erkennung | |
-| 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | |
-| 4 | PC-Client (Tauri) inkl. WIA-Scan vom HP OfficeJet | |
+| 1 | Upload + Watch-Ordner + Tesseract-OCR + FTS5-Suche | ✅ |
+| 2 | Typen/Tags, Weboberfläche in Auris-Optik, Duplikats-Erkennung | ✅ inkl. Verwaltung: Bereiche & Typen anlegen/umbenennen/mergen/löschen |
+| 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | ◐ Vorschläge via Ollama (Jellyfin-7b主, Pi-1.5b-Fallback), Annehmen/Ablehnen-Queue; IMAP offen |
+| 4 | PC-Client (Tauri) inkl. WIA-Scan vom HP OfficeJet | ◐ Scanner via eSCL-Pull auf dem Pi (Einzug/Glas-Knöpfe, PDF, Auto-Titel); Tauri-Client offen |
 | 5 | Docker/Install-Dienst, PDF/A-Konvertierung | |
-| 6 | Backup: `daten/` (DB, Config, Archiv) regelmäßig per **rclone → private pCloud**; optional zusätzlich rclone-crypt-Verschlüsselung (eigener Schlüssel, bleibt lokal) | |
+| 6 | Backup: `daten/` regelmäßig → private pCloud | ✅ als Brücke umgesetzt: dieser PC holt `daten/` täglich 07:30 + bei Anmeldung und spiegelt nach `P:\Athenaeum_Backup` (pCloud-Mount); dazu Git-Bundle + DB-Kopie; rclone auf dem Pi später optional |
 
 ## 6. Zielrechner & Netzwerk
 
 - **RasPi 5 (8 GB RAM)**, IP `192.0.2.10` – läuft aktuell mit AdGuard Home.
-- 8 GB RAM reichen locker, um **Ollama direkt auf dem Pi** zu betreiben
-  (kleinere Modelle, z. B. 3B-Klasse, für Auto-Tags/Zusammenfassung).
-  Der Jellyfin-Server bleibt die Ausweich-Option, falls das Modell größer werden soll.
+- **Ollama-Hauptinstanz: Jellyfin-Server 192.0.2.20** (Windows, Ryzen 2700X,
+  32 GB RAM, CPU-Inferenz, qwen2.5:7b; Autostart via geplante Aufgabe,
+  `OLLAMA_HOST=0.0.0.0` fürs LAN). Der Pi ist der **Fallback** (systemd,
+  qwen2.5:1.5b). Die Athenaeum-Config `[ai]` regnet die Reihenfolge:
+  erst Hauptinstanz, dann Fallback – beide immer nur Vorschläge.
 - Deployment auf dem Pi: `athenaeum-server` als **systemd-Dienst** mit eigenem Benutzer,
   Datenordner unter `/srv/athenaeum` (oder auf einer angebundenen Platte).
 - Stand 17.12.2026: SSH-Zugang gefunden und getestet – Pi unter 192.0.2.10
@@ -115,6 +117,11 @@ Stand: 17.12.2026 – Konzept v0.1
 
 ## 7. Offene Punkte
 
-- Drucker-Netzwerkfähigkeiten: kann der OfficeJet direkt nach SMB/FTP scannen?
-- Soll der Web-Zugriff nur im LAN occurrieren (kein Reverse-Proxy nötig) oder auch extern (dann Auth + TLS)?
-- Migrationspfad: besteht schon ein Paperless-ngx-Bestand, der importiert werden soll?
+- Erledigt 18.12.: OfficeJet-Scan per eSCL-Pull (sane-airscan auf dem Pi) –
+  kein SMB/FTP auf dem Drucker nötig; Kooldown-Retries + staging + Fehler-Log.
+- Erledigt 18.12.: kein Paperless-Import nötig – die 201 Dokumente kamen direkt
+  aus dem P:\-Ordner (sha256-verifiziert).
+- Erledigt 18.12.: Web-Zugriff zunächst LAN-only; extern erst mit Auth + TLS.
+- Offen: docx-Extraktion; Design-Feinschliff („final noch nicht");
+  Logon-Trigger fürs Backup (optional, Admin); KI-Vorschläge für den
+  Bestand als Batch-Lauf; Mail-Import (IMAP, Phase 3); Tauri-PC-Client (Phase 4).
