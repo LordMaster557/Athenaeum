@@ -17,17 +17,36 @@ pub struct KiAntwort {
     pub stichworte: Vec<String>,
 }
 
-/// Prompt-Bau: klarer JSON-Auftrag mit Textauszug.
-pub fn prompt_bauen(titel: &str, text: &str, zeichen: usize) -> String {
+/// Prompt-Bau: klarer JSON-Auftrag mit Textauszug. Typ und Bereiche werden
+/// auf die im System vorhandenen Namen begrenzt, damit der Vorschlag später
+/// ohne Übersetzungsarbeit anwendbar ist (Freitext bleibt den Stichworten erlaubt).
+pub fn prompt_bauen(
+    titel: &str,
+    text: &str,
+    zeichen: usize,
+    typ_optionen: &[String],
+    bereiche_optionen: &[String],
+) -> String {
     let auszug: String = text.chars().take(zeichen).collect();
+    let typ_liste = if typ_optionen.is_empty() {
+        "z. B. Rechnung, Vertrag, Bank, Versicherung, Sonstiges".to_string()
+    } else {
+        format!("nur aus dieser Liste: {}", typ_optionen.join(", "))
+    };
+    let bereich_liste = if bereiche_optionen.is_empty() {
+        "freie, deutsche Thema-Wörter, z. B. Wohnung, Strom, Steuer".to_string()
+    } else {
+        format!("nur aus dieser Liste: {}", bereiche_optionen.join(", "))
+    };
     format!(
         "Du bist ein Assistent für Dokumentenmanagement auf einem deutschen \
           Privatspeicher. Lies den Textauszug und antworte NUR mit einem \
           JSON-Objekt, ohne Erklärtext.\n\
           Form: {{\"typ\": \"Kategorie oder null\", \"bereiche\": [\"thematische \
           Bereiche\"], \"stichworte\": [\"Schlüsselwörter\"]}}\n\
-          Typ-Kategorien, z. B.: Rechnung, Vertrag, Bank, Versicherung, Sonstiges.\n\
-          Bereiche sind freie, deutsche Thema-Wörter (z. B. Wohnung, Strom, Steuer).\n\n\
+          Typ-Kategorien ({typ_liste}).\n\
+          Bereiche ({bereich_liste}).\n\
+          Stichworte: freie deutsche Schlüsselwörter des Dokuments.\n\n\
           Dokument-Titel: {titel}\n\nTextauszug:\n{auszug}"
     )
 }
@@ -57,7 +76,13 @@ pub fn antwort_aus_json(raw: &str) -> Option<KiAntwort> {
 
 /// Erkennung gegen Haupt- und Fallback-Adresse; None = beide stumm.
 /// Jede Adresse bringt ihr eigenes Modell mit (Haupt 7b, Fallback z. B. 1.5b).
-pub async fn erkennung(titel: &str, text: &str, cfg: &AiConfig) -> Option<KiAntwort> {
+pub async fn erkennung(
+    titel: &str,
+    text: &str,
+    cfg: &AiConfig,
+    typ_optionen: &[String],
+    bereiche_optionen: &[String],
+) -> Option<KiAntwort> {
     let fallback_modell = if cfg.modell_fallback.trim().is_empty() {
         cfg.modell.as_str()
     } else {
@@ -71,19 +96,25 @@ pub async fn erkennung(titel: &str, text: &str, cfg: &AiConfig) -> Option<KiAntw
         if url.is_empty() {
             continue;
         }
-        if let Some(antwort) = anfrage(url, titel, text, modell, cfg.kontext_zeichen).await {
+        if let Some(antwort) =
+            anfrage(url, titel, text, modell, cfg.kontext_zeichen, typ_optionen, bereiche_optionen)
+                .await
+        {
             return Some(antwort);
         }
     }
     None
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn anfrage(
     basis: &str,
     titel: &str,
     text: &str,
     modell: &str,
     zeichen: usize,
+    typ_optionen: &[String],
+    bereiche_optionen: &[String],
 ) -> Option<KiAntwort> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(180))
@@ -91,7 +122,7 @@ async fn anfrage(
         .ok()?;
     let body = serde_json::json!({
         "model": modell,
-        "prompt": prompt_bauen(titel, text, zeichen),
+        "prompt": prompt_bauen(titel, text, zeichen, typ_optionen, bereiche_optionen),
         "stream": false,
         "format": "json",
     });
@@ -138,8 +169,17 @@ mod tests {
 
     #[test]
     fn test_prompt_enthaelt_titel_und_auszug() {
-        let p = prompt_bauen("Miete.pdf", "die Miete im Wohnungsbereich", 1500);
+        let p = prompt_bauen("Miete.pdf", "die Miete im Wohnungsbereich", 1500, &[], &[]);
         assert!(p.contains("Miete.pdf"));
         assert!(p.contains("Miete im Wohnungsbereich"));
+    }
+
+    #[test]
+    fn test_prompt_begrenzt_auf_vorhandene_namen() {
+        let typen = vec!["Rechnung".to_string(), "Vertrag".to_string()];
+        let bereiche = vec!["Wohnung".to_string(), "Strom".to_string()];
+        let p = prompt_bauen("x.pdf", "y", 100, &typen, &bereiche);
+        assert!(p.contains("Rechnung, Vertrag"));
+        assert!(p.contains("Wohnung, Strom"));
     }
 }

@@ -512,9 +512,30 @@ async fn vorschlag_annehmen(State(zustand): State<Geteilter>, Path(id): Path<i64
 
 /// Lokale KI-Erkennung für ein Dokument: Modell fragen und Vorschlag in die
 /// Queue legen (Haupt- und Fallback-Adresse laufen über die Config).
+/// Typ und Bereiche werden auf die im System vorhandenen Namen begrenzt.
 async fn ki_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String, titel: String) {
     let cfg = zustand.konfig.ai.clone();
-    let Some(antwort) = ki::erkennung(&titel, &inhalt, &cfg).await else {
+    let (typ_namen, bereich_namen): (Vec<String>, Vec<String>) = {
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let hole = |sql: &str, conn: &rusqlite::Connection| -> Vec<String> {
+            conn.prepare(sql)
+                .map(|mut s| {
+                    s.query_map([], |r| r.get::<_, String>(0))
+                        .map(|rows| rows.filter_map(Result::ok).collect())
+                        .unwrap_or_default()
+                })
+                .unwrap_or_default()
+        };
+        (
+            hole("SELECT name FROM dokument_typ ORDER BY name", &conn),
+            hole("SELECT name FROM tag ORDER BY name", &conn),
+        )
+    };
+    println!("KI: frage Modell für Dokument {dokument_id} ('{titel}')");
+    let Some(antwort) =
+        ki::erkennung(&titel, &inhalt, &cfg, &typ_namen, &bereich_namen).await
+    else {
+        println!("KI: keine verwertbare Antwort für Dokument {dokument_id}");
         return;
     };
     let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
@@ -523,13 +544,17 @@ async fn ki_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String, titel:
     } else {
         format!("KI: {}", antwort.stichworte.join(", "))
     };
-    vorschlag_schreiben(
+    let angelegt = vorschlag_schreiben(
         &conn,
         dokument_id,
         antwort.typ,
         antwort.bereiche,
         antwort.stichworte,
-        grund,
+        grund.clone(),
+    );
+    println!(
+        "KI: Vorschlag für Dokument {dokument_id} ({}): {grund}",
+        if angelegt { "angelegt" } else { "geblockt oder leer" }
     );
 }
 
