@@ -43,6 +43,25 @@ pub const REGELN: &[Regel] = &[
     (&["versicherung", "police", "haftpflicht"], Some("Versicherung"), &[]),
 ];
 
+/// True, wenn das Stichwort am Wortanfang steht – prevents false hits like
+/// "ewe" inside "Gewerbe" or "alg" inside random letter soup.
+fn am_wortanfang(text_lower: &str, kw: &str) -> bool {
+    let mut such_start = 0;
+    while let Some(rel) = text_lower[such_start..].find(kw) {
+        let abs = such_start + rel;
+        let davor = if abs == 0 {
+            None
+        } else {
+            text_lower[..abs].chars().next_back()
+        };
+        if davor.map(|c| !c.is_alphanumeric()).unwrap_or(true) {
+            return true;
+        }
+        such_start = abs + 1;
+    }
+    false
+}
+
 /// Prüft den (klein geschriebenen) Text und sammelt alle getroffenen Regeln.
 /// Liefert (Typ-Name, getroffene Stichworte, Bereichs-Namen).
 pub fn pruefen(text_lower: &str) -> Option<(Option<&'static str>, Vec<&'static str>, Vec<&'static str>)> {
@@ -52,7 +71,7 @@ pub fn pruefen(text_lower: &str) -> Option<(Option<&'static str>, Vec<&'static s
 
     for (schluesselwoerter, reg_typ, reg_bereiche) in REGELN {
         for kw in *schluesselwoerter {
-            if text_lower.contains(kw) {
+            if am_wortanfang(text_lower, kw) {
                 treffer.push(kw);
                 if typ.is_none() {
                     typ = *reg_typ;

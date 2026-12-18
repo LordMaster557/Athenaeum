@@ -140,6 +140,7 @@ select{background:var(--feld);color:var(--text);border:none;border-radius:999px;
     </section>
     <section class="karte" id="vorschlaege-karte" hidden>
       <h2>Vorschläge</h2>
+      <div class="m" style="margin-bottom:8px">Tipp: Titel anklicken, um das Dokument in der Vorschau zu sehen und die Zuordnung zu ändern – erst dann Annehmen oder Ablehnen.</div>
       <div id="vorschlaege-liste"></div>
     </section>
     <div class="dokbereich">
@@ -206,7 +207,7 @@ async function aktualisieren(){
       .map(id=>(tagsCache.find(t=>t.id===Number(id))||{}).name).filter(Boolean);
     const was = [typName ? 'Typ '+typName : null].concat(bNamen).filter(Boolean).join(' · ') || '—';
     return `<div class="dok"><div>
-      <div class="t">${fluchter(s.titel)}</div>
+      <div class="t" style="cursor:pointer" title="Vorschau öffnen" onclick="oeffnen(${s.dokument_id})">${fluchter(s.titel)}</div>
       <div class="m">Vorschlag: ${fluchter(was)} · Stichworte: ${fluchter(s.begruendung)}</div>
       <div class="zeile" style="margin-top:6px">
         <button onclick="vorschlagAnnehmen(${s.id})">Annehmen</button>

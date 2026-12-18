@@ -216,10 +216,11 @@ async fn suche(
 /// Regel-basierte Vorschläge für ein Dokument anlegen (Typ/Bereiche per Stichwort).
 /// Liefert true, wenn ein Vorschlag erzeugt wurde.
 fn vorschlag_anlegen(conn: &rusqlite::Connection, dokument_id: i64, text: &str, titel: &str) -> bool {
-    // Pro Dokument höchstens ein offener Vorschlag.
+    // Pro Dokument höchstens ein Vorschlag - auch abgelehnte bleiben stehen,
+    // damit die Regeln nicht immer wieder dasselbe Dokument vorschlagen.
     let vorhanden: bool = conn
         .query_row(
-            "SELECT 1 FROM vorschlaege WHERE dokument_id = ?1 AND status = 'offen'",
+            "SELECT 1 FROM vorschlaege WHERE dokument_id = ?1",
             [dokument_id],
             |_| Ok(true),
         )
