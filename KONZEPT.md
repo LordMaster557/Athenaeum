@@ -1,0 +1,120 @@
+# Athenaeum – Selbsthosted Dokumentenmanagement
+
+> Ein eigenes, vollständig lokales DMS im Geist von Paperless-ngx –
+> gebaut in Rust, entworfen in der Auris/Captor-Sonus-Designsprache.
+> Keine Cloud, keine Telemetrie, keine Daten, die das Haus verlassen.
+
+Stand: 17.12.2026 – Konzept v0.1
+
+---
+
+## 1. Leitplanken
+
+| Prinzip | Bedeutung |
+|---|---|
+| **Local-first** | Server, Daten, OCR und KI laufen ausschließlich im kontrollierten Netz (RasPi / Jellyfin-Server). |
+| **Eine Binary** | Der Server ist eine schlanke Rust-Binary, die auf dem RasPi nativ läuft – kein Python, keine VM, kein Browser-Zwang. |
+| **Kein erzwungener Cloud-Bezug** | Paperless-AI-artige KI-Funktionen nur über **lokales Ollama** (optional abschaltbar). |
+| **Auris-Designsprache** | Web-UI und späterer PC-Client in dunklem Glass-Look wie Auris v1.3. |
+| **Referenz, nicht Klischee** | Paperless-ngx dient als funktionale Referenz (Konsum-Ordner, Tags, Volltextsuche); eigenes Datenformat mit sauberem Export/Import. |
+
+## 2. Architektur (Überblick)
+
+```
+                        ┌──────────────────────────────┐
+  Browser (Web-UI) ───▶ │                              │
+  PC-Client (Tauri) ◀──▶│   archiv-server (Rust)      │
+  Scan-Ablage (SMB) ◀──▶│   Axum + SQLite (FTS5)      │──▶ Ollama (optional, lokal)
+  Mail-Import (IMAP)◀──▶│   OCR: Tesseract (externe)  │
+                        └──────────────────────────────┘
+                                 │
+                     Archiv-Store (Dateien,
+                     inhaltsadressiert, sha256)
+```
+
+### Bausteine
+
+1. **archiv-server** (Rust, Axum)
+   - REST-API + statisches Web-UI aus einer einzigen Binary.
+   - SQLite als Metadatenbank (FTS5 für Volltextsuche – kein extra Such-Engine-Service nötig).
+   - Archiv-Store: Originale + generierte PDFs unter `archiv/` , inhaltsadressiert (sha256), Duplikate kosten nichts.
+   - Konfiguration über `athenaeum.toml` im Datenordner.
+
+2. **Ingest-Pipelines** (alle in der einen Binary)
+   - **Upload** über Web-UI / API (Drag & Drop).
+   - **Watch-Ordner**: Ordnerüberwachung, neuer Rein → Pipeline.
+   - **Scanner (HP OfficeJet)**:
+     - Variante A (einfach, sofort): „Scan → Netzwerkordner“ auf dem Drucker in einen Watch-Ordner; der Drucker kann dasmeist direkt (SMB/FTP).
+     - Variante B (später, Windows-Client): Anbindung über WIA/eScan direkt am PC, Push zur API.
+   - **Mail-Import**: IMAP-Abruf (nur lokale/interne Postfächer), Anhänge → Pipeline.
+
+3. **Verarbeitungspipeline** (pro Dokument)
+   1. Hash + Duplikat-Check (sha256)
+   2. Konvertierung/Normalisierung → PDF (später: PDF/A via gotenberg-ähnlichem Dienst; MVP: Original annehmen)
+   3. **OCR** via `tesseract` (Subprozess, Sprachen deu+eng) – Text im Feld `content`
+   4. Volltextindex in SQLite **FTS5**
+   5. Metadaten-Extraktion (Datum/Betrag/TR aus OCR-Text, reguläre Ausdrücke im MVP)
+   6. Optional **Auto-Tags + Zusammenfassung** über lokales **Ollama** (`athenaeum.toml` → `[ai] enabled`)
+
+4. **Domänenmodell (MVP)**
+   - `Document`: id, title, created, added, doc_type, content (OCR), archive_path, thumbnail_path (später), sha256
+   - `DocumentType`: z. B. Rechnung, Vertrag, Bank, Versicherung (Name + optionale Farb-/Regel-Definition)
+   - `Tag`: many-to-many zu Documents
+   - `Correspondent` (Absender/Quellen – später)
+
+5. **Clients**
+   - **Web-UI**: von der Binary ausgeliefert (Axum + statische Assets), Auris-Optik.
+   - **PC-Client**: wie Captor Sonus ein **Tauri-App** (Rust-Backend, Web-Frontend) – spricht die REST-API. Nutzt zusätzlich lokale Fähigkeiten (WIA-Scan vom HP OfficeJet, lokale Ordner-Ingest).
+   - Später: Docker-Image und Install-Dienst (Windows-Dienst/Linux-Systemd-Unit) für fremde Systeme.
+
+## 3. Tech-Stack (MVP)
+
+| Bereich | Wahl | Warum |
+|---|---|---|
+| HTTP | axum + tokio | etabliert, schlank, async |
+| DB | rusqlite (bundled) + FTS5 | eine Datei, kein Service, backup = Datei kopieren |
+| OCR | tesseract (Subprozess) | bewährt, ARM-Pakete vorhanden; später optional rust-tesseract-Binding |
+| KI | Ollama (HTTP, optional) | lokal, austauschbare Modelle |
+| Konfig | toml + serde | menschenlesbar |
+| Frontend | statisch, Auris-Design | gleiche Designsprache wie die bestehenden Projekte |
+
+## 4. Design (Apple-Gefühl + Auris-Akzent)
+
+- Orientierung an der iOS-/macOS-Sprache (Wunsch des Users, „das Apple-Gefühl"):
+  - System-Farben im Dark Mode: Hintergrund `#000`, Karten `#1c1c1e`, Felder `#2c2c2e`,
+    Hairline-Rahmen `rgba(255,255,255,.08)`, Sekundärtext `#98989d`.
+  - Frosted-Toolbar (blur + saturate) wie in macOS, große Titel mit engem Tracking,
+    Pill-Formen für Suchfeld und Buttons, dezente Aktiv-Animation.
+  - Akzentfarbe bleibt das Auris-Violett (`#6a48e8` / Glow `#9a6bff`) als Markenlinie.
+- Layout: linke Navigationsleiste (Dokumente, Typen, Tags, Importe, Einstellungen),
+  Mitte: Dokumentliste mit Vorschau, rechts: Detail-/Vorschau-Panel.
+- Qualitätsbarriere: automatischer Kontrast-/Layout-Audit muss 0 Beanstandungen liefern.
+
+## 5. Roadmap
+
+| Phase | Inhalt | Status |
+|---|---|---|
+| **0 (heute)** | Konzept + Projektgerüst kompiliert, live auf dem RasPi | ✅ |
+| 1 | Upload + Watch-Ordner + Tesseract-OCR + FTS5-Suche | ✅ API steht & lokal getestet; UI offen |
+| 2 | Typen/Tags, Weboberfläche in Auris-Optik, Duplikats-Erkennung | |
+| 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | |
+| 4 | PC-Client (Tauri) inkl. WIA-Scan vom HP OfficeJet | |
+| 5 | Docker/Install-Dienst, PDF/A-Konvertierung | |
+| 6 | Backup: `daten/` (DB, Config, Archiv) regelmäßig per **rclone → private pCloud**; optional zusätzlich rclone-crypt-Verschlüsselung (eigener Schlüssel, bleibt lokal) | |
+
+## 6. Zielrechner & Netzwerk
+
+- **RasPi 5 (8 GB RAM)**, IP `192.0.2.10` – läuft aktuell mit AdGuard Home.
+- 8 GB RAM reichen locker, um **Ollama direkt auf dem Pi** zu betreiben
+  (kleinere Modelle, z. B. 3B-Klasse, für Auto-Tags/Zusammenfassung).
+  Der Jellyfin-Server bleibt die Ausweich-Option, falls das Modell größer werden soll.
+- Deployment auf dem Pi: `athenaeum-server` als **systemd-Dienst** mit eigenem Benutzer,
+  Datenordner unter `/srv/athenaeum` (oder auf einer angebundenen Platte).
+- Stand 17.12.2026: SSH-Zugang gefunden und getestet – Pi unter 192.0.2.10
+  von der Entwicklungsmaschine aus erreichbar (Ping ✅, Port 22 ✅).
+
+## 7. Offene Punkte
+
+- Drucker-Netzwerkfähigkeiten: kann der OfficeJet direkt nach SMB/FTP scannen?
+- Soll der Web-Zugriff nur im LAN occurrieren (kein Reverse-Proxy nötig) oder auch extern (dann Auth + TLS)?
+- Migrationspfad: besteht schon ein Paperless-ngx-Bestand, der importiert werden soll?

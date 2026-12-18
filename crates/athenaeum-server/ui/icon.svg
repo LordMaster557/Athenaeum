@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Athenaeum-Trademark, Fassung P2b:
+       Origami-Bogen (weiß), darin das A als zweite Papierlage mit
+       Schattenwurf – „das A aus Papier". Bewusst reduziert für kleine Größen. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9a6bff"/>
+      <stop offset="1" stop-color="#5a3fd6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <path d="M32 7 L51 26 L43 53 L21 53 L13 26 Z" fill="#fff"/>
+  <g stroke="#8f6cf5" stroke-width="1.2" fill="none" opacity=".8">
+    <path d="M13 26 L32 34 L51 26"/>
+    <path d="M21 53 L32 34 L43 53"/>
+  </g>
+  <g transform="translate(1.2 1.2)" opacity=".9">
+    <path fill="#5a3fd6" fill-rule="evenodd" d="M30.9 17.5 L33.1 17.5 L42.3 43.5 L45.3 43.5 L45.3 46 L37.3 46 L37.9 43.5 L35.6 37.5 L28.4 37.5 L26.1 43.5 L18.7 43.5 L18.7 46 L26.7 46 Z M32 24 L29.4 35 L34.6 35 Z"/>
+  </g>
+  <path fill="#fff" stroke="#8f6cf5" stroke-width=".8" fill-rule="evenodd" d="M30.9 17.5 L33.1 17.5 L42.3 43.5 L45.3 43.5 L45.3 46 L37.3 46 L37.9 43.5 L35.6 37.5 L28.4 37.5 L26.1 43.5 L18.7 43.5 L18.7 46 L26.7 46 Z M32 24 L29.4 35 L34.6 35 Z"/>
+</svg>

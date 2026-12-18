@@ -1,0 +1,291 @@
+//! Athenaeum-Server – eine schlanke Rust-Binary fürs Dokumentenmanagement.
+//! Phase 1: Upload, Watch-Ordner, OCR, Volltextsuche.
+
+mod db;
+mod ingest;
+
+use std::{
+    collections::HashMap,
+    net::SocketAddr,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+
+use athenaeum_core::Config;
+use axum::{
+    extract::{multipart::Multipart, Path, Query, State},
+    http::StatusCode,
+    response::Html,
+    routing::{delete, get, post},
+    Json, Router,
+};
+
+/// Web-UI (Auris-Optik) fest in die Binary eingebettet.
+const INDEX: &str = include_str!("../ui/index.html");
+
+/// Das Icon (Eule der Athene) als SVG für den Browser-Tab.
+const ICON: &str = include_str!("../ui/icon.svg");
+
+async fn index() -> Html<&'static str> {
+    Html(INDEX)
+}
+
+async fn favicon() -> impl axum::response::IntoResponse {
+    (
+        [(axum::http::header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")],
+        ICON,
+    )
+}
+use serde_json::{json, Value};
+
+/// Gemeinsamer Zustand: Datenbank + Startzeit + Konfiguration.
+struct Zustand {
+    db: Mutex<rusqlite::Connection>,
+    konfig: Config,
+    gestartet: Instant,
+}
+
+type Geteilter = Arc<Zustand>;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let mut konfig = Config::default();
+    // Konfiguration aus aktuellem Verzeichnis laden (daten/athenaeum.toml)
+    konfig = Config::laden(&Config::konfig_pfad(&std::env::current_dir()?.join(konfig.data_dir.clone())))
+        .unwrap_or_else(|e| {
+            eprintln!("Warnung: Konfiguration nicht lesbar ({e}) – es gelten die Standardwerte.");
+            Config::default()
+        });
+
+    // Datenordner und DB vorbereiten
+    std::fs::create_dir_all(&konfig.data_dir)?;
+    std::fs::create_dir_all(konfig.data_dir.join("archiv"))?;
+    std::fs::create_dir_all(konfig.data_dir.join("verarbeitet"))?;
+    for ordner in &konfig.watch_dirs {
+        std::fs::create_dir_all(ordner)?;
+    }
+
+    let db_pfad = konfig.data_dir.join("athenaeum.db");
+    let conn = db::oeffnen_und_schema(&db_pfad)?;
+    println!("Athenaeum-Datenbank: {}", db_pfad.display());
+
+    let zustand = Arc::new(Zustand {
+        db: Mutex::new(conn),
+        konfig,
+        gestartet: Instant::now(),
+    });
+
+    // Watch-Ordner-Pipeline im Hintergrund mitlaufen lassen.
+    tokio::spawn(watch_task(zustand.clone()));
+
+    let addr = SocketAddr::from((
+        zustand.konfig.bind.parse::<std::net::IpAddr>()?,
+        zustand.konfig.port,
+    ));
+
+    let app = Router::new()
+        .route("/", get(index))
+        .route("/favicon.svg", get(favicon))
+        .route("/api/health", get(health))
+        .route("/api/status", get(status))
+        .route("/api/dokumente", get(liste))
+        .route("/api/suche", get(suche))
+        .route("/api/dokumente/upload", post(upload))
+        .route("/api/dokumente/{id}", delete(loeschen))
+        .with_state(zustand);
+
+    println!("Athenaeum-Server lauscht auf http://{addr}");
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    axum::serve(listener, app).await?;
+    Ok(())
+}
+
+/// Leichter Health-Check (für AdGuard-Filter, Monitore, Clients).
+async fn health() -> (StatusCode, Json<Value>) {
+    (StatusCode::OK, Json(json!({ "status": "okay" })))
+}
+
+/// Kleine Statusübersicht: Version, Laufzeit, Anzahl Dokumente.
+async fn status(State(zustand): State<Geteilter>) -> Json<Value> {
+    let anzahl: i64 = {
+        let conn = zustand.db.lock().unwrap();
+        conn.query_row("SELECT COUNT(*) FROM dokument", [], |r| r.get(0)).unwrap_or(-1)
+    };
+    Json(json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "laufzeit_sekunden": zustand.gestartet.elapsed().as_secs(),
+        "dokumente": anzahl,
+        "ki_aktiv": zustand.konfig.ai.aktiv,
+        "ocr_sprachen": zustand.konfig.ocr.sprachen,
+    }))
+}
+
+/// Alle Dokumente (neueste zuerst), ohne den vollen Text.
+async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
+    let conn = zustand.db.lock().unwrap();
+    let mut stmt = match conn.prepare(
+        "SELECT id, titel, angelegt, sha256, length(coalesce(inhalt,'')) FROM dokument ORDER BY id DESC",
+    ) {
+        Ok(s) => s,
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    };
+    let zeilen: Vec<Value> = stmt
+        .query_map([], |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "titel": r.get::<_, String>(1)?,
+                "angelegt": r.get::<_, String>(2)?,
+                "sha256": r.get::<_, String>(3)?,
+                "text_laenge": r.get::<_, i64>(4)?,
+            }))
+        })
+        .map(|rows| rows.filter_map(Result::ok).collect())
+        .unwrap_or_default();
+    Json(json!({ "dokumente": zeilen }))
+}
+
+/// Volltextsuche über FTS5: /api/suche?q=...
+async fn suche(
+    State(zustand): State<Geteilter>,
+    Query(felder): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    let frage = felder.get("q").cloned().unwrap_or_default();
+    if frage.trim().is_empty() {
+        return Json(json!({ "treffer": [] }));
+    }
+    // Anführungszeichen neutralisieren und als Phrase suchen – robust gegen FTS-Spezialzeichen.
+    let sicher = frage.replace('"', "\"\"");
+    let conn = zustand.db.lock().unwrap();
+    let mut stmt = match conn.prepare(
+        "SELECT d.id, d.titel, d.angelegt, snippet(dokument_fts, 1, '[', ']', '…', 12)
+         FROM dokument_fts f JOIN dokument d ON d.id = f.rowid
+         WHERE dokument_fts MATCH ?1 ORDER BY rank LIMIT 50",
+    ) {
+        Ok(s) => s,
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    };
+    let treffer: Vec<Value> = stmt
+        .query_map(rusqlite::params![format!("\"{sicher}\"")], |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "titel": r.get::<_, String>(1)?,
+                "angelegt": r.get::<_, String>(2)?,
+                "auszug": r.get::<_, String>(3)?,
+            }))
+        })
+        .map(|rows| rows.filter_map(Result::ok).collect())
+        .unwrap_or_default();
+    Json(json!({ "frage": frage, "treffer": treffer }))
+}
+
+/// Upload: ein File-Feld „datei" (Multipart-Formular).
+async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> Json<Value> {
+    while let Some(feld) = multipart.next_field().await.unwrap_or(None) {
+        let name = feld
+            .file_name()
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| "unbenannt".to_string());
+        let bytes = match feld.bytes().await {
+            Ok(b) => b,
+            Err(e) => return Json(json!({ "fehler": format!("Datei kann nicht gelesen werden: {e}") })),
+        };
+        let mut conn = zustand.db.lock().unwrap();
+        return match ingest::ingest(
+            &mut conn,
+            &zustand.konfig.data_dir,
+            &zustand.konfig.ocr.tesseract,
+            &zustand.konfig.ocr.sprachen,
+            &name,
+            &bytes,
+        ) {
+            Ok(e) => Json(json!({
+                "id": e.id, "titel": e.titel, "sha256": e.sha256,
+                "duplikat": e.duplikat, "ocr_text_laenge": e.ocr_text_laenge,
+            })),
+            Err(e) => Json(json!({ "fehler": e.to_string() })),
+        };
+    }
+    Json(json!({ "fehler": "Es wurde kein Dateifeld 'datei' übermittelt." }))
+}
+
+/// Dokument löschen: Zeile aus der DB und Datei im Archiv entfernen.
+async fn loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
+    let mut conn = zustand.db.lock().unwrap();
+    let pfad: Option<String> = conn
+        .query_row("SELECT archiv_pfad FROM dokument WHERE id = ?1", [id], |r| r.get(0))
+        .ok();
+    let entfernt = conn
+        .execute("DELETE FROM dokument WHERE id = ?1", [id])
+        .unwrap_or(0);
+    if let Some(p) = pfad {
+        let _ = std::fs::remove_file(p);
+    }
+    Json(json!({ "geloescht": entfernt }))
+}
+
+/// Watch-Ordner-Pipeline: neue Dateien erscheinen → ingesten → nach „verarbeitet" verschieben.
+async fn watch_task(zustand: Geteilter) {
+    // Merkt sich Dateigrößen, damit halb geschriebene Dateien nicht zu früh eingezogen werden.
+    let mut groessen: HashMap<std::path::PathBuf, u64> = HashMap::new();
+
+    loop {
+        for ordner in zustand.konfig.watch_dirs.clone() {
+            let eintraege = match std::fs::read_dir(&ordner) {
+                Ok(e) => e,
+                Err(_) => continue,
+            };
+            for eintrag in eintraege.flatten() {
+                let pfad = eintrag.path();
+                if !pfad.is_file() {
+                    continue;
+                }
+                let groesse = std::fs::metadata(&pfad).map(|m| m.len()).unwrap_or(0);
+                let vorher = groessen.insert(pfad.clone(), groesse);
+
+                // Erst wenn die Größe sich zwischen zwei Umläufen nicht geändert hat: stabil.
+                if vorher != Some(groesse) {
+                    continue;
+                }
+
+                let bytes = match std::fs::read(&pfad) {
+                    Ok(b) => b,
+                    Err(_) => continue,
+                };
+                let name = pfad
+                    .file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_else(|| "unbenannt".into());
+
+                let ergebnis = {
+                    let mut conn = zustand.db.lock().unwrap();
+                    ingest::ingest(
+                        &mut conn,
+                        &zustand.konfig.data_dir,
+                        &zustand.konfig.ocr.tesseract,
+                        &zustand.konfig.ocr.sprachen,
+                        &name,
+                        &bytes,
+                    )
+                };
+                match ergebnis {
+                    Ok(e) => println!(
+                        "Watch: '{}' übernommen (id {}, Duplikat: {}, OCR-Zeichen: {})",
+                        name, e.id, e.duplikat, e.ocr_text_laenge
+                    ),
+                    Err(err) => eprintln!("Watch: '{}' fehlgeschlagen: {err}", name),
+                }
+
+                // Quelle aus dem Watch-Ordner räumen.
+                let ziel = zustand.konfig.data_dir.join("verarbeitet").join(format!(
+                    "{}_{name}",
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_secs())
+                        .unwrap_or(0)
+                ));
+                let _ = std::fs::rename(&pfad, ziel);
+            }
+        }
+        tokio::time::sleep(Duration::from_secs(3)).await;
+    }
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athenaeum</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+/* Farbpalette in Apple-Dark-Manier (Systemgrau), Akzent in Auris-Violett. */
+:root{
+  --bg:#000; --karte:#1c1c1e; --feld:#2c2c2e;
+  --akzent:#6a48e8; --glueh:#9a6bff;
+  --text:#fff; --sekundaer:#98989d;
+  --hairline:rgba(255,255,255,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",system-ui,sans-serif;
+  background:radial-gradient(1000px 520px at 85% -10%, rgba(154,107,255,.14), transparent 60%), var(--bg);
+  color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+/* Frosted-Toolbar wie in macOS/iOS */
+.kopf{display:flex;align-items:center;gap:14px;padding:16px 28px;position:sticky;top:0;
+  backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  background:rgba(10,10,12,.62);border-bottom:1px solid var(--hairline);z-index:5}
+.logo{width:36px;height:36px;border-radius:11px;
+  background:linear-gradient(135deg,var(--glueh),#5a3fd6);
+  box-shadow:0 6px 18px rgba(154,107,255,.35), inset 0 1px 0 rgba(255,255,255,.25)}
+h1{font-size:24px;margin:0;font-weight:700;letter-spacing:-.4px;color:#fff}
+::placeholder{color:var(--sekundaer)}
+.unter{color:var(--sekundaer);font-size:12.5px;margin-top:1px}
+main{max-width:860px;margin:0 auto;padding:28px 20px 70px;display:grid;gap:20px}
+.karte{background:var(--karte);border:1px solid var(--hairline);
+  border-radius:16px;padding:18px 20px;
+  box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04)}
+h2{font-size:12.5px;margin:0 0 12px;color:var(--sekundaer);
+  text-transform:uppercase;letter-spacing:1.2px;font-weight:600}
+.zeile{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* Pills wie in iOS: Suchfeld und Buttons rundum */
+input[type=text]{flex:1;min-width:220px;background:var(--feld);
+  border:none;color:var(--text);border-radius:999px;
+  padding:11px 18px;font-size:14px;outline:none}
+input[type=text]:focus{box-shadow:0 0 0 3px rgba(154,107,255,.35)}
+button,.datei-knopf{background:var(--akzent);color:#fff;
+  border:none;border-radius:999px;padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;
+  box-shadow:0 4px 14px rgba(106,72,232,.4);transition:transform .12s ease, filter .12s ease}
+button:hover,.datei-knopf:hover{filter:brightness(1.12)}
+button:active,.datei-knopf:active{transform:scale(.96)}
+input[type=file]{display:none}
+.dok{display:flex;justify-content:space-between;gap:12px;padding:12px 4px;
+  border-bottom:1px solid var(--hairline)}
+.dok:last-child{border-bottom:none}
+.dok .t{font-weight:600;letter-spacing:-.1px}
+.dok .m{color:var(--sekundaer);font-size:12.5px;margin-top:2px}
+.auszug{color:var(--sekundaer);font-size:13px;margin-top:4px}
+.leer{color:var(--sekundaer);text-align:center;padding:14px}
+.status{font-size:13px;color:var(--sekundaer);min-height:18px;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="kopf">
+  <svg class="logo" viewBox="0 0 64 64" aria-label="Athenaeum – Origami-Bogen mit A und Dokumentstapel">
+    <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9a6bff"/><stop offset="1" stop-color="#5a3fd6"/>
+    </linearGradient></defs>
+    <rect width="64" height="64" rx="14" fill="url(#lg)"/>
+    <path d="M32 7 L51 26 L43 53 L21 53 L13 26 Z" fill="#fff"/>
+    <g stroke="#8f6cf5" stroke-width="1.2" fill="none" opacity=".8">
+      <path d="M13 26 L32 34 L51 26"/>
+      <path d="M21 53 L32 34 L43 53"/>
+    </g>
+    <g transform="translate(1.2 1.2)" opacity=".9">
+      <path fill="#5a3fd6" fill-rule="evenodd" d="M30.9 17.5 L33.1 17.5 L42.3 43.5 L45.3 43.5 L45.3 46 L37.3 46 L37.9 43.5 L35.6 37.5 L28.4 37.5 L26.1 43.5 L18.7 43.5 L18.7 46 L26.7 46 Z M32 24 L29.4 35 L34.6 35 Z"/>
+    </g>
+    <path fill="#fff" stroke="#8f6cf5" stroke-width=".8" fill-rule="evenodd" d="M30.9 17.5 L33.1 17.5 L42.3 43.5 L45.3 43.5 L45.3 46 L37.3 46 L37.9 43.5 L35.6 37.5 L28.4 37.5 L26.1 43.5 L18.7 43.5 L18.7 46 L26.7 46 Z M32 24 L29.4 35 L34.6 35 Z"/>
+    <rect x="41" y="36" width="3.2" height="11" rx="1" fill="#c9b8ff" transform="rotate(10 42.6 41.5)"/>
+    <rect x="45" y="35" width="3.2" height="11" rx="1" fill="#9a6bff" transform="rotate(16 46.6 40.5)"/>
+  </svg>
+  <div><h1>Athenaeum</h1>
+    <div class="unter">Bibliothek der Athene – Hüterin des Schriftguts</div>
+    <div class="unter">Dokumentenmanagement – 100 % lokal</div>
+  </div>
+</header>
+<main>
+  <section class="karte">
+    <h2>Suche</h2>
+    <div class="zeile">
+      <input id="q" type="text" placeholder="Volltext durchsuchen …">
+      <button onclick="suchen()">Suchen</button>
+    </div>
+    <div id="treffer" style="margin-top:10px"></div>
+  </section>
+  <section class="karte">
+    <h2>Hinzufügen</h2>
+    <div class="zeile">
+      <label class="datei-knopf" for="datei">Datei wählen</label>
+      <input id="datei" type="file" onchange="hochladen(this)">
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+  <section class="karte">
+    <h2>Dokumente</h2>
+    <div id="liste"></div>
+  </section>
+</main>
+<script>
+const fluchter = s => String(s).replace(/[&<>"']/g, c => (
+  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function laden(){
+  const r = await fetch('/api/dokumente').then(r=>r.json());
+  document.getElementById('liste').innerHTML = (r.dokumente||[]).length
+    ? r.dokumente.map(d => `<div class="dok"><div>
+        <div class="t">${fluchter(d.titel)}</div>
+        <div class="m">${fluchter(d.angelegt)} · ${d.text_laenge} Zeichen Text</div>
+      </div><div class="m">${d.sha256.slice(0,8)}…</div></div>`).join('')
+    : '<div class="leer">Noch keine Dokumente – leg los! 📄</div>';
+}
+async function suchen(){
+  const q = document.getElementById('q').value.trim();
+  if(!q) return;
+  const r = await fetch('/api/suche?q='+encodeURIComponent(q)).then(r=>r.json());
+  document.getElementById('treffer').innerHTML = (r.treffer||[]).length
+    ? r.treffer.map(t => `<div class="dok"><div>
+        <div class="t">${fluchter(t.titel)}</div>
+        <div class="auszug">${fluchter(t.auszug)}</div>
+      </div></div>`).join('')
+    : '<div class="leer">Keine Treffer.</div>';
+}
+async function hochladen(input){
+  const f = input.files[0]; if(!f) return;
+  const fd = new FormData(); fd.append('datei', f);
+  document.getElementById('status').textContent = 'Lade hoch …';
+  const r = await fetch('/api/dokumente/upload', {method:'POST', body: fd}).then(r=>r.json());
+  document.getElementById('status').textContent = r.fehler
+    ? 'Fehler: '+r.fehler
+    : (r.duplikat ? 'Duplikat – bereits bekannt (id '+r.id+')'
+                  : 'Übernommen (id '+r.id+', '+r.ocr_text_laenge+' Zeichen Text)');
+  input.value=''; laden();
+}
+document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Enter') suchen(); });
+laden();
+</script>
+</body>
+</html>

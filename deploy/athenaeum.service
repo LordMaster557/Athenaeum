@@ -1,0 +1,14 @@
+[Unit]
+Description=Athenaeum Dokumentenmanagement
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=master
+WorkingDirectory=/srv/athenaeum
+ExecStart=/home/master/Athenaeum/target/release/athenaeum-server
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,112 @@
+//! Athenaeum-Kern: Konfiguration und gemeinsame Typen.
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+/// Gesamte Konfiguration aus `athenaeum.toml`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    /// Auf welchem Port der Server lauscht.
+    pub port: u16,
+    /// Nur auf diesem Interface lauschen (Standard: nur lokale Netzwerk-Schnittstelle).
+    pub bind: String,
+    /// Datenordner (DB, Archiv-Store, Konfig).
+    pub data_dir: PathBuf,
+    /// Watch-Ordner, deren neue Dateien automatisch ingestet werden.
+    pub watch_dirs: Vec<PathBuf>,
+    /// OCR-Einstellungen.
+    pub ocr: OcrConfig,
+    /// Optionale lokale KI (Ollama).
+    pub ai: AiConfig,
+    /// Mail-Import (IMAP) – Phase 3.
+    pub mail: MailConfig,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            port: 8420,
+            bind: "0.0.0.0".into(),
+            data_dir: PathBuf::from("daten"),
+            watch_dirs: vec![PathBuf::from("eingang")],
+            ocr: OcrConfig::default(),
+            ai: AiConfig::default(),
+            mail: MailConfig::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OcrConfig {
+    /// Pfad zum tesseract-Binary (Standard: im PATH).
+    pub tesseract: String,
+    /// Spracherkennung, z. B. "deu+eng".
+    pub sprachen: String,
+}
+
+impl Default for OcrConfig {
+    fn default() -> Self {
+        Self {
+            tesseract: "tesseract".into(),
+            sprachen: "deu+eng".into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AiConfig {
+    /// Auto-Tags/Zusammenfassung nur mit lokalem Ollama.
+    pub aktiv: bool,
+    /// Basis-URL des lokalen Ollama.
+    pub basis_url: String,
+    /// Zu nutzendes Modell.
+    pub modell: String,
+}
+
+impl Default for AiConfig {
+    fn default() -> Self {
+        Self {
+            aktiv: false,
+            basis_url: "http://127.0.0.1:11434".into(),
+            modell: "llama3.2".into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MailConfig {
+    pub aktiv: bool,
+    pub imap_server: String,
+    pub benutzer: String,
+}
+
+impl Default for MailConfig {
+    fn default() -> Self {
+        Self {
+            aktiv: false,
+            imap_server: String::new(),
+            benutzer: String::new(),
+        }
+    }
+}
+
+impl Config {
+    /// Konfiguration laden; fehlt die Datei, gilt alles Default.
+    pub fn laden(pfad: &Path) -> anyhow::Result<Self> {
+        if pfad.exists() {
+            let text = std::fs::read_to_string(pfad)?;
+            Ok(toml::from_str(&text)?)
+        } else {
+            Ok(Self::default())
+        }
+    }
+
+    /// Pfad zur Konfigurationsdatei im Datenordner.
+    pub fn konfig_pfad(data_dir: &Path) -> PathBuf {
+        data_dir.join("athenaeum.toml")
+    }
+}

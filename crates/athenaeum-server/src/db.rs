@@ -1,0 +1,62 @@
+//! SQLite-Anbindung: Schema anlegen und bereitstellen.
+
+use anyhow::Context;
+use rusqlite::Connection;
+
+const SCHEMA: &str = r#"
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS dokument (
+    id          INTEGER PRIMARY KEY,
+    titel       TEXT NOT NULL,
+    erstellt    TEXT,                -- Dokumentdatum (ISO)
+    angelegt    TEXT NOT NULL DEFAULT (datetime('now')),
+    typ_id      INTEGER REFERENCES dokument_typ(id),
+    inhalt      TEXT,                -- OCR-Volltext
+    archiv_pfad TEXT NOT NULL,
+    sha256      TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS dokument_typ (
+    id    INTEGER PRIMARY KEY,
+    name  TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS tag (
+    id    INTEGER PRIMARY KEY,
+    name  TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS dokument_tag (
+    dokument_id INTEGER NOT NULL REFERENCES dokument(id) ON DELETE CASCADE,
+    tag_id      INTEGER NOT NULL REFERENCES tag(id)      ON DELETE CASCADE,
+    PRIMARY KEY (dokument_id, tag_id)
+);
+
+-- Volltextsuche (Phase 1)
+CREATE VIRTUAL TABLE IF NOT EXISTS dokument_fts USING fts5(
+    titel, inhalt, content='dokument', content_rowid='id'
+);
+
+CREATE TRIGGER IF NOT EXISTS dokument_ad AFTER INSERT ON dokument BEGIN
+    INSERT INTO dokument_fts(rowid, titel, inhalt) VALUES (new.id, new.titel, new.inhalt);
+END;
+CREATE TRIGGER IF NOT EXISTS dokument_au AFTER UPDATE OF titel, inhalt ON dokument BEGIN
+    INSERT INTO dokument_fts(dokument_fts, rowid, titel, inhalt) VALUES ('delete', old.id, old.titel, old.inhalt);
+    INSERT INTO dokument_fts(rowid, titel, inhalt) VALUES (new.id, new.titel, new.inhalt);
+END;
+CREATE TRIGGER IF NOT EXISTS dokument_lo AFTER DELETE ON dokument BEGIN
+    INSERT INTO dokument_fts(dokument_fts, rowid, titel, inhalt) VALUES ('delete', old.id, old.titel, old.inhalt);
+END;
+
+INSERT OR IGNORE INTO dokument_typ (name) VALUES ('Rechnung'), ('Vertrag'), ('Bank'), ('Versicherung'), ('Sonstiges');
+"#;
+
+pub fn oeffnen_und_schema(db_pfad: &std::path::Path) -> anyhow::Result<Connection> {
+    let conn = Connection::open(db_pfad)
+        .with_context(|| format!("SQLite kann nicht geoeffnet werden: {}", db_pfad.display()))?;
+    conn.execute_batch(SCHEMA)
+        .context("Datenbankschema konnte nicht angelegt werden")?;
+    Ok(conn)
+}

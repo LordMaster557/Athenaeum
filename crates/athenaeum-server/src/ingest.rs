@@ -1,0 +1,92 @@
+//! Ingest-Pipeline: Datei → Hash → Archiv-Store → Datenbank → OCR.
+//! Wird vom Upload-Endpunkt und vom Watch-Ordner geteilt.
+
+use std::path::Path;
+
+use anyhow::Context;
+use rusqlite::Connection;
+use sha2::{Digest, Sha256};
+
+pub struct IngestErgebnis {
+    pub id: i64,
+    pub titel: String,
+    pub sha256: String,
+    pub duplikat: bool,
+    pub ocr_text_laenge: usize,
+}
+
+/// Datei (als Bytes) ins Archiv übernehmen: hashen, speichern,inserten, OCR.
+pub fn ingest(
+    conn: &Connection,
+    data_dir: &Path,
+    tesseract: &str,
+    sprachen: &str,
+    datei_name: &str,
+    inhalt: &[u8],
+) -> anyhow::Result<IngestErgebnis> {
+    // 1. Hash – Grundlage für Duplikats-Erkennung und Archiv-Name.
+    let mut hasher = Sha256::new();
+    hasher.update(inhalt);
+    let hash = format!("{:x}", hasher.finalize());
+
+    // 2. Duplikat? Dann altes Dokument zurückgeben, nichts schreiben.
+    if let Some(id) = conn
+        .query_row("SELECT id FROM dokument WHERE sha256 = ?1", [&hash], |r| r.get(0))
+        .ok()
+    {
+        return Ok(IngestErgebnis {
+            id,
+            titel: datei_name.to_string(),
+            sha256: hash,
+            duplikat: true,
+            ocr_text_laenge: 0,
+        });
+    }
+
+    // 3. In den Archiv-Store legen (inhaltsadressiert).
+    let ext = Path::new(datei_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("bin")
+        .to_lowercase();
+    let archiv_pfad = data_dir.join("archiv").join(format!("{hash}.{ext}"));
+    std::fs::write(&archiv_pfad, inhalt).with_context(|| {
+        format!("Archiv-Datei kann nicht geschrieben werden: {}", archiv_pfad.display())
+    })?;
+
+    // 4. Volltext: bei TextDateien direkt übernehmen, sonst OCR.
+    let mut ocr_text = String::new();
+    let ist_text = matches!(ext.as_str(), "txt" | "md" | "csv");
+    if ist_text {
+        ocr_text = String::from_utf8_lossy(inhalt).to_string();
+    } else {
+        let ergebnis = std::process::Command::new(tesseract)
+            .arg(&archiv_pfad)
+            .arg("stdout")
+            .arg("-l")
+            .arg(sprachen)
+            .output();
+        if let Ok(out) = ergebnis {
+            if out.status.success() {
+                ocr_text = String::from_utf8_lossy(&out.stdout).to_string();
+            }
+        }
+        // Scheitert OCR (fehlendes Binary, unbekanntes Format), bleibt der Text leer.
+    }
+
+    // 5. In die Datenbank.
+    conn.execute(
+        "INSERT INTO dokument (titel, inhalt, archiv_pfad, sha256) VALUES (?1, ?2, ?3, ?4)",
+        rusqlite::params![datei_name, ocr_text, archiv_pfad.display().to_string(), hash],
+    )
+    .context("Dokument kann nicht insertiert werden")?;
+    let id = conn.last_insert_rowid();
+
+    Ok(IngestErgebnis {
+        id,
+        titel: datei_name.to_string(),
+        sha256: hash,
+        duplikat: false,
+        ocr_text_laenge: ocr_text.chars().count(),
+    })
+}
