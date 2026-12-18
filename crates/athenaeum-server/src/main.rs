@@ -23,18 +23,28 @@ use axum::{
 /// Web-UI (Auris-Optik) fest in die Binary eingebettet.
 const INDEX: &str = include_str!("../ui/index.html");
 
-/// Das Icon (Eule der Athene) als SVG für den Browser-Tab.
-const ICON: &str = include_str!("../ui/icon.svg");
+/// Das Icon („Eule auf Säule", Master-Entwurf 18.12.) als PNG für
+/// Header und Browser-Tab – fest in die Binary eingebettet.
+const ICON_PNG: &[u8] = include_bytes!("../ui/icon.png");
 
 async fn index() -> Html<&'static str> {
     Html(INDEX)
 }
 
-async fn favicon() -> impl axum::response::IntoResponse {
-    (
-        [(axum::http::header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")],
-        ICON,
-    )
+async fn icon_png() -> impl axum::response::IntoResponse {
+    ([(axum::http::header::CONTENT_TYPE, "image/png")], ICON_PNG)
+}
+
+/// Open-Source-Schriften (SIL OFL): EB Garamond fürs Wordmark, Inter für die UI.
+const FONT_GARAMOND: &[u8] = include_bytes!("../ui/ebgaramond.woff2");
+const FONT_INTER: &[u8] = include_bytes!("../ui/inter.woff2");
+
+async fn font_garamond() -> impl axum::response::IntoResponse {
+    ([(axum::http::header::CONTENT_TYPE, "font/woff2")], FONT_GARAMOND)
+}
+
+async fn font_inter() -> impl axum::response::IntoResponse {
+    ([(axum::http::header::CONTENT_TYPE, "font/woff2")], FONT_INTER)
 }
 use serde_json::{json, Value};
 
@@ -85,7 +95,9 @@ async fn main() -> anyhow::Result<()> {
 
     let app = Router::new()
         .route("/", get(index))
-        .route("/favicon.svg", get(favicon))
+        .route("/icon.png", get(icon_png))
+        .route("/fonts/ebgaramond.woff2", get(font_garamond))
+        .route("/fonts/inter.woff2", get(font_inter))
         .route("/api/health", get(health))
         .route("/api/status", get(status))
         .route("/api/dokumente", get(liste))

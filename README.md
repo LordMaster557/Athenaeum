@@ -38,14 +38,19 @@ Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
   als systemd-Dienst `athenaeum.service` mit Autostart, Daten unter `/srv/athenaeum`.
 - Funktionen: Upload, OCR (tesseract, deu+eng), Volltextsuche (FTS5),
   Duplikat-Erkennung (sha256), Watch-Ordner, Lösch-Endpunkt.
-- UI im Apple-/Auris-Look, Trademark „P2b" (Origami-Bogen mit Papier-A),
-  Kontrast-/Layout-Audit sauber (0 Beanstandungen).
+- UI im Apple-/Auris-Look, Kontrast-/Layout-Audit sauber (0 Beanstandungen).
+- Trademark & Schriftbild (18.12.): Master-Icon „Eule auf Säule" mit goldenem
+  Schnabel (Entwurf des Users via NanoBanana3) als 512px-PNG fest in der Binary
+  (`/icon.png`), Header-Icon in Blockhöhe (68px); Wordmark in EB Garamond,
+  UI-Schrift in Inter – beide Open-Source (OFL), fest eingebettet
+  (`/fonts/…woff2`); Gold-Akzent auf „100 % lokal". Frühere SVG-Varianten
+  (P2b etc.) liegen in der Git-Historie.
 - Deploy-Weg: Archiv → `scp` → `cargo build --release` auf dem Pi →
   `sudo systemctl restart athenaeum`.
 
 ### Nächste Schritte (Backlog)
 
-- Icon ggf. feinjustieren; pCloud-Backup (rclone, Phase 6 im Konzept)
+- pCloud-Backup (rclone, Phase 6 im Konzept)
 - OfficeJet-Scan-Ablage; UI-Erweiterungen (Lösch-Button, Vorschau);
   PC-Client als Tauri-App; Craft-MCP-Anbindung, sobald der Launcher den
   AI-Agents-Schalter mitbringt.
