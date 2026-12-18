@@ -27,7 +27,36 @@ Die Daten (SQLite, Archiv) landen im Ordner `daten/`, der Watch-Ordner heißt `e
 | `GET /api/suche?q=…` | Volltextsuche (FTS5) mit Auszug |
 | `POST /api/dokumente/upload` | Upload (Multipart-Feld `datei`), sha256-Duplikat-Check, OCR |
 | `DELETE /api/dokumente/{id}` | Dokument (und Archiv-Datei) entfernen |
+| `GET /api/dokumente/{id}` | Detail inkl. Volltext, Bereichen, Stichworten |
+| `PATCH /api/dokumente/{id}` | Typ, Bereiche und/oder Stichworte ändern |
+| `GET /api/dokumente/{id}/vorschau` | Erste Seite als PNG (Cache; Bilder direkt) |
+| `GET /api/tags` · `POST /api/tags` | Bereiche listen / anlegen |
+| `PATCH /api/tags/{id}` · `DELETE /api/tags/{id}` | Bereich umbenennen / löschen |
+| `POST /api/tags/{id}/merge` | Bereich in anderen mergen (Zuordnungen wandern mit) |
+| `GET /api/vorschlaege` | Offene Auto-Regel-Vorschläge |
+| `POST /api/vorschlaege/{id}/annehmen` · `…/ablehnen` | Vorschlag anwenden / verwerfen |
+| `POST /api/vorschlaege/bestand` | Regeln über den gesamten Bestand laufen lassen |
 | `GET /` | Web-UI (Auris-/Apple-Optik, fest in die Binary eingebettet) |
+
+## Auto-Regeln konfigurieren
+
+Die Stichwort-Regeln (Upload ⇒ Vorschlag für Typ/Bereich) liegen wahlweise in
+`daten/athenaeum.toml`. Sobald dort ein `[[regeln]]`-Eintrag steht, **ersetzt**
+die Liste die eingebauten Standards komplett:
+
+```toml
+[[regeln]]
+schluesselwoerter = ["nebenkosten", "betriebskosten", "wohnsitz"]
+bereiche = ["Wohnung"]
+
+[[regeln]]
+schluesselwoerter = ["kontoauszug", "bank", "trade republic"]
+typ = "Bank"
+bereiche = ["Bank"]
+```
+
+Treffer werden am **Wortanfang** gesucht („ewe" trifft daher nicht „Gewerbe").
+Ohne Config gelten die eingebauten Standards in `crates/athenaeum-server/src/rules.rs`.
 
 Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 (0 Beanstandungen, Stand 17.12.2026).
@@ -53,7 +82,7 @@ Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 
 ### Nächste Schritte (Backlog)
 
-- pCloud-Backup (rclone, Phase 6 im Konzept)
-- OfficeJet-Scan-Ablage; UI-Erweiterungen (Lösch-Button, Vorschau);
-  PC-Client als Tauri-App; Craft-MCP-Anbindung, sobald der Launcher den
-  AI-Agents-Schalter mitbringt.
+- Ollama-Erkennung (lokales LLM als Vorschläge; PC + Pi-Fallback)
+- pCloud-Backup (rclone, Phase 6 im Konzept; User legt Sektion auf P:\ an)
+- OfficeJet-Scan-Ablage in den Watch-Ordner; docx-Extraktion
+- UI-Feinschliff Design („final noch nicht" – User, 18.12.)
