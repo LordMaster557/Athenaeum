@@ -588,12 +588,22 @@ async fn scan_holen(
     if let Err(e) = std::fs::create_dir_all(&ordner) {
         return Json(json!({ "fehler": format!("Watch-Ordner fehlt: {e}") }));
     }
-    let datei = ordner.join(scan_name());
+    // Erst in die Zwischenablage scannen und verifizieren, dann atomar in den
+    // Watch-Ordner verschieben: der Watcher darf keine halben Dateien sehen.
+    let zwischen = zustand.konfig.data_dir.join("scan-zwischenablage");
+    if let Err(e) = std::fs::create_dir_all(&zwischen) {
+        return Json(json!({ "fehler": format!("Zwischenablage fehlt: {e}") }));
+    }
+    let name = scan_name();
+    let datei = zwischen.join(&name);
     for versuch in 1..=3 {
         match scan_ausfuehren(&cfg, &datei, quelle).await {
             Ok(()) => {
-                println!("Scan: '{}' liegt in {}", datei.display(), ordner.display());
-                return Json(json!({ "ok": true, "datei": datei.file_name().unwrap_or_default() }));
+                if let Err(e) = std::fs::rename(&datei, ordner.join(&name)) {
+                    return Json(json!({ "fehler": format!("Verschieben fehlgeschlagen: {e}") }));
+                }
+                println!("Scan: '{}' liegt in {}", name, ordner.display());
+                return Json(json!({ "ok": true, "datei": name }));
             }
             // Kooldown zwischen zwei eSCL-Joures überbrücken; leeres Bild
             // ebenfalls versuchen, ein leerer Einzug nicht.
