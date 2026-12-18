@@ -13,7 +13,7 @@ use std::{
 
 use athenaeum_core::Config;
 use axum::{
-    extract::{multipart::Multipart, Path, Query, State},
+    extract::{multipart::Multipart, DefaultBodyLimit, Path, Query, State},
     http::StatusCode,
     response::Html,
     routing::{delete, get, post},
@@ -102,7 +102,11 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/status", get(status))
         .route("/api/dokumente", get(liste))
         .route("/api/suche", get(suche))
-        .route("/api/dokumente/upload", post(upload))
+        //axums DefaultBodyLimit (2 MB) wäre für gescannte Dokumente zu klein.
+        .route(
+            "/api/dokumente/upload",
+            post(upload).layer(DefaultBodyLimit::max(100 * 1024 * 1024)),
+        )
         .route("/api/dokumente/{id}", delete(loeschen))
         .with_state(zustand);
 
