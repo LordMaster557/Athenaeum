@@ -663,8 +663,9 @@ async fn scan_holen(
     }
     let name = scan_name(&cfg.format, quelle);
     let datei = zwischen.join(&name);
+    let fehler_log = zustand.konfig.data_dir.join("scan-fehler.log");
     for versuch in 1..=3 {
-        match scan_ausfuehren(&cfg, &datei, quelle).await {
+        match scan_ausfuehren(&cfg, &datei, quelle, &fehler_log).await {
             Ok(()) => {
                 if let Err(e) = std::fs::rename(&datei, ordner.join(&name)) {
                     return Json(json!({ "fehler": format!("Verschieben fehlgeschlagen: {e}") }));
@@ -718,11 +719,14 @@ fn scan_name(format: &str, quelle: &str) -> String {
     format!("Scan-{quelle_label}-{millis}.{ext}")
 }
 
-/// scanimage ausführen: PNG nach `datei`, stderr mitlesen für die Diagnose.
+/// scanimage ausführen: Scan nach `datei`, stderr mitlesen für die Diagnose.
+/// Jeder Fehlschlag landet zusätzlich in `scan-fehler.log` im Datenordner –
+/// stderr kann über Pipes nämlich merkwürdig leer ankommen.
 async fn scan_ausfuehren(
     cfg: &athenaeum_core::ScanConfig,
     datei: &std::path::Path,
     quelle: &str,
+    log_pfad: &std::path::Path,
 ) -> Result<(), String> {
     use tokio::io::AsyncReadExt;
     let file = std::fs::File::create(datei).map_err(|e| e.to_string())?;
@@ -755,6 +759,24 @@ async fn scan_ausfuehren(
         .unwrap_or_default();
     if !status.success() {
         let _ = std::fs::remove_file(datei);
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log_pfad)
+        {
+            let _ = writeln!(
+                f,
+                "{}  rc={:?}  stderr=[{}]",
+                std::process::Command::new("date")
+                    .arg("+%Y-%m-%d %H:%M:%S")
+                    .output()
+                    .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                    .unwrap_or_default(),
+                status.code(),
+                stderr.trim()
+            );
+        }
         return Err(if stderr.contains("out of documents") {
             "Kein Papier im Dokumenteinzug".to_string()
         } else if stderr.contains("busy") {
