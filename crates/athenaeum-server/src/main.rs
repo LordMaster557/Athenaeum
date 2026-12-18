@@ -29,8 +29,15 @@ const INDEX: &str = include_str!("../ui/index.html");
 /// Header und Browser-Tab – fest in die Binary eingebettet.
 const ICON_PNG: &[u8] = include_bytes!("../ui/icon.png");
 
-async fn index() -> Html<&'static str> {
-    Html(INDEX)
+async fn index() -> axum::response::Response {
+    use axum::response::IntoResponse;
+    // no-cache: die UI liegt fest in der Binary – der Browser soll nie eine
+    // alte Seite aus dem Cache anzeigen, nur weil ein Deploy durch war.
+    (
+        [(axum::http::header::CACHE_CONTROL, "no-cache")],
+        Html(INDEX),
+    )
+        .into_response()
 }
 
 async fn icon_png() -> impl axum::response::IntoResponse {

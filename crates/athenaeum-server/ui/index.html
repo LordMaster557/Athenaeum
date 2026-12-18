@@ -154,6 +154,18 @@ aside{
 .toast li.fehler .punkt{background:#c96a6a}
 @keyframes pulsieren{50%{opacity:.35}}
 @keyframes toast-rein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Eingabe-Dialog im Hauseslook (ersetzt die Browser-prompt-Fenster). */
+.dialog-overlay{position:fixed;inset:0;background:rgba(10,6,14,.55);
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  display:flex;align-items:center;justify-content:center;z-index:70}
+.dialog-karte{background:linear-gradient(160deg,var(--karte),#1b1424);
+  border:1px solid var(--glas-rand);border-radius:14px;padding:18px 20px;
+  min-width:320px;max-width:440px;box-shadow:0 18px 48px rgba(0,0,0,.5);
+  animation:toast-rein .2s ease-out}
+.dialog-titel{font-weight:600;font-size:14px;margin-bottom:12px}
+.dialog-feld{width:100%;padding:9px 12px;font-size:13px}
+.dialog-zeile{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 .navkopf{
   font-size:11.5px;
   color:var(--sekundaer);
@@ -643,6 +655,35 @@ function toastStart(kopf, schritte){
 }
 const toastPause = ms => new Promise(r=>setTimeout(r, ms));
 
+// Eingabekarte im Hauseslook: ersetzt die Browser-prompt-Fenster.
+// Enter bestätigt, Esc oder Klick daneben bricht ab.
+function eingabeDialog(titel, startwert, okText){
+  return new Promise(resolve=>{
+    const overlay = document.createElement('div');
+    overlay.className = 'dialog-overlay';
+    overlay.innerHTML =
+      '<div class="dialog-karte" role="dialog" aria-modal="true">' +
+      '<div class="dialog-titel">' + fluchter(titel) + '</div>' +
+      '<input type="text" class="dialog-feld" value="' + fluchter(startwert || '') + '">' +
+      '<div class="dialog-zeile">' +
+      '<button class="dialog-ok">' + fluchter(okText || 'OK') + '</button>' +
+      '<button class="dialog-abbrechen">Abbrechen</button>' +
+      '</div></div>';
+    document.body.appendChild(overlay);
+    const feld = overlay.querySelector('.dialog-feld');
+    feld.focus();
+    feld.select();
+    const beenden = (wert)=>{ overlay.remove(); resolve(wert); };
+    overlay.querySelector('.dialog-ok').onclick = ()=>beenden(feld.value.trim() || null);
+    overlay.querySelector('.dialog-abbrechen').onclick = ()=>beenden(null);
+    overlay.addEventListener('click', e=>{ if (e.target === overlay) beenden(null); });
+    feld.addEventListener('keydown', e=>{
+      if (e.key === 'Enter') beenden(feld.value.trim() || null);
+      if (e.key === 'Escape') beenden(null);
+    });
+  });
+}
+
 // Scan vom OfficeJet holen: Endpoint legt die Datei verifiziert in den
 // Watch-Ordner; die ingest-Pipeline zieht sie herein (OCR + Titel + Vorschläge).
 // Der Toast begleitet jeden Schritt live.
@@ -702,7 +743,7 @@ async function typAnlegen(){
   aktualisieren();
 }
 async function typUmbenennen(id){
-  const n = prompt('Neuer Name für den Typ:');
+  const n = await eingabeDialog('Neuer Name für den Typ:', '', 'Umbenennen');
   if (!n) return;
   const r = await fetch('/api/typen/'+id, {method:'PATCH',
     headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: n.trim()})}).then(r=>r.json());
@@ -718,8 +759,8 @@ async function typLoeschen(id){
   aktualisieren();
 }
 async function dokumentUmbenennen(id){
-  const n = prompt('Neuer Titel:', letztesDetail ? letztesDetail.titel : '');
-  if (!n || !n.trim()) return;
+  const n = await eingabeDialog('Neuer Titel:', letztesDetail ? letztesDetail.titel : '', 'Umbenennen');
+  if (!n) return;
   const r = await fetch('/api/dokumente/'+id, {method:'PATCH',
     headers:{'Content-Type':'application/json'}, body: JSON.stringify({titel: n.trim()})}).then(r=>r.json());
   if (r.fehler) { alert(r.fehler); return; }
@@ -735,7 +776,7 @@ function verwaltungUmschalten(){
   aktualisieren();
 }
 async function bereichUmbenennen(id){
-  const n = prompt('Neuer Name für den Bereich:');
+  const n = await eingabeDialog('Neuer Name für den Bereich:', '', 'Umbenennen');
   if (!n) return;
   const r = await fetch('/api/tags/'+id, {method:'PATCH',
     headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: n.trim()})}).then(r=>r.json());
@@ -743,7 +784,7 @@ async function bereichUmbenennen(id){
   aktualisieren();
 }
 async function bereichMergen(id){
-  const z = prompt('Mit welchem Bereich zusammenlegen? (Name eingeben)');
+  const z = await eingabeDialog('Mit welchem Bereich zusammenlegen?', '', 'Zusammenlegen');
   if (!z) return;
   const ziel = (tagsCache.find(t=>t.name.toLowerCase()===z.trim().toLowerCase())||{}).id;
   if (!ziel) { alert('Kein Bereich mit diesem Namen gefunden: ' + z); return; }
