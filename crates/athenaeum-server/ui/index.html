@@ -65,10 +65,10 @@ input[type=text]{flex:1;min-width:220px;background:var(--feld);
   padding:11px 18px;font-size:14px;outline:none}
 input[type=text]:focus{box-shadow:0 0 0 3px rgba(154,107,255,.35)}
 /* Glas-Buttons: Entwurf des Users (18.12.) - Inset-Kante, Blur, fühlbarer Press. */
-button,.datei-knopf{background:var(--akzent);color:#fff;
+button,.datei-knopf{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%),rgba(122,88,255,.78);color:#fff;
   border:none;border-radius:999px;padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;
-  position:relative;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 12px rgba(0,0,0,.35),0 4px 14px rgba(106,72,232,.35);
+  position:relative;backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.10),0 6px 16px rgba(0,0,0,.35),0 4px 14px rgba(106,72,232,.30);
   transition:transform .16s ease, box-shadow .16s ease, filter .16s ease}
 button:hover,.datei-knopf:hover{filter:brightness(1.12)}
 button:active,.datei-knopf:active{transform:translateY(1px);
@@ -271,7 +271,7 @@ async function oeffnen(id){
     </div>
     <div class="navkopf" style="margin:12px 0 0">Stichworte</div>
     <div class="chip-zeile">
-      ${(d.stichworte||[]).map((w,i)=>`<span class="chip" title="Klick zum Entfernen" style="cursor:pointer" onclick="stichwortLoeschen(${id},${i})">${fluchter(w)}</span>`).join('')}
+      ${(d.stichworte||[]).map((w,i)=>`<span class="chip" title="Klick zum Entfernen" style="cursor:pointer" onclick="stichwortLoeschen(${id},${i})">${fluchter(w)}<span style="opacity:.65;margin-left:5px">×</span></span>`).join('')}
     </div>
     <div class="zeile" style="margin-top:6px">
       <input id="neues-stichwort" type="text" placeholder="Stichwort …" style="min-width:130px;padding:7px 12px">
