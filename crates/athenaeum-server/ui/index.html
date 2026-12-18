@@ -447,7 +447,7 @@ async function aktualisieren(){
        <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span></button>`).join('');
   document.getElementById('nav-bereiche').innerHTML = tagsCache.length ? tagsCache.map(t =>
     `<div class="navitem ${t.id===aktuellerTag?'aktiv':''}" onclick="filterTag(${t.id})">
-       <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltung ? `
+       <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltet ? `
        <span class="verwaltung" onclick="event.stopPropagation()">
          <button title="Umbenennen" onclick="bereichUmbenennen(${t.id})">✎</button>
          <button title="Zusammenlegen" onclick="bereichMergen(${t.id})">⇆</button>
