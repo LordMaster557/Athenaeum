@@ -107,6 +107,12 @@ select{background:var(--feld);color:var(--text);border:none;border-radius:999px;
     </button>
     <div class="navkopf">Bereiche</div>
     <div id="nav-bereiche"></div>
+    <div class="zeile" style="margin:6px 6px 0">
+      <input id="sidebar-bereich" type="text" placeholder="Neuer Bereich …"
+        onkeydown="if(event.key==='Enter')bereichAnlegen()"
+        style="min-width:0;flex:1;padding:7px 10px;font-size:12.5px">
+      <button onclick="bereichAnlegen()" title="Bereich anlegen" style="padding:7px 14px">+</button>
+    </div>
     <div class="navkopf">Typen</div>
     <div id="nav-typen"></div>
   </aside>
@@ -217,6 +223,17 @@ async function oeffnen(id){
       <button class="gefahr" onclick="loseschen(${id})">Löschen</button>
       <button onclick="schliessen()">Schließen</button>
     </div>`;
+  aktualisieren();
+}
+
+// Neuen Bereich direkt aus der Sidebar anlegen (ohne Dokument-Kontext).
+async function bereichAnlegen(){
+  const inp = document.getElementById('sidebar-bereich');
+  const name = inp.value.trim();
+  if (!name) return;
+  await fetch('/api/tags', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})});
+  inp.value = '';
   aktualisieren();
 }
 
