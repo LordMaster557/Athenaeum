@@ -117,6 +117,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/typen", get(typen))
         .route("/api/vorschlaege", get(vorschlaege_liste))
         .route("/api/vorschlaege/bestand", post(vorschlaege_bestand))
+        .route("/api/scan", post(scan_holen))
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
         .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))
@@ -556,6 +557,91 @@ async fn ki_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String, titel:
         "KI: Vorschlag für Dokument {dokument_id} ({}): {grund}",
         if angelegt { "angelegt" } else { "geblockt oder leer" }
     );
+}
+
+/// Einen Scan vom Scanner in den Watch-Ordner holen (Pull per scanimage).
+/// Läuft die Maschine über ("Device busy"), wird kurz gewartet und erneut
+/// versucht; das Dokument zieht die ingest-Pipeline anschließend selbst rein.
+async fn scan_holen(State(zustand): State<Geteilter>) -> Json<Value> {
+    let cfg = zustand.konfig.scan.clone();
+    if !cfg.aktiv {
+        return Json(json!({ "fehler": "Scanner ist nicht aktiviert ([scan] in athenaeum.toml)" }));
+    }
+    if cfg.gerät.trim().is_empty() {
+        return Json(json!({ "fehler": "Kein Scanner-Gerät konfiguriert ([scan] gerät)" }));
+    }
+    let ordner = zustand
+        .konfig
+        .watch_dirs
+        .first()
+        .cloned()
+        .unwrap_or_else(|| std::path::PathBuf::from("eingang"));
+    if let Err(e) = std::fs::create_dir_all(&ordner) {
+        return Json(json!({ "fehler": format!("Watch-Ordner fehlt: {e}") }));
+    }
+    let millis = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let datei = ordner.join(format!("scan-{millis}.png"));
+    for versuch in 1..=2 {
+        match scan_ausfuehren(&cfg, &datei).await {
+            Ok(()) => {
+                println!("Scan: '{}' liegt in {}", datei.display(), ordner.display());
+                return Json(json!({ "ok": true, "datei": datei.file_name().unwrap_or_default() }));
+            }
+            Err(fehler) if fehler.contains("busy") && versuch == 1 => {
+                println!("Scan: Gerät belegt - neuer Versuch in 4s");
+                tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+            }
+            Err(fehler) => {
+                return Json(json!({ "fehler": fehler }));
+            }
+        }
+    }
+    Json(json!({ "fehler": "Der Scanner bleibt belegt" }))
+}
+
+/// scanimage ausführen: PNG nach `datei`, stderr mitlesen für die Diagnose.
+async fn scan_ausfuehren(cfg: &athenaeum_core::ScanConfig, datei: &std::path::Path) -> Result<(), String> {
+    use tokio::io::AsyncReadExt;
+    let file = std::fs::File::create(datei).map_err(|e| e.to_string())?;
+    let mut kind = tokio::process::Command::new("scanimage")
+        .arg("-d")
+        .arg(&cfg.gerät)
+        .arg("--source")
+        .arg(&cfg.quelle)
+        .arg("--format")
+        .arg("png")
+        .arg("--resolution")
+        .arg(cfg.auflösung.to_string())
+        .stdout(std::process::Stdio::from(file))
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|e| format!("scanimage startet nicht: {e}"))?;
+    let status = tokio::time::timeout(std::time::Duration::from_secs(120), kind.wait())
+        .await
+        .map_err(|_| "Scan-Zeitüberschreitung (120s)".to_string())?
+        .map_err(|e| format!("scanimage-Prozessfehler: {e}"))?;
+    let stderr = kind
+        .stderr
+        .take()
+        .map(|mut s| {
+            let mut buf = String::new();
+            let _ = s.read_to_string(&mut buf);
+            buf
+        })
+        .unwrap_or_default();
+    if !status.success() {
+        let _ = std::fs::remove_file(datei);
+        return Err(if stderr.contains("busy") {
+            "Device busy".to_string()
+        } else {
+            format!("scanimage fehlgeschlagen: {}", stderr.trim())
+        });
+    }
+    Ok(())
 }
 
 /// Vorschlag ablehnen.

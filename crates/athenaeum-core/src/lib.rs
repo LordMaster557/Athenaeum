@@ -26,6 +26,9 @@ pub struct Config {
     /// ersetzt die Liste die Standards komplett.
     #[serde(default)]
     pub regeln: Vec<RegelConfig>,
+    /// Scanner-Anbindung (Pull per sane-airscan/eSCL).
+    #[serde(default)]
+    pub scan: ScanConfig,
 }
 
 impl Default for Config {
@@ -39,6 +42,33 @@ impl Default for Config {
             ai: AiConfig::default(),
             mail: MailConfig::default(),
             regeln: Vec::new(),
+            scan: ScanConfig::default(),
+        }
+    }
+}
+
+/// Scanner-Anbindung: der Pi holt sich den Scan vom Drucker (Pull),
+/// legt ihn in den Watch-Ordner und die ingest-Pipeline nimmt ihn auf.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScanConfig {
+    /// Scanner-Integration aktivieren (/api/scan + UI-Knopf).
+    pub aktiv: bool,
+    /// Geräte-URI, z. B. escl:http://192.0.2.30:8080 (siehe scanimage -L).
+    pub gerät: String,
+    /// Scan-Quelle, z. B. ADF oder Flatbed.
+    pub quelle: String,
+    /// Auflösung in dpi.
+    pub auflösung: u32,
+}
+
+impl Default for ScanConfig {
+    fn default() -> Self {
+        Self {
+            aktiv: false,
+            gerät: String::new(),
+            quelle: "ADF".into(),
+            auflösung: 300,
         }
     }
 }

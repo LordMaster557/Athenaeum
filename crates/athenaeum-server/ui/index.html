@@ -401,6 +401,7 @@ select{
       <div class="status" id="status"></div>
       <div class="zeile" style="margin-top:10px">
         <button onclick="bestandPruefen()">Bestand nach Regeln durchsuchen</button>
+        <button onclick="scanholen()" title="Seite in den Scanner legen und hier klicken">Vom Scanner holen</button>
       </div>
     </section>
     <section class="karte" id="vorschlaege-karte" hidden>
@@ -580,6 +581,15 @@ async function bereichAnlegen(){
     headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})});
   inp.value = '';
   aktualisieren();
+}
+
+// Scan vom OfficeJet holen: Endpoint legt das PNG in den Watch-Ordner,
+// die ingest-Pipeline zieht es herein (OCR + Regel-/KI-Vorschläge laufen an).
+async function scanholen(){
+  const r = await fetch('/api/scan', {method:'POST'}).then(r=>r.json());
+  if (r.fehler) { alert(r.fehler); return; }
+  alert('Scan liegt in der Warteschlange – das Dokument erscheint gleich in der Liste.');
+  setTimeout(aktualisieren, 5000);
 }
 
 // Verwalten-Modus für die Sidebar-Bereiche (Umbenennen/Mergen/Löschen).
