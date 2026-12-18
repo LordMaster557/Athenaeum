@@ -129,6 +129,31 @@ aside{
   color:var(--sekundaer);box-shadow:none;border:none;border-radius:6px;backdrop-filter:none;
   -webkit-backdrop-filter:none}
 .verwaltung button:hover{background:rgba(255,255,255,.16);color:var(--text)}
+
+/* Toast-Karten mit Live-Schritten (Scan-Fluss statt Browser-Dialog). */
+.toast-stapel{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;
+  flex-direction:column;gap:10px;max-width:340px}
+.toast{background:linear-gradient(160deg, rgba(52,38,58,.97), rgba(34,26,46,.97));
+  border:1px solid var(--hairline);border-left:3px solid var(--akzent);
+  border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.45);
+  color:var(--text);font-size:12.5px;animation:toast-rein .25s ease-out}
+.toast-kopf{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-weight:600;font-size:13px}
+.toast-kopf button{padding:0 6px;background:none;color:var(--sekundaer);
+  box-shadow:none;border:none;font-size:15px;cursor:pointer}
+.toast-kopf button:hover{color:var(--text)}
+.toast ol{list-style:none;margin:8px 0 0;padding:0}
+.toast li{display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--sekundaer)}
+.toast li .punkt{width:8px;height:8px;border-radius:50%;
+  background:rgba(255,255,255,.16);flex:none}
+.toast li.aktiv{color:var(--text)}
+.toast li.aktiv .punkt{background:var(--akzent);animation:pulsieren 1s ease-in-out infinite}
+.toast li.fertig{color:var(--text)}
+.toast li.fertig .punkt{background:#8fd3a8}
+.toast li.fehler{color:var(--gefahr-text)}
+.toast li.fehler .punkt{background:#c96a6a}
+@keyframes pulsieren{50%{opacity:.35}}
+@keyframes toast-rein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .navkopf{
   font-size:11.5px;
   color:var(--sekundaer);
@@ -595,13 +620,74 @@ async function bereichAnlegen(){
   aktualisieren();
 }
 
-// Scan vom OfficeJet holen: Endpoint legt das PNG in den Watch-Ordner,
-// die ingest-Pipeline zieht es herein (OCR + Regel-/KI-Vorschläge laufen an).
+// Toast-Karte mit Schritten: statt Browser-Dialog eine eigene, ruhige Meldung.
+function toastStart(kopf, schritte){
+  const stapel = document.getElementById('toast-stapel');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  let html = '<div class="toast-kopf"><span>' + fluchter(kopf) +
+    '</span><button title="Schließen">×</button></div><ol>';
+  schritte.forEach((s,i)=>{
+    html += '<li data-i="'+i+'"><span class="punkt"></span><span>' + fluchter(s) + '</span></li>';
+  });
+  t.innerHTML = html + '</ol>';
+  t.querySelector('button').onclick = ()=>t.remove();
+  stapel.appendChild(t);
+  const li = i => t.querySelector('li[data-i="'+i+'"]');
+  return {
+    knoten: t,
+    aktiv(i){ const e = li(i); if (e) e.className = 'aktiv'; },
+    fertig(i, text){ const e = li(i); if (e) { e.className = 'fertig'; if (text !== undefined) e.children[1].textContent = text; } },
+    fehler(i, text){ const e = li(i); if (e) { e.className = 'fehler'; if (text !== undefined) e.children[1].textContent = text; } }
+  };
+}
+const toastPause = ms => new Promise(r=>setTimeout(r, ms));
+
+// Scan vom OfficeJet holen: Endpoint legt die Datei verifiziert in den
+// Watch-Ordner; die ingest-Pipeline zieht sie herein (OCR + Titel + Vorschläge).
+// Der Toast begleitet jeden Schritt live.
 async function scanholen(quelle){
+  const vorher = new Set((await fetch('/api/dokumente').then(r=>r.json())).dokumente.map(d=>d.id));
+  const t = toastStart(quelle === 'Flatbed' ? 'Scan vom Glas' : 'Scan vom Einzug',
+    ['Am Gerät scannen …', 'Dokument anlegen …', 'Text lesen (OCR) …', 'Titel bestimmen …']);
   const r = await fetch('/api/scan?quelle=' + encodeURIComponent(quelle), {method:'POST'}).then(r=>r.json());
-  if (r.fehler) { alert(r.fehler); return; }
-  alert('Scan liegt in der Warteschlange – das Dokument erscheint gleich in der Liste.');
-  setTimeout(aktualisieren, 5000);
+  if (r.fehler) {
+    t.fehler(0, r.fehler);
+    setTimeout(()=>t.knoten.remove(), 9000);
+    return;
+  }
+  t.aktiv(0); t.fertig(0, 'Am Gerät gescannt'); t.aktiv(1);
+  let neu = null;
+  for (let i = 0; i < 20 && !neu; i++) {
+    await toastPause(1500);
+    neu = (await fetch('/api/dokumente').then(r=>r.json())).dokumente.find(d=>!vorher.has(d.id));
+  }
+  if (!neu) {
+    t.fehler(1, 'Kein neues Dokument – Duplikat oder Scanner belegt');
+    setTimeout(()=>t.knoten.remove(), 9000);
+    aktualisieren();
+    return;
+  }
+  t.fertig(1, 'Dokument „' + neu.titel + '“ angelegt');
+  t.aktiv(2);
+  let aktuell = neu, zeichen = 0;
+  for (let i = 0; i < 40; i++) {
+    await toastPause(1500);
+    aktuell = await fetch('/api/dokumente/' + neu.id).then(r=>r.json());
+    zeichen = aktuell.text_laenge || (aktuell.inhalt || '').length;
+    if (zeichen > 0) {
+      t.fertig(2, 'Text gelesen (' + zeichen + ' Zeichen)');
+      t.aktiv(3);
+    }
+    if (zeichen > 0 && !(aktuell.titel || '').startsWith('Scan-')) break;
+  }
+  if ((aktuell.titel || '').startsWith('Scan-')) {
+    t.fehler(3, 'Titel bleibt, wie er hochkam');
+  } else {
+    t.fertig(3, 'Titel: „' + aktuell.titel + '“');
+  }
+  aktualisieren();
+  setTimeout(()=>t.knoten.remove(), 9000);
 }
 
 // Typen pflegen (anlegen/umbenennen/löschen) – wie die Bereiche.
@@ -786,5 +872,6 @@ function hochladen(input){
 document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Enter') suchen(); });
 aktualisieren();
 </script>
+<div id="toast-stapel" class="toast-stapel"></div>
 </body>
 </html>

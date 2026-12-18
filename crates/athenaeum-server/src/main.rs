@@ -1040,14 +1040,17 @@ async fn vorschau_png(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> 
     use axum::http::{header, StatusCode};
     use axum::response::IntoResponse;
 
-    let pfad: Option<String> = {
+    let (pfad, sha_voll): (Option<String>, String) = {
         let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
-        conn.query_row("SELECT archiv_pfad FROM dokument WHERE id = ?1", [id], |r| {
-            r.get::<_, Option<String>>(0)
-        })
+        conn.query_row(
+            "SELECT archiv_pfad, sha256 FROM dokument WHERE id = ?1",
+            [id],
+            |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, String>(1)?)),
+        )
         .ok()
-        .flatten()
+        .unwrap_or((None, String::new()))
     };
+    let sha8: String = sha_voll.chars().take(8).collect();
     let Some(pfad) = pfad else {
         return (
             StatusCode::NOT_FOUND,
@@ -1070,7 +1073,13 @@ async fn vorschau_png(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> 
         };
     }
 
-    let cache = zustand.konfig.data_dir.join("vorschau").join(format!("{id}.png"));
+    // Cache-Schlüssel mit sha-Anfang: IDs werden nach Löschen recycelt,
+    // ein nackter {id}.png könnte dann eine veraltete Seite zeigen.
+    let cache = zustand
+        .konfig
+        .data_dir
+        .join("vorschau")
+        .join(format!("{id}-{}.png", sha8));
     if !cache.exists() {
         if let Some(eltern) = cache.parent() {
             if std::fs::create_dir_all(eltern).is_err() {
@@ -1120,6 +1129,15 @@ async fn loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json
         .unwrap_or(0);
     if let Some(p) = pfad {
         let _ = std::fs::remove_file(p);
+    }
+    // Vorschau-Cache miträumen: die ID kann später wiederverwendet werden.
+    if let Ok(ordner) = std::fs::read_dir(zustand.konfig.data_dir.join("vorschau")) {
+        for eintrag in ordner.flatten() {
+            let name = eintrag.file_name().to_string_lossy().to_string();
+            if name == format!("{id}.png") || name.starts_with(&format!("{id}-")) {
+                let _ = std::fs::remove_file(eintrag.path());
+            }
+        }
     }
     Json(json!({ "geloescht": entfernt }))
 }
