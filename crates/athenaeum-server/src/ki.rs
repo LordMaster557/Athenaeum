@@ -44,8 +44,8 @@ pub fn prompt_bauen(
           JSON-Objekt, ohne Erklärtext.\n\
           Form: {{\"typ\": \"Kategorie oder null\", \"bereiche\": [\"thematische \
           Bereiche\"], \"stichworte\": [\"Schlüsselwörter\"]}}\n\
-          Typ-Kategorien ({typ_liste}).\n\
-          Bereiche ({bereich_liste}).\n\
+          Typ-Kategorien ({typ_liste}); null, wenn keine passt.\n\
+          Bereiche ({bereich_liste}); wenn keiner passt, leere Liste.\n\
           Stichworte: freie deutsche Schlüsselwörter des Dokuments.\n\n\
           Dokument-Titel: {titel}\n\nTextauszug:\n{auszug}"
     )
