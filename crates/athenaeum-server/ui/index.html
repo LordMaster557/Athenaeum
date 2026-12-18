@@ -462,10 +462,11 @@ async function aktualisieren(){
     return `<div class="dok"><div>
       <div class="t" style="cursor:pointer" title="Vorschau öffnen" onclick="oeffnen(${s.dokument_id})">${fluchter(s.titel)}</div>
       <div class="m">Vorschlag: ${fluchter(was)} · Stichworte: ${fluchter(s.begruendung)}</div>
-      <div class="zeile" style="margin-top:6px">
-        <button onclick="vorschlagAnnehmen(${s.id})">Annehmen</button>
-        <button onclick="vorschlagAblehnen(${s.id})">Ablehnen</button>
-      </div></div></div>`;
+    </div>
+    <div class="dok-aktionen">
+      <button onclick="vorschlagAnnehmen(${s.id})">Annehmen</button>
+      <button onclick="vorschlagAblehnen(${s.id})">Ablehnen</button>
+    </div></div>`;
   }).join('');
 }
 
