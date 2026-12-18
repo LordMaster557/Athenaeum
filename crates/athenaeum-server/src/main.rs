@@ -795,6 +795,28 @@ async fn scan_ausfuehren(
     Ok(())
 }
 
+/// Scan automatisch benennen: erst fragt die KI einen kurzen Titel an,
+/// bei Ausfall greift die Heuristik aus dem OCR-Text; manuell umbenennbar
+/// bleibt der Bleistift in der Vorschau immer.
+async fn titel_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String) {
+    let cfg = zustand.konfig.ai.clone();
+    let titel = if cfg.aktiv {
+        ki::titel_fragen(&inhalt, &cfg).await
+    } else {
+        None
+    };
+    let Some(titel) = titel.or_else(|| ki::titel_aus_text(&inhalt)) else {
+        return;
+    };
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    conn.execute(
+        "UPDATE dokument SET titel = ?1 WHERE id = ?2",
+        rusqlite::params![titel, dokument_id],
+    )
+    .ok();
+    println!("Scan: Titel auto gesetzt auf '{titel}' (Dokument {dokument_id})");
+}
+
 /// Vorschlag ablehnen.
 async fn vorschlag_ablehnen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
     let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
@@ -1158,6 +1180,16 @@ async fn watch_task(zustand: Geteilter) {
                                 let dokument_id = e.id;
                                 tokio::spawn(async move {
                                     ki_aufgabe(z, dokument_id, inhalt, titel).await;
+                                });
+                            }
+                            // Scan-Dokumente tragen den Dateinamen als Titel -
+                            // automatisch durch den Inhalt ersetzen.
+                            if e.titel.starts_with("Scan-") {
+                                let z = zustand.clone();
+                                let inhalt = e.text.clone();
+                                let dokument_id = e.id;
+                                tokio::spawn(async move {
+                                    titel_aufgabe(z, dokument_id, inhalt).await;
                                 });
                             }
                         }

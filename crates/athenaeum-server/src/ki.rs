@@ -140,6 +140,100 @@ async fn anfrage(
     antwort_aus_json(raw)
 }
 
+/// Fragt das Modell nach einem kurzen, treffenden Dokumenttitel.
+/// None = keine verwertbare Antwort (dann greift die Heuristik).
+pub async fn titel_fragen(text: &str, cfg: &AiConfig) -> Option<String> {
+    let auszug: String = text.chars().take(800).collect();
+    let prompt = format!(
+        "Du bist ein Assistent für Dokumentenmanagement. Gib NUR einen kurzen, \
+         treffenden Titel (3 bis 8 Wörter, ohne Anführungszeichen, ohne Punkt am \
+         Ende) für das folgende Dokument zurück.\n\nDokumenttext:\n{auszug}"
+    );
+    let fallback_modell = if cfg.modell_fallback.trim().is_empty() {
+        cfg.modell.as_str()
+    } else {
+        cfg.modell_fallback.as_str()
+    };
+    let adresses: [(&str, &str); 2] = [
+        (cfg.basis_url.trim(), cfg.modell.as_str()),
+        (cfg.basis_url_fallback.trim(), fallback_modell),
+    ];
+    for (url, modell) in adresses {
+        if url.is_empty() {
+            continue;
+        }
+        if let Some(titel) = titel_anfrage(url, &prompt, modell).await {
+            return Some(titel);
+        }
+    }
+    None
+}
+
+async fn titel_anfrage(basis: &str, prompt: &str, modell: &str) -> Option<String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()
+        .ok()?;
+    let body = serde_json::json!({
+        "model": modell,
+        "prompt": prompt,
+        "stream": false,
+    });
+    let resp = client
+        .post(format!("{basis}/api/generate"))
+        .json(&body)
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let val: serde_json::Value = resp.json().await.ok()?;
+    let roh = val.get("response")?.as_str()?;
+    // Erste nicht-leere Zeile nehmen, Anführungszeichen und Längengrenze ziehen.
+    let titel: String = roh
+        .lines()
+        .map(|z| z.trim())
+        .find(|z| !z.is_empty())?
+        .replace(['"', '\''], "")
+        .trim()
+        .chars()
+        .take(80)
+        .collect();
+    if titel.is_empty() {
+        return None;
+    }
+    Some(titel)
+}
+
+/// Heuristik-Fallback: die aussagekräftigste Zeile der ersten zehn
+/// (mind. 8 Zeichen, 2 Wörter, ohne Klammern – Formular-Rauschen fliegt raus).
+pub fn titel_aus_text(text: &str) -> Option<String> {
+    let zeilen: Vec<String> = text
+        .lines()
+        .take(10)
+        .filter_map(|zeile| {
+            let z = zeile.trim();
+            let woerter = z.split_whitespace().count();
+            if z.chars().count() >= 8
+                && woerter >= 2
+                && !z.contains('(')
+                && !z.contains(')')
+                && z.chars().any(|c| c.is_alphabetic())
+            {
+                Some(z.to_string())
+            } else {
+                None
+            }
+        })
+        .collect();
+    let max_worte = zeilen.iter().map(|z| z.split_whitespace().count()).max()?;
+    zeilen
+        .iter()
+        .find(|z| z.split_whitespace().count() == max_worte)
+        .cloned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -181,5 +275,17 @@ mod tests {
         let p = prompt_bauen("x.pdf", "y", 100, &typen, &bereiche);
         assert!(p.contains("Rechnung, Vertrag"));
         assert!(p.contains("Wohnung, Strom"));
+    }
+
+    #[test]
+    fn test_titel_heuristik_waelt_aussagekraeftigste_zeile() {
+        let text = "jobcenter (A\nAnlage VM\nAnlage zu den Vermögensverhältnissen der Bedarfsgemeinschaft\n1 Vorname 2 Nachname";
+        let t = titel_aus_text(text).unwrap();
+        assert!(t.contains("Vermögensverhältnissen"), "{t}");
+    }
+
+    #[test]
+    fn test_titel_heuristik_ohne_kandidaten() {
+        assert!(titel_aus_text("x\nyy").is_none());
     }
 }
