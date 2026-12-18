@@ -216,22 +216,35 @@ async fn suche(
 /// Regel-basierte Vorschläge für ein Dokument anlegen (Typ/Bereiche per Stichwort).
 /// Liefert true, wenn ein Vorschlag erzeugt wurde.
 fn vorschlag_anlegen(conn: &rusqlite::Connection, dokument_id: i64, text: &str, titel: &str) -> bool {
-    // Pro Dokument höchstens ein Vorschlag - auch abgelehnte bleiben stehen,
-    // damit die Regeln nicht immer wieder dasselbe Dokument vorschlagen.
-    let vorhanden: bool = conn
-        .query_row(
-            "SELECT 1 FROM vorschlaege WHERE dokument_id = ?1",
-            [dokument_id],
-            |_| Ok(true),
-        )
-        .unwrap_or(false);
-    if vorhanden {
-        return false;
-    }
     let haystack = format!("{titel} {text}").to_lowercase();
     let Some((typ_name, treffer, bereiche)) = rules::pruefen(&haystack) else {
         return false;
     };
+    // Kein Doppelnacken: ein offener Vorschlag blockiert, und abgelehnte
+    // Vorschläge blockieren erneutes Vorschlagen nur mit derselben Begründung.
+    // Ändert sich die Begründung (Regel verbessert), darf neu vorgeschlagen werden.
+    let grund = treffer.join(", ");
+    let offen: bool = conn
+        .query_row(
+            "SELECT 1 FROM vorschlaege WHERE dokument_id = ?1 AND status = 'offen'",
+            [dokument_id],
+            |_| Ok(true),
+        )
+        .unwrap_or(false);
+    if offen {
+        return false;
+    }
+    let gleiche_begruendung: Vec<String> = conn
+        .prepare("SELECT begruendung FROM vorschlaege WHERE dokument_id = ?1")
+        .map(|mut s| {
+            s.query_map([dokument_id], |r| r.get::<_, String>(0))
+                .map(|rows| rows.filter_map(Result::ok).collect())
+                .unwrap_or_default()
+        })
+        .unwrap_or_default();
+    if gleiche_begruendung.iter().any(|g| *g == grund) {
+        return false;
+    }
     let typ_id: Option<i64> = typ_name.and_then(|n| {
         conn.query_row("SELECT id FROM dokument_typ WHERE name = ?1", [n], |r| r.get(0))
             .ok()
