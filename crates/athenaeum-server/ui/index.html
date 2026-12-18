@@ -123,6 +123,12 @@ aside{
 }
 .navitem:active{transform:none;box-shadow:none}
 .navitem .zahl{font-size:11.5px;color:var(--sekundaer)}
+/* Verwaltungsknöpfe je Bereichs-Segment (nur im Verwalten-Modus sichtbar). */
+.verwaltung{display:flex;gap:4px;margin-left:auto}
+.verwaltung button{padding:2px 7px;font-size:11px;background:rgba(255,255,255,.08);
+  color:var(--sekundaer);box-shadow:none;border:none;border-radius:6px;backdrop-filter:none;
+  -webkit-backdrop-filter:none}
+.verwaltung button:hover{background:rgba(255,255,255,.16);color:var(--text)}
 .navkopf{
   font-size:11.5px;
   color:var(--sekundaer);
@@ -360,7 +366,11 @@ select{
     <button class="navitem aktiv" id="nav-alle" onclick="filtern(null)">
       <span>Alle Dokumente</span><span class="zahl" id="zahl-alle">0</span>
     </button>
-    <div class="navkopf">Bereiche</div>
+    <div class="navkopf" style="display:flex;justify-content:space-between;align-items:center">
+      <span>Bereiche</span>
+      <button id="verwaltung-knopf" onclick="verwaltungUmschalten()" title="Bereiche verwalten"
+        style="padding:2px 10px;font-size:11px;background:rgba(255,255,255,.08);color:var(--sekundaer);box-shadow:none;border:none">Verwalten</button>
+    </div>
     <div id="nav-bereiche"></div>
     <div class="zeile" style="margin:6px 6px 0">
       <input id="sidebar-bereich" type="text" placeholder="Neuer Bereich …"
@@ -419,6 +429,7 @@ let aktuellerTyp = null;
 let aktuellerTag = null;
 let gewaehlteId = null;
 let letztesDetail = null;
+let verwaltet = false;
 
 // Liste + Sidebar aktualisieren (Dokumente und Typen gemeinsam).
 async function aktualisieren(){
@@ -435,8 +446,13 @@ async function aktualisieren(){
     `<button class="navitem ${t.id===aktuellerTyp?'aktiv':''}" onclick="filtern(${t.id})">
        <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span></button>`).join('');
   document.getElementById('nav-bereiche').innerHTML = tagsCache.length ? tagsCache.map(t =>
-    `<button class="navitem ${t.id===aktuellerTag?'aktiv':''}" onclick="filterTag(${t.id})">
-       <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span></button>`).join('')
+    `<div class="navitem ${t.id===aktuellerTag?'aktiv':''}" onclick="filterTag(${t.id})">
+       <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltung ? `
+       <span class="verwaltung" onclick="event.stopPropagation()">
+         <button title="Umbenennen" onclick="bereichUmbenennen(${t.id})">✎</button>
+         <button title="Zusammenlegen" onclick="bereichMergen(${t.id})">⇆</button>
+         <button title="Löschen" onclick="bereichLoeschen(${t.id})">✕</button>
+       </span>` : ''}</div>`).join('')
     : '<div class="leer">Noch keine Bereiche.</div>';
   document.getElementById('nav-alle').classList.toggle('aktiv', aktuellerTyp===null && aktuellerTag===null);
 
@@ -563,6 +579,40 @@ async function bereichAnlegen(){
   await fetch('/api/tags', {method:'POST',
     headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})});
   inp.value = '';
+  aktualisieren();
+}
+
+// Verwalten-Modus für die Sidebar-Bereiche (Umbenennen/Mergen/Löschen).
+function verwaltungUmschalten(){
+  verwaltet = !verwaltet;
+  const k = document.getElementById('verwaltung-knopf');
+  k.textContent = verwaltet ? 'Fertig' : 'Verwalten';
+  aktualisieren();
+}
+async function bereichUmbenennen(id){
+  const n = prompt('Neuer Name für den Bereich:');
+  if (!n) return;
+  const r = await fetch('/api/tags/'+id, {method:'PATCH',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: n.trim()})}).then(r=>r.json());
+  if (r.fehler) alert(r.fehler);
+  aktualisieren();
+}
+async function bereichMergen(id){
+  const z = prompt('Mit welchem Bereich zusammenlegen? (Name eingeben)');
+  if (!z) return;
+  const ziel = (tagsCache.find(t=>t.name.toLowerCase()===z.trim().toLowerCase())||{}).id;
+  if (!ziel) { alert('Kein Bereich mit diesem Namen gefunden: ' + z); return; }
+  const r = await fetch('/api/tags/'+id+'/merge', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: ziel})}).then(r=>r.json());
+  if (r.fehler) alert(r.fehler);
+  aktualisieren();
+}
+async function bereichLoeschen(id){
+  const t = tagsCache.find(x=>x.id===id);
+  const name = t ? t.name : id;
+  if (!confirm('Bereich "' + name + '" wirklich löschen? Zugeordnete Dokumente verlieren nur dieses Tag, die Dokumente bleiben erhalten.')) return;
+  const r = await fetch('/api/tags/'+id, {method:'DELETE'}).then(r=>r.json());
+  if (r.fehler) alert(r.fehler);
   aktualisieren();
 }
 

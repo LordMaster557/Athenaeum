@@ -1,13 +1,29 @@
 //! Deterministische Auto-Regeln: Schlüsselwörter → Typ-/Bereichs-Vorschläge.
 //! Der verlässliche kleine Bruder der künftigen LLM-Erkennungsschicht:
 //! gleiche Pipeline, aber nachvollziehbar und ohne Modell.
+//!
+//! Die Regeln kommen wahlweise aus `athenaeum.toml` ([[regel]]-Einträge) oder,
+//! wenn die Config leer bleibt, aus den eingebauten Standards unten.
 
 /// Eine Regel: Schlüsselwörter (klein), optionaler Typ-Name, Bereichs-Namen.
-type Regel = (&'static [&'static str], Option<&'static str>, &'static [&'static str]);
+#[derive(Debug, Clone)]
+pub struct Regel {
+    pub schluesselwoerter: Vec<String>,
+    pub typ: Option<String>,
+    pub bereiche: Vec<String>,
+}
 
-pub const REGELN: &[Regel] = &[
+/// Eingebaute Standards: (Schlüsselwörter, Typ, Bereiche).
+const REGELN_DATEN: &[(&[&str], Option<&str>, &[&str])] = &[
     (
-        &["nebenkosten", "betriebskosten", "mietvertrag", "miete", "wohnsitz"],
+        &[
+            "nebenkosten",
+            "betriebskosten",
+            "mietvertrag",
+            "miete",
+            "wohnsitz",
+            "zweitwohnsitz",
+        ],
         None,
         &["Wohnung"],
     ),
@@ -43,6 +59,30 @@ pub const REGELN: &[Regel] = &[
     (&["versicherung", "police", "haftpflicht"], Some("Versicherung"), &[]),
 ];
 
+/// Die eingebauten Standards als nutzbare Regeln.
+pub fn builtin() -> Vec<Regel> {
+    REGELN_DATEN
+        .iter()
+        .map(|(kw, typ, ber)| Regel {
+            schluesselwoerter: kw.iter().map(|s| s.to_string()).collect(),
+            typ: typ.map(|s| s.to_string()),
+            bereiche: ber.iter().map(|s| s.to_string()).collect(),
+        })
+        .collect()
+}
+
+/// Regeln aus der Config bauen ([[regel]]-Einträge in athenaeum.toml).
+pub fn aus_config(liste: &[athenaeum_core::RegelConfig]) -> Vec<Regel> {
+    liste
+        .iter()
+        .map(|r| Regel {
+            schluesselwoerter: r.schluesselwoerter.clone(),
+            typ: r.typ.clone(),
+            bereiche: r.bereiche.clone(),
+        })
+        .collect()
+}
+
 /// True, wenn das Stichwort am Wortanfang steht – prevents false hits like
 /// "ewe" inside "Gewerbe" or "alg" inside random letter soup.
 fn am_wortanfang(text_lower: &str, kw: &str) -> bool {
@@ -62,23 +102,26 @@ fn am_wortanfang(text_lower: &str, kw: &str) -> bool {
     false
 }
 
-/// Prüft den (klein geschriebenen) Text und sammelt alle getroffenen Regeln.
+/// Prüft den (klein geschriebenen) Text gegen die Regeln und sammelt alle Treffer.
 /// Liefert (Typ-Name, getroffene Stichworte, Bereichs-Namen).
-pub fn pruefen(text_lower: &str) -> Option<(Option<&'static str>, Vec<&'static str>, Vec<&'static str>)> {
-    let mut typ: Option<&'static str> = None;
-    let mut bereiche: Vec<&'static str> = Vec::new();
-    let mut treffer: Vec<&'static str> = Vec::new();
+pub fn pruefen(
+    text_lower: &str,
+    regeln: &[Regel],
+) -> Option<(Option<String>, Vec<String>, Vec<String>)> {
+    let mut typ: Option<String> = None;
+    let mut bereiche: Vec<String> = Vec::new();
+    let mut treffer: Vec<String> = Vec::new();
 
-    for (schluesselwoerter, reg_typ, reg_bereiche) in REGELN {
-        for kw in *schluesselwoerter {
+    for regel in regeln {
+        for kw in &regel.schluesselwoerter {
             if am_wortanfang(text_lower, kw) {
-                treffer.push(kw);
+                treffer.push(kw.clone());
                 if typ.is_none() {
-                    typ = *reg_typ;
+                    typ = regel.typ.clone();
                 }
-                for b in *reg_bereiche {
+                for b in &regel.bereiche {
                     if !bereiche.contains(b) {
-                        bereiche.push(b);
+                        bereiche.push(b.clone());
                     }
                 }
             }

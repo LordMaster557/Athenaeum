@@ -21,6 +21,11 @@ pub struct Config {
     pub ai: AiConfig,
     /// Mail-Import (IMAP) – Phase 3.
     pub mail: MailConfig,
+    /// Auto-Regeln aus der Config (Toml-Schlüssel `[[regeln]]`);
+    /// leer = eingebaute Standard-Regeln. Sobald ein Eintrag steht,
+    /// ersetzt die Liste die Standards komplett.
+    #[serde(default)]
+    pub regeln: Vec<RegelConfig>,
 }
 
 impl Default for Config {
@@ -33,6 +38,32 @@ impl Default for Config {
             ocr: OcrConfig::default(),
             ai: AiConfig::default(),
             mail: MailConfig::default(),
+            regeln: Vec::new(),
+        }
+    }
+}
+
+/// Eine Auto-Regel in `athenaeum.toml`, z. B.:
+/// [[regeln]]
+/// schluesselwoerter = ["nebenkosten", "betriebskosten"]
+/// bereiche = ["Wohnung"]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RegelConfig {
+    /// Trefferwörter (werden gegen kleingeschriebenen Text geprüft,wortanfangs-bewusst).
+    pub schluesselwoerter: Vec<String>,
+    /// Dokumenttyp, der vorgeschlagen werden soll (optional).
+    pub typ: Option<String>,
+    /// Bereichs-Namen, die vorgeschlagen werden (exakt oder Präfix-Treffer).
+    pub bereiche: Vec<String>,
+}
+
+impl Default for RegelConfig {
+    fn default() -> Self {
+        Self {
+            schluesselwoerter: Vec::new(),
+            typ: None,
+            bereiche: Vec::new(),
         }
     }
 }

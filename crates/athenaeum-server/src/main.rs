@@ -17,7 +17,7 @@ use axum::{
     extract::{multipart::Multipart, DefaultBodyLimit, Path, Query, State},
     http::StatusCode,
     response::Html,
-    routing::{delete, get, post},
+    routing::{delete, get, patch, post},
     Json, Router,
 };
 
@@ -49,11 +49,12 @@ async fn font_inter() -> impl axum::response::IntoResponse {
 }
 use serde_json::{json, Value};
 
-/// Gemeinsamer Zustand: Datenbank + Startzeit + Konfiguration.
+/// Gemeinsamer Zustand: Datenbank + Startzeit + Konfiguration + Regeln.
 struct Zustand {
     db: Mutex<rusqlite::Connection>,
     konfig: Config,
     gestartet: Instant,
+    regeln: Vec<rules::Regel>,
 }
 
 type Geteilter = Arc<Zustand>;
@@ -80,10 +81,19 @@ async fn main() -> anyhow::Result<()> {
     let conn = db::oeffnen_und_schema(&db_pfad)?;
     println!("Athenaeum-Datenbank: {}", db_pfad.display());
 
+    // Regeln: aus der Config, wenn befüllt – sonst die eingebauten Standards.
+    let regeln = if konfig.regeln.is_empty() {
+        rules::builtin()
+    } else {
+        rules::aus_config(&konfig.regeln)
+    };
+    println!("Athenaeum-Regeln: {} aktiv", regeln.len());
+
     let zustand = Arc::new(Zustand {
         db: Mutex::new(conn),
         konfig,
         gestartet: Instant::now(),
+        regeln,
     });
 
     // Watch-Ordner-Pipeline im Hintergrund mitlaufen lassen.
@@ -109,6 +119,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
         .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))
+        .route("/api/tags/{id}", patch(tag_umbenennen).delete(tag_loeschen))
+        .route("/api/tags/{id}/merge", post(tag_merge))
         .route("/api/suche", get(suche))
         //axums DefaultBodyLimit (2 MB) wäre für gescannte Dokumente zu klein.
         .route(
@@ -213,11 +225,94 @@ async fn suche(
     Json(json!({ "frage": frage, "treffer": treffer }))
 }
 
+/// Bereich umbenennen (Name muss frei sein).
+async fn tag_umbenennen(
+    State(zustand): State<Geteilter>,
+    Path(id): Path<i64>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let name = match felder.get("name").and_then(|v| v.as_str()) {
+        Some(n) if !n.trim().is_empty() => n.trim().to_string(),
+        _ => return Json(json!({ "fehler": "name fehlt" })),
+    };
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let doppelt: bool = conn
+        .query_row(
+            "SELECT 1 FROM tag WHERE name = ?1 AND id <> ?2",
+            rusqlite::params![name, id],
+            |_| Ok(true),
+        )
+        .unwrap_or(false);
+    if doppelt {
+        return Json(json!({ "fehler": "Name ist bereits vergeben" }));
+    }
+    let geaendert = conn
+        .execute("UPDATE tag SET name = ?1 WHERE id = ?2", rusqlite::params![name, id])
+        .unwrap_or(0);
+    if geaendert == 0 {
+        return Json(json!({ "fehler": "Bereich nicht gefunden" }));
+    }
+    Json(json!({ "ok": true }))
+}
+
+/// Bereich in einen anderen mergen: Zuordnungen wandern rüber, der alte verschwindet.
+async fn tag_merge(
+    State(zustand): State<Geteilter>,
+    Path(id): Path<i64>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let target = match felder.get("target_id").and_then(|v| v.as_i64()) {
+        Some(t) => t,
+        None => return Json(json!({ "fehler": "target_id fehlt" })),
+    };
+    if target == id {
+        return Json(json!({ "fehler": "Ziel und Quelle sind identisch" }));
+    }
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let quelle_da: bool = conn
+        .query_row("SELECT 1 FROM tag WHERE id = ?1", [id], |_| Ok(true))
+        .unwrap_or(false);
+    let ziel_da: bool = conn
+        .query_row("SELECT 1 FROM tag WHERE id = ?1", [target], |_| Ok(true))
+        .unwrap_or(false);
+    if !quelle_da || !ziel_da {
+        return Json(json!({ "fehler": "Bereich nicht gefunden" }));
+    }
+    conn.execute(
+        "INSERT OR IGNORE INTO dokument_tag (dokument_id, tag_id)
+         SELECT dokument_id, ?1 FROM dokument_tag WHERE tag_id = ?2",
+        rusqlite::params![target, id],
+    )
+    .ok();
+    conn.execute("DELETE FROM dokument_tag WHERE tag_id = ?1", [id])
+        .ok();
+    conn.execute("DELETE FROM tag WHERE id = ?1", [id]).ok();
+    Json(json!({ "ok": true }))
+}
+
+/// Bereich löschen: Zuordnungen fallen weg (Dokumente bleiben erhalten).
+async fn tag_loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    conn.execute("DELETE FROM dokument_tag WHERE tag_id = ?1", [id])
+        .ok();
+    let weg = conn.execute("DELETE FROM tag WHERE id = ?1", [id]).unwrap_or(0);
+    if weg == 0 {
+        return Json(json!({ "fehler": "Bereich nicht gefunden" }));
+    }
+    Json(json!({ "ok": true }))
+}
+
 /// Regel-basierte Vorschläge für ein Dokument anlegen (Typ/Bereiche per Stichwort).
 /// Liefert true, wenn ein Vorschlag erzeugt wurde.
-fn vorschlag_anlegen(conn: &rusqlite::Connection, dokument_id: i64, text: &str, titel: &str) -> bool {
+fn vorschlag_anlegen(
+    conn: &rusqlite::Connection,
+    regeln: &[rules::Regel],
+    dokument_id: i64,
+    text: &str,
+    titel: &str,
+) -> bool {
     let haystack = format!("{titel} {text}").to_lowercase();
-    let Some((typ_name, treffer, bereiche)) = rules::pruefen(&haystack) else {
+    let Some((typ_name, treffer, bereiche)) = rules::pruefen(&haystack, regeln) else {
         return false;
     };
     // Kein Doppelnacken: ein offener Vorschlag blockiert, und abgelehnte
@@ -245,12 +340,12 @@ fn vorschlag_anlegen(conn: &rusqlite::Connection, dokument_id: i64, text: &str, 
     if gleiche_begruendung.iter().any(|g| *g == grund) {
         return false;
     }
-    let typ_id: Option<i64> = typ_name.and_then(|n| {
+    let typ_id: Option<i64> = typ_name.as_deref().and_then(|n| {
         conn.query_row("SELECT id FROM dokument_typ WHERE name = ?1", [n], |r| r.get(0))
             .ok()
     });
     let mut tag_ids: Vec<i64> = Vec::new();
-    for b in &bereiche {
+    for b in bereiche.iter().map(|s| s.as_str()) {
         // exakt oder als Präfix (umbenannte Bereiche wie „Auto - Honda-Chan")
         let id: Option<i64> = conn
             .query_row("SELECT id FROM tag WHERE name = ?1", [b], |r| r.get(0))
@@ -301,7 +396,7 @@ async fn vorschlaege_bestand(State(zustand): State<Geteilter>) -> Json<Value> {
         .unwrap_or_default();
     let mut erzeugt = 0;
     for (id, titel, inhalt) in zeilen {
-        if vorschlag_anlegen(&conn, id, &inhalt.unwrap_or_default(), &titel) {
+        if vorschlag_anlegen(&conn, &zustand.regeln, id, &inhalt.unwrap_or_default(), &titel) {
             erzeugt += 1;
         }
     }
@@ -415,7 +510,7 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
         ) {
             Ok(e) => {
                 if !e.duplikat {
-                    vorschlag_anlegen(&conn, e.id, &e.text, &e.titel);
+                    vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                 }
                 Json(json!({
                     "id": e.id, "titel": e.titel, "sha256": e.sha256,
@@ -730,7 +825,7 @@ async fn watch_task(zustand: Geteilter) {
                     Ok(e) => {
                         if !e.duplikat {
                             let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
-                            vorschlag_anlegen(&conn, e.id, &e.text, &e.titel);
+                            vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                         }
                         println!(
                             "Watch: '{}' übernommen (id {}, Duplikat: {}, OCR-Zeichen: {})",
