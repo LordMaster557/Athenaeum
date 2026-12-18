@@ -34,6 +34,16 @@ CREATE TABLE IF NOT EXISTS dokument_tag (
     PRIMARY KEY (dokument_id, tag_id)
 );
 
+-- Auto-Regeln / späteres LLM: Vorschläge, die der Nutzer annimmt oder ablehnt.
+CREATE TABLE IF NOT EXISTS vorschlaege (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    dokument_id  INTEGER NOT NULL REFERENCES dokument(id) ON DELETE CASCADE,
+    typ_id       INTEGER REFERENCES dokument_typ(id),
+    tag_ids      TEXT NOT NULL DEFAULT '',
+    begruendung  TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'offen'
+);
+
 -- Volltextsuche (Phase 1)
 CREATE VIRTUAL TABLE IF NOT EXISTS dokument_fts USING fts5(
     titel, inhalt, content='dokument', content_rowid='id'

@@ -134,6 +134,13 @@ select{background:var(--feld);color:var(--text);border:none;border-radius:999px;
       <div id="dateiname" class="dateiname"></div>
       <div class="progress"><div id="balken"></div></div>
       <div class="status" id="status"></div>
+      <div class="zeile" style="margin-top:10px">
+        <button onclick="bestandPruefen()">Bestand nach Regeln durchsuchen</button>
+      </div>
+    </section>
+    <section class="karte" id="vorschlaege-karte" hidden>
+      <h2>Vorschläge</h2>
+      <div id="vorschlaege-liste"></div>
     </section>
     <div class="dokbereich">
       <section class="karte">
@@ -159,10 +166,11 @@ let letztesDetail = null;
 
 // Liste + Sidebar aktualisieren (Dokumente und Typen gemeinsam).
 async function aktualisieren(){
-  const [dok, typ, bereiche] = await Promise.all([
+  const [dok, typ, bereiche, vorschlaege] = await Promise.all([
     fetch('/api/dokumente').then(r=>r.json()),
     fetch('/api/typen').then(r=>r.json()),
     fetch('/api/tags').then(r=>r.json()),
+    fetch('/api/vorschlaege').then(r=>r.json()),
   ]);
   typenCache = typ.typen || [];
   tagsCache = bereiche.tags || [];
@@ -188,6 +196,40 @@ async function aktualisieren(){
       <div class="m">${d.sha256.slice(0,8)}…</div>
     </div>`).join('')
     : '<div class="leer">Keine Dokumente in dieser Ansicht. 📄</div>';
+
+  // Vorschläge der Auto-Regeln: Karte ein/aus, Buttons zum Annehmen/Ablehnen.
+  const vorsch = vorschlaege.vorschlaege || [];
+  document.getElementById('vorschlaege-karte').hidden = vorsch.length === 0;
+  document.getElementById('vorschlaege-liste').innerHTML = vorsch.map(s => {
+    const typName = s.typ_id ? (typenCache.find(t=>t.id===s.typ_id)||{}).name : null;
+    const bNamen = (s.tag_ids||'').split(',').filter(Boolean)
+      .map(id=>(tagsCache.find(t=>t.id===Number(id))||{}).name).filter(Boolean);
+    const was = [typName ? 'Typ '+typName : null].concat(bNamen).filter(Boolean).join(' · ') || '—';
+    return `<div class="dok"><div>
+      <div class="t">${fluchter(s.titel)}</div>
+      <div class="m">Vorschlag: ${fluchter(was)} · Stichworte: ${fluchter(s.begruendung)}</div>
+      <div class="zeile" style="margin-top:6px">
+        <button onclick="vorschlagAnnehmen(${s.id})">Annehmen</button>
+        <button onclick="vorschlagAblehnen(${s.id})">Ablehnen</button>
+      </div></div></div>`;
+  }).join('');
+}
+
+async function bestandPruefen(){
+  const r = await fetch('/api/vorschlaege/bestand', {method:'POST'}).then(r=>r.json());
+  document.getElementById('status').textContent = r.fehler
+    ? 'Fehler: ' + r.fehler
+    : 'Regeln über den Bestand geprüft: ' + (r.erzeugt ?? 0) + ' neue Vorschläge.';
+  aktualisieren();
+}
+
+async function vorschlagAnnehmen(id){
+  await fetch('/api/vorschlaege/'+id+'/annehmen', {method:'POST'});
+  aktualisieren();
+}
+async function vorschlagAblehnen(id){
+  await fetch('/api/vorschlaege/'+id+'/ablehnen', {method:'POST'});
+  aktualisieren();
 }
 
 function filtern(tid){ aktuellerTyp = tid; aktuellerTag = null; aktualisieren(); }

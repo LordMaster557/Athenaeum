@@ -3,6 +3,7 @@
 
 mod db;
 mod ingest;
+mod rules;
 
 use std::{
     collections::HashMap,
@@ -103,6 +104,10 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/dokumente", get(liste))
         .route("/api/dokumente/{id}/vorschau", get(vorschau_png))
         .route("/api/typen", get(typen))
+        .route("/api/vorschlaege", get(vorschlaege_liste))
+        .route("/api/vorschlaege/bestand", post(vorschlaege_bestand))
+        .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
+        .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))
         .route("/api/suche", get(suche))
         //axums DefaultBodyLimit (2 MB) wäre für gescannte Dokumente zu klein.
@@ -208,6 +213,156 @@ async fn suche(
     Json(json!({ "frage": frage, "treffer": treffer }))
 }
 
+/// Regel-basierte Vorschläge für ein Dokument anlegen (Typ/Bereiche per Stichwort).
+/// Liefert true, wenn ein Vorschlag erzeugt wurde.
+fn vorschlag_anlegen(conn: &rusqlite::Connection, dokument_id: i64, text: &str, titel: &str) -> bool {
+    // Pro Dokument höchstens ein offener Vorschlag.
+    let vorhanden: bool = conn
+        .query_row(
+            "SELECT 1 FROM vorschlaege WHERE dokument_id = ?1 AND status = 'offen'",
+            [dokument_id],
+            |_| Ok(true),
+        )
+        .unwrap_or(false);
+    if vorhanden {
+        return false;
+    }
+    let haystack = format!("{titel} {text}").to_lowercase();
+    let Some((typ_name, treffer, bereiche)) = rules::pruefen(&haystack) else {
+        return false;
+    };
+    let typ_id: Option<i64> = typ_name.and_then(|n| {
+        conn.query_row("SELECT id FROM dokument_typ WHERE name = ?1", [n], |r| r.get(0))
+            .ok()
+    });
+    let mut tag_ids: Vec<i64> = Vec::new();
+    for b in &bereiche {
+        // exakt oder als Präfix (umbenannte Bereiche wie „Auto - Honda-Chan")
+        let id: Option<i64> = conn
+            .query_row("SELECT id FROM tag WHERE name = ?1", [b], |r| r.get(0))
+            .or_else(|_| {
+                conn.query_row(
+                    "SELECT id FROM tag WHERE name LIKE ?1",
+                    [format!("{b} %")],
+                    |r| r.get(0),
+                )
+            })
+            .ok();
+        if let Some(id) = id {
+            if !tag_ids.contains(&id) {
+                tag_ids.push(id);
+            }
+        }
+    }
+    if typ_id.is_none() && tag_ids.is_empty() {
+        return false;
+    }
+    conn.execute(
+        "INSERT INTO vorschlaege (dokument_id, typ_id, tag_ids, begruendung) VALUES (?1, ?2, ?3, ?4)",
+        rusqlite::params![
+            dokument_id,
+            typ_id,
+            tag_ids.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","),
+            treffer.join(", ")
+        ],
+    )
+    .ok();
+    true
+}
+
+/// Regeln über den Bestand laufen lassen: Vorschläge für Dokumente ohne Bereich und Typ.
+async fn vorschlaege_bestand(State(zustand): State<Geteilter>) -> Json<Value> {
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let mut stmt = match conn.prepare(
+        "SELECT d.id, d.titel, d.inhalt FROM dokument d
+         WHERE d.typ_id IS NULL
+           AND NOT EXISTS (SELECT 1 FROM dokument_tag dt WHERE dt.dokument_id = d.id)",
+    ) {
+        Ok(s) => s,
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    };
+    let zeilen: Vec<(i64, String, Option<String>)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .map(|rows| rows.filter_map(Result::ok).collect())
+        .unwrap_or_default();
+    let mut erzeugt = 0;
+    for (id, titel, inhalt) in zeilen {
+        if vorschlag_anlegen(&conn, id, &inhalt.unwrap_or_default(), &titel) {
+            erzeugt += 1;
+        }
+    }
+    Json(json!({ "ok": true, "erzeugt": erzeugt }))
+}
+
+/// Offene Vorschläge samt Dokumenttitel (für die Vorschlags-Karte).
+async fn vorschlaege_liste(State(zustand): State<Geteilter>) -> Json<Value> {
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let mut stmt = match conn.prepare(
+        "SELECT v.id, v.dokument_id, d.titel, v.typ_id, v.tag_ids, v.begruendung
+         FROM vorschlaege v JOIN dokument d ON d.id = v.dokument_id
+         WHERE v.status = 'offen' ORDER BY v.id DESC",
+    ) {
+        Ok(s) => s,
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    };
+    let zeilen: Vec<Value> = stmt
+        .query_map([], |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "dokument_id": r.get::<_, i64>(1)?,
+                "titel": r.get::<_, String>(2)?,
+                "typ_id": r.get::<_, Option<i64>>(3)?,
+                "tag_ids": r.get::<_, String>(4)?,
+                "begruendung": r.get::<_, String>(5)?,
+            }))
+        })
+        .map(|rows| rows.filter_map(Result::ok).collect())
+        .unwrap_or_default();
+    Json(json!({ "vorschlaege": zeilen }))
+}
+
+/// Vorschlag annehmen: Typ setzen und Bereiche an das Dokument anhängen.
+async fn vorschlag_annehmen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let zeile: Option<(Option<i64>, String, i64)> = conn
+        .query_row(
+            "SELECT typ_id, tag_ids, dokument_id FROM vorschlaege WHERE id = ?1 AND status = 'offen'",
+            [id],
+            |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)),
+        )
+        .ok();
+    let Some((typ_id, tag_ids, dokument_id)) = zeile else {
+        return Json(json!({ "fehler": "Vorschlag nicht gefunden" }));
+    };
+    if let Some(tid) = typ_id {
+        conn.execute(
+            "UPDATE dokument SET typ_id = ?1 WHERE id = ?2",
+            rusqlite::params![tid, dokument_id],
+        )
+        .ok();
+    }
+    for t in tag_ids.split(',').filter(|s| !s.is_empty()) {
+        if let Ok(tid) = t.parse::<i64>() {
+            conn.execute(
+                "INSERT OR IGNORE INTO dokument_tag (dokument_id, tag_id) VALUES (?1, ?2)",
+                rusqlite::params![dokument_id, tid],
+            )
+            .ok();
+        }
+    }
+    conn.execute("UPDATE vorschlaege SET status = 'angenommen' WHERE id = ?1", [id])
+        .ok();
+    Json(json!({ "ok": true }))
+}
+
+/// Vorschlag ablehnen.
+async fn vorschlag_ablehnen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    conn.execute("UPDATE vorschlaege SET status = 'abgelehnt' WHERE id = ?1", [id])
+        .ok();
+    Json(json!({ "ok": true }))
+}
+
 /// Upload: ein File-Feld „datei" (Multipart-Formular).
 async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> Json<Value> {
     while let Some(feld) = multipart.next_field().await.unwrap_or(None) {
@@ -228,10 +383,15 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
             &name,
             &bytes,
         ) {
-            Ok(e) => Json(json!({
-                "id": e.id, "titel": e.titel, "sha256": e.sha256,
-                "duplikat": e.duplikat, "ocr_text_laenge": e.ocr_text_laenge,
-            })),
+            Ok(e) => {
+                if !e.duplikat {
+                    vorschlag_anlegen(&conn, e.id, &e.text, &e.titel);
+                }
+                Json(json!({
+                    "id": e.id, "titel": e.titel, "sha256": e.sha256,
+                    "duplikat": e.duplikat, "ocr_text_laenge": e.ocr_text_laenge,
+                }))
+            }
             Err(e) => Json(json!({ "fehler": e.to_string() })),
         };
     }
@@ -512,10 +672,16 @@ async fn watch_task(zustand: Geteilter) {
                     )
                 };
                 match ergebnis {
-                    Ok(e) => println!(
-                        "Watch: '{}' übernommen (id {}, Duplikat: {}, OCR-Zeichen: {})",
-                        name, e.id, e.duplikat, e.ocr_text_laenge
-                    ),
+                    Ok(e) => {
+                        if !e.duplikat {
+                            let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                            vorschlag_anlegen(&conn, e.id, &e.text, &e.titel);
+                        }
+                        println!(
+                            "Watch: '{}' übernommen (id {}, Duplikat: {}, OCR-Zeichen: {})",
+                            name, e.id, e.duplikat, e.ocr_text_laenge
+                        );
+                    }
                     Err(err) => eprintln!("Watch: '{}' fehlgeschlagen: {err}", name),
                 }
 

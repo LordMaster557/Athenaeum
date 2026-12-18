@@ -13,6 +13,7 @@ pub struct IngestErgebnis {
     pub sha256: String,
     pub duplikat: bool,
     pub ocr_text_laenge: usize,
+    pub text: String,
 }
 
 /// Datei (als Bytes) ins Archiv übernehmen: hashen, speichern,inserten, OCR.
@@ -40,6 +41,7 @@ pub fn ingest(
             sha256: hash,
             duplikat: true,
             ocr_text_laenge: 0,
+            text: String::new(),
         });
     }
 
@@ -116,6 +118,7 @@ pub fn ingest(
     }
 
     // 5. In die Datenbank.
+    let text = ocr_text.clone();
     conn.execute(
         "INSERT INTO dokument (titel, inhalt, archiv_pfad, sha256) VALUES (?1, ?2, ?3, ?4)",
         rusqlite::params![datei_name, ocr_text, archiv_pfad.display().to_string(), hash],
@@ -128,6 +131,7 @@ pub fn ingest(
         titel: datei_name.to_string(),
         sha256: hash,
         duplikat: false,
-        ocr_text_laenge: ocr_text.chars().count(),
+        ocr_text_laenge: text.chars().count(),
+        text,
     })
 }
