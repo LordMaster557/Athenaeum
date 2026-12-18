@@ -101,6 +101,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/health", get(health))
         .route("/api/status", get(status))
         .route("/api/dokumente", get(liste))
+        .route("/api/dokumente/{id}/vorschau", get(vorschau_png))
         .route("/api/typen", get(typen))
         .route("/api/tags", get(tags).post(tag_anlegen))
         .route("/api/suche", get(suche))
@@ -374,6 +375,79 @@ async fn dokument_aidern(
         }
     }
     Json(json!({ "ok": true }))
+}
+
+/// Erste Seite eines Dokuments als PNG ausliefern (Cache: daten/vorschau/<id>.png).
+/// Bilder (jpg/png) werden direkt aus dem Archiv gespiegelt.
+async fn vorschau_png(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> axum::response::Response {
+    use axum::http::{header, StatusCode};
+    use axum::response::IntoResponse;
+
+    let pfad: Option<String> = {
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        conn.query_row("SELECT archiv_pfad FROM dokument WHERE id = ?1", [id], |r| {
+            r.get::<_, Option<String>>(0)
+        })
+        .ok()
+        .flatten()
+    };
+    let Some(pfad) = pfad else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "fehler": "Dokument nicht gefunden" })),
+        )
+            .into_response();
+    };
+
+    // Bilder sofort showen, kein Rasterisieren nötig.
+    let ext = pfad.rsplit('.').next().unwrap_or("").to_lowercase();
+    if matches!(ext.as_str(), "jpg" | "jpeg" | "png") {
+        let ctype = if ext == "png" { "image/png" } else { "image/jpeg" };
+        return match std::fs::read(&pfad) {
+            Ok(bytes) => ([(header::CONTENT_TYPE, ctype)], bytes).into_response(),
+            Err(_) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "fehler": "Archivdatei nicht lesbar" })),
+            )
+                .into_response(),
+        };
+    }
+
+    let cache = zustand.konfig.data_dir.join("vorschau").join(format!("{id}.png"));
+    if !cache.exists() {
+        if let Some(eltern) = cache.parent() {
+            if std::fs::create_dir_all(eltern).is_err() {
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "fehler": "Vorschau-Ordner anlegbar fehlgeschlagen" })),
+                )
+                    .into_response();
+            }
+        }
+        let raster = std::process::Command::new("pdftoppm")
+            .args(["-png", "-r", "110", "-f", "1", "-l", "1", "-singlefile"])
+            .arg(&pfad)
+            .arg(cache.with_extension(""))
+            .output();
+        match raster {
+            Ok(out) if out.status.success() && cache.exists() => {}
+            _ => {
+                return (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(json!({ "fehler": "Keine Seitenvorschau möglich (pdftoppm fehlt oder PDF defekt)" })),
+                )
+                    .into_response();
+            }
+        }
+    }
+    match std::fs::read(&cache) {
+        Ok(bytes) => ([(header::CONTENT_TYPE, "image/png")], bytes).into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "fehler": "Vorschau konnte nicht gelesen werden" })),
+        )
+            .into_response(),
+    }
 }
 
 /// Dokument löschen: Zeile aus der DB und Datei im Archiv entfernen.

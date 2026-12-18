@@ -48,10 +48,21 @@ wo es hingehört und wie es mit anderem zusammenhängt.
 - [ ] F: PDF-Werkzeuge (qpdf: sortieren/teilen/zusammenführen)
 - [ ] G: Backup nach pCloud (rclone, nur nach vorne)
 
+## Festgelegte Grundsätze (18.12., User-Entscheidungen)
+
+- **LLM-Standort:** Ollama auf dem PC als Hauptquelle, Pi 5 als langsamer Fallback.
+  Die Wahl muss jederzeit über die Config umstellbar bleiben (`[ki] basis_url/modell`).
+- **Vertrauens-Stufe:** KI-Wirkungen erst als Vorschläge, Bestätigung in der UI.
+  Ein Auto-Modus erst später und optional.
+- **Portabel & konfigurierbar:** Athenaeum soll auch von fremden Händen auf fremden
+  Systemen lauffähig sein: alle Werkzeug-Abhängigkeiten (tesseract, poppler, qpdf,
+  rclone, ollama) dokumentiert und mit installiert; Einstellungen wholly in
+  `athenaeum.toml`, nichts fest ins Binary gebrannt.
+- **Out-of-the-Box & sicher:** sha256-Hashing für Integrität/Dedup existiert schon;
+  Zielbild: Verschlüsselung ruhender Daten (zumindest fürs Backup via rclone-crypt/
+  age), bind-Adresse und Access-Token konfigurierbar, keine Telemetrie.
+
 ## Offene Fragen
 
-- Wo läuft das LLM? Pi 5 (4 GB, immer an, langsam) vs. PC (schnell, nur wenn an)
-  vs. beides (Pi als Fallback)?
-- Wie viel darf automatisch passieren? (Empfehlung: erst Vorschläge bestätigen,
-  Vertrauens-Modus später.)
 - Scanner-Ablage: OfficeJet direkt in den Watch-Ordner? (Frühere offene Frage.)
+- Format/Ort der Backup-Sektion auf P:\ (legt der User an; rclone Sync nur dorthin).
