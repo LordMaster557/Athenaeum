@@ -38,6 +38,9 @@ Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
   als systemd-Dienst `athenaeum.service` mit Autostart, Daten unter `/srv/athenaeum`.
 - Funktionen: Upload, OCR (tesseract, deu+eng), Volltextsuche (FTS5),
   Duplikat-Erkennung (sha256), Watch-Ordner, Lösch-Endpunkt.
+- PDFs: eingebettete Textebene wird direkt gelesen (reines Rust);
+  gescannte PDFs werden über die erste Seite gerastert (poppler/pdftoppm)
+  und per OCR gelesen – Voraussetzung auf dem Server: `poppler-utils`.
 - UI im Apple-/Auris-Look, Kontrast-/Layout-Audit sauber (0 Beanstandungen).
 - Trademark & Schriftbild (18.12.): Master-Icon „Eule auf Säule" mit goldenem
   Schnabel (Entwurf des Users via NanoBanana3) als 512px-PNG fest in der Binary

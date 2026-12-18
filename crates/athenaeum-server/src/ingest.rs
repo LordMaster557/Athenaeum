@@ -54,11 +54,45 @@ pub fn ingest(
         format!("Archiv-Datei kann nicht geschrieben werden: {}", archiv_pfad.display())
     })?;
 
-    // 4. Volltext: bei TextDateien direkt übernehmen, sonst OCR.
+    // 4. Volltext: TextDateien direkt, PDFs über Textebene/Raster-OCR, Bilder per OCR.
     let mut ocr_text = String::new();
     let ist_text = matches!(ext.as_str(), "txt" | "md" | "csv");
     if ist_text {
         ocr_text = String::from_utf8_lossy(inhalt).to_string();
+    } else if ext == "pdf" {
+        // 4a. Eingebettete Textebene (digital erzeugte PDFs) – ohne externe Tools.
+        let textebene = pdf_extract::extract_text_from_mem(inhalt).unwrap_or_default();
+        if textebene.trim().chars().count() > 20 {
+            ocr_text = textebene;
+        } else {
+            // 4b. Gescanntes PDF: erste Seite rasterisieren und per OCR lesen.
+            //     Benötigt poppler (pdftoppm); fehlt das Tool, bleibt der Text leer.
+            let prefix = std::env::temp_dir().join(format!("athenaeum-{}", hash));
+            let raster = std::process::Command::new("pdftoppm")
+                .args(["-png", "-r", "200", "-f", "1", "-l", "1"])
+                .arg(&archiv_pfad)
+                .arg(&prefix)
+                .output();
+            if let Ok(out) = raster {
+                if out.status.success() {
+                    let png = std::path::PathBuf::from(format!("{}-1.png", prefix.display()));
+                    if png.exists() {
+                        let ergebnis = std::process::Command::new(tesseract)
+                            .arg(&png)
+                            .arg("stdout")
+                            .arg("-l")
+                            .arg(sprachen)
+                            .output();
+                        if let Ok(ocr) = ergebnis {
+                            if ocr.status.success() {
+                                ocr_text = String::from_utf8_lossy(&ocr.stdout).to_string();
+                            }
+                        }
+                        let _ = std::fs::remove_file(&png);
+                    }
+                }
+            }
+        }
     } else {
         let ergebnis = std::process::Command::new(tesseract)
             .arg(&archiv_pfad)
