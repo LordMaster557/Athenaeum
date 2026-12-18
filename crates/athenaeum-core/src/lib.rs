@@ -91,10 +91,16 @@ impl Default for OcrConfig {
 pub struct AiConfig {
     /// Auto-Tags/Zusammenfassung nur mit lokalem Ollama.
     pub aktiv: bool,
-    /// Basis-URL des lokalen Ollama.
+    /// Basis-URL des lokalen Ollama (Hauptinstanz).
     pub basis_url: String,
+    /// Zweite Adresse, falls die erste nicht antwortet (z. B. Ollama auf dem Pi).
+    #[serde(default)]
+    pub basis_url_fallback: String,
     /// Zu nutzendes Modell.
     pub modell: String,
+    /// Wie viel Dokumenttext an das Modell geht (Zeichen).
+    #[serde(default)]
+    pub kontext_zeichen: usize,
 }
 
 impl Default for AiConfig {
@@ -102,7 +108,9 @@ impl Default for AiConfig {
         Self {
             aktiv: false,
             basis_url: "http://127.0.0.1:11434".into(),
+            basis_url_fallback: String::new(),
             modell: "llama3.2".into(),
+            kontext_zeichen: 1500,
         }
     }
 }

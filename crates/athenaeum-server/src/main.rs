@@ -3,6 +3,7 @@
 
 mod db;
 mod ingest;
+mod ki;
 mod rules;
 
 use std::{
@@ -315,10 +316,29 @@ fn vorschlag_anlegen(
     let Some((typ_name, treffer, bereiche)) = rules::pruefen(&haystack, regeln) else {
         return false;
     };
+    vorschlag_schreiben(
+        conn,
+        dokument_id,
+        typ_name,
+        bereiche,
+        Vec::new(),
+        treffer.join(", "),
+    )
+}
+
+/// Schreibt einen Vorschlag (Regel oder LLM) in die Queue. False, wenn geblockt
+/// wird (offener Vorschlag existiert oder dieselbe Begründung gab es schon).
+fn vorschlag_schreiben(
+    conn: &rusqlite::Connection,
+    dokument_id: i64,
+    typ_name: Option<String>,
+    bereiche: Vec<String>,
+    stichworte: Vec<String>,
+    grund: String,
+) -> bool {
     // Kein Doppelnacken: ein offener Vorschlag blockiert, und abgelehnte
     // Vorschläge blockieren erneutes Vorschlagen nur mit derselben Begründung.
     // Ändert sich die Begründung (Regel verbessert), darf neu vorgeschlagen werden.
-    let grund = treffer.join(", ");
     let offen: bool = conn
         .query_row(
             "SELECT 1 FROM vorschlaege WHERE dokument_id = ?1 AND status = 'offen'",
@@ -367,12 +387,14 @@ fn vorschlag_anlegen(
         return false;
     }
     conn.execute(
-        "INSERT INTO vorschlaege (dokument_id, typ_id, tag_ids, begruendung) VALUES (?1, ?2, ?3, ?4)",
+        "INSERT INTO vorschlaege (dokument_id, typ_id, tag_ids, begruendung, stichworte)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
         rusqlite::params![
             dokument_id,
             typ_id,
             tag_ids.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","),
-            treffer.join(", ")
+            grund,
+            stichworte.join(", ")
         ],
     )
     .ok();
@@ -433,9 +455,10 @@ async fn vorschlaege_liste(State(zustand): State<Geteilter>) -> Json<Value> {
 /// Vorschlag annehmen: Typ setzen und Bereiche an das Dokument anhängen.
 async fn vorschlag_annehmen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
     let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
-    let zeile: Option<(Option<i64>, String, i64, String)> = conn
+    let zeile: Option<(Option<i64>, String, i64, String, String)> = conn
         .query_row(
-            "SELECT typ_id, tag_ids, dokument_id, begruendung FROM vorschlaege WHERE id = ?1 AND status = 'offen'",
+            "SELECT typ_id, tag_ids, dokument_id, begruendung, stichworte
+             FROM vorschlaege WHERE id = ?1 AND status = 'offen'",
             [id],
             |r| {
                 Ok((
@@ -443,16 +466,23 @@ async fn vorschlag_annehmen(State(zustand): State<Geteilter>, Path(id): Path<i64
                     r.get::<_, String>(1)?,
                     r.get::<_, i64>(2)?,
                     r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
                 ))
             },
         )
         .ok();
-    let Some((typ_id, tag_ids, dokument_id, begruendung)) = zeile else {
+    let Some((typ_id, tag_ids, dokument_id, begruendung, stichworte)) = zeile else {
         return Json(json!({ "fehler": "Vorschlag nicht gefunden" }));
     };
-    // Die Stichworte, aus denen der Vorschlag entstand, werden Initial-Stichworte
-    // des Dokuments - von dort kann man sie in der Vorschau weiter bearbeiten.
-    for w in begruendung.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+    // KI-Vorschläge tragen saubere Stichworte in eigener Spalte; Regel-Vorschläge
+    // nehmen die Stichworte aus der Begründung. Von dort kann man sie in der
+    // Vorschau weiter bearbeiten.
+    let worte: Vec<String> = if !stichworte.trim().is_empty() {
+        stichworte.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).map(String::from).collect()
+    } else {
+        begruendung.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).map(String::from).collect()
+    };
+    for w in worte {
         conn.execute(
             "INSERT OR IGNORE INTO dokument_stichwort (dokument_id, wort) VALUES (?1, ?2)",
             rusqlite::params![dokument_id, w],
@@ -478,6 +508,29 @@ async fn vorschlag_annehmen(State(zustand): State<Geteilter>, Path(id): Path<i64
     conn.execute("UPDATE vorschlaege SET status = 'angenommen' WHERE id = ?1", [id])
         .ok();
     Json(json!({ "ok": true }))
+}
+
+/// Lokale KI-Erkennung für ein Dokument: Modell fragen und Vorschlag in die
+/// Queue legen (Haupt- und Fallback-Adresse laufen über die Config).
+async fn ki_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String, titel: String) {
+    let cfg = zustand.konfig.ai.clone();
+    let Some(antwort) = ki::erkennung(&titel, &inhalt, &cfg).await else {
+        return;
+    };
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let grund = if antwort.stichworte.is_empty() {
+        "KI-Vorschlag".to_string()
+    } else {
+        format!("KI: {}", antwort.stichworte.join(", "))
+    };
+    vorschlag_schreiben(
+        &conn,
+        dokument_id,
+        antwort.typ,
+        antwort.bereiche,
+        antwort.stichworte,
+        grund,
+    );
 }
 
 /// Vorschlag ablehnen.
@@ -511,6 +564,16 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
             Ok(e) => {
                 if !e.duplikat {
                     vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
+                    // LLM-Schicht im Hintergrund: blockiert den Upload nie.
+                    if zustand.konfig.ai.aktiv {
+                        let z = zustand.clone();
+                        let inhalt = e.text.clone();
+                        let titel = e.titel.clone();
+                        let dokument_id = e.id;
+                        tokio::spawn(async move {
+                            ki_aufgabe(z, dokument_id, inhalt, titel).await;
+                        });
+                    }
                 }
                 Json(json!({
                     "id": e.id, "titel": e.titel, "sha256": e.sha256,
@@ -826,6 +889,15 @@ async fn watch_task(zustand: Geteilter) {
                         if !e.duplikat {
                             let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                             vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
+                            if zustand.konfig.ai.aktiv {
+                                let z = zustand.clone();
+                                let inhalt = e.text.clone();
+                                let titel = e.titel.clone();
+                                let dokument_id = e.id;
+                                tokio::spawn(async move {
+                                    ki_aufgabe(z, dokument_id, inhalt, titel).await;
+                                });
+                            }
                         }
                         println!(
                             "Watch: '{}' übernommen (id {}, Duplikat: {}, OCR-Zeichen: {})",

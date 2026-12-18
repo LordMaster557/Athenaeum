@@ -75,5 +75,21 @@ pub fn oeffnen_und_schema(db_pfad: &std::path::Path) -> anyhow::Result<Connectio
         .with_context(|| format!("SQLite kann nicht geoeffnet werden: {}", db_pfad.display()))?;
     conn.execute_batch(SCHEMA)
         .context("Datenbankschema konnte nicht angelegt werden")?;
+    // Migration: KI-Vorschläge tragen ihre Stichworte sauber in eigener Spalte mit.
+    let hat_spalte: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('vorschlaege') WHERE name = 'stichworte'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .map(|n| n > 0)
+        .unwrap_or(false);
+    if !hat_spalte {
+        conn.execute(
+            "ALTER TABLE vorschlaege ADD COLUMN stichworte TEXT NOT NULL DEFAULT ''",
+            [],
+        )
+        .context("Spalte stichworte konnte nicht angelegt werden")?;
+    }
     Ok(conn)
 }
