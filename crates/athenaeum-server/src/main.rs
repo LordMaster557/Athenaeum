@@ -589,17 +589,19 @@ async fn scan_holen(
         return Json(json!({ "fehler": format!("Watch-Ordner fehlt: {e}") }));
     }
     let datei = ordner.join(scan_name());
-    for versuch in 1..=2 {
+    for versuch in 1..=3 {
         match scan_ausfuehren(&cfg, &datei, quelle).await {
             Ok(()) => {
                 println!("Scan: '{}' liegt in {}", datei.display(), ordner.display());
                 return Json(json!({ "ok": true, "datei": datei.file_name().unwrap_or_default() }));
             }
+            // Kooldown zwischen zwei eSCL-Joures überbrücken; leeres Bild
+            // ebenfalls versuchen, ein leerer Einzug nicht.
             Err(fehler)
-                if (fehler.contains("busy") || fehler.contains("leeres Bild")) && versuch == 1 =>
+                if (fehler.contains("busy") || fehler.contains("leeres Bild")) && versuch < 3 =>
             {
-                println!("Scan: Gerät belegt oder leeres Bild - neuer Versuch in 5s");
-                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                println!("Scan: Gerät belegt oder leeres Bild - Versuch {} in {}s", versuch + 1, 6 * versuch);
+                tokio::time::sleep(std::time::Duration::from_secs(6 * versuch as u64)).await;
             }
             Err(fehler) => {
                 return Json(json!({ "fehler": fehler }));
@@ -664,7 +666,9 @@ async fn scan_ausfuehren(
         .unwrap_or_default();
     if !status.success() {
         let _ = std::fs::remove_file(datei);
-        return Err(if stderr.contains("busy") {
+        return Err(if stderr.contains("out of documents") {
+            "Kein Papier im Dokumenteinzug".to_string()
+        } else if stderr.contains("busy") {
             "Device busy".to_string()
         } else {
             format!("scanimage fehlgeschlagen: {}", stderr.trim())
