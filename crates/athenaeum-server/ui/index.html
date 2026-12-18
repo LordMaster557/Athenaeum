@@ -401,7 +401,8 @@ select{
       <div class="status" id="status"></div>
       <div class="zeile" style="margin-top:10px">
         <button onclick="bestandPruefen()">Bestand nach Regeln durchsuchen</button>
-        <button onclick="scanholen()" title="Seite in den Scanner legen und hier klicken">Vom Scanner holen</button>
+        <button onclick="scanholen('ADF')" title="Blatt in den Dokumenteinzug legen und hier klicken">Vom Einzug holen</button>
+        <button onclick="scanholen('Flatbed')" title="Seite auf das Scannerglas legen und hier klicken">Vom Glas einlesen</button>
       </div>
     </section>
     <section class="karte" id="vorschlaege-karte" hidden>
@@ -585,8 +586,8 @@ async function bereichAnlegen(){
 
 // Scan vom OfficeJet holen: Endpoint legt das PNG in den Watch-Ordner,
 // die ingest-Pipeline zieht es herein (OCR + Regel-/KI-Vorschläge laufen an).
-async function scanholen(){
-  const r = await fetch('/api/scan', {method:'POST'}).then(r=>r.json());
+async function scanholen(quelle){
+  const r = await fetch('/api/scan?quelle=' + encodeURIComponent(quelle), {method:'POST'}).then(r=>r.json());
   if (r.fehler) { alert(r.fehler); return; }
   alert('Scan liegt in der Warteschlange – das Dokument erscheint gleich in der Liste.');
   setTimeout(aktualisieren, 5000);

@@ -562,7 +562,10 @@ async fn ki_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String, titel:
 /// Einen Scan vom Scanner in den Watch-Ordner holen (Pull per scanimage).
 /// Läuft die Maschine über ("Device busy"), wird kurz gewartet und erneut
 /// versucht; das Dokument zieht die ingest-Pipeline anschließend selbst rein.
-async fn scan_holen(State(zustand): State<Geteilter>) -> Json<Value> {
+async fn scan_holen(
+    State(zustand): State<Geteilter>,
+    Query(felder): Query<std::collections::HashMap<String, String>>,
+) -> Json<Value> {
     let cfg = zustand.konfig.scan.clone();
     if !cfg.aktiv {
         return Json(json!({ "fehler": "Scanner ist nicht aktiviert ([scan] in athenaeum.toml)" }));
@@ -570,6 +573,12 @@ async fn scan_holen(State(zustand): State<Geteilter>) -> Json<Value> {
     if cfg.gerät.trim().is_empty() {
         return Json(json!({ "fehler": "Kein Scanner-Gerät konfiguriert ([scan] gerät)" }));
     }
+    // Quelle pro Aufruf wählbar (UI: Einzug vs. Glas), sonst die Config-Voreinstellung.
+    let quelle = felder
+        .get("quelle")
+        .filter(|q| !q.is_empty())
+        .map(|q| q.as_str())
+        .unwrap_or(cfg.quelle.as_str());
     let ordner = zustand
         .konfig
         .watch_dirs
@@ -579,13 +588,9 @@ async fn scan_holen(State(zustand): State<Geteilter>) -> Json<Value> {
     if let Err(e) = std::fs::create_dir_all(&ordner) {
         return Json(json!({ "fehler": format!("Watch-Ordner fehlt: {e}") }));
     }
-    let millis = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis())
-        .unwrap_or(0);
-    let datei = ordner.join(format!("scan-{millis}.png"));
+    let datei = ordner.join(scan_name());
     for versuch in 1..=2 {
-        match scan_ausfuehren(&cfg, &datei).await {
+        match scan_ausfuehren(&cfg, &datei, quelle).await {
             Ok(()) => {
                 println!("Scan: '{}' liegt in {}", datei.display(), ordner.display());
                 return Json(json!({ "ok": true, "datei": datei.file_name().unwrap_or_default() }));
@@ -602,15 +607,37 @@ async fn scan_holen(State(zustand): State<Geteilter>) -> Json<Value> {
     Json(json!({ "fehler": "Der Scanner bleibt belegt" }))
 }
 
+/// Lesbarer Zeitstempel als Scan-Dateiname; schlägt `date` fehl (z. B. ohne
+/// Befehl), fällt der Name auf die Epoch zurück.
+fn scan_name() -> String {
+    if let Ok(out) = std::process::Command::new("date").arg("+scan-%Y-%m-%d-%H%M.png").output() {
+        if out.status.success() {
+            let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !name.is_empty() {
+                return name;
+            }
+        }
+    }
+    let millis = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    format!("scan-{millis}.png")
+}
+
 /// scanimage ausführen: PNG nach `datei`, stderr mitlesen für die Diagnose.
-async fn scan_ausfuehren(cfg: &athenaeum_core::ScanConfig, datei: &std::path::Path) -> Result<(), String> {
+async fn scan_ausfuehren(
+    cfg: &athenaeum_core::ScanConfig,
+    datei: &std::path::Path,
+    quelle: &str,
+) -> Result<(), String> {
     use tokio::io::AsyncReadExt;
     let file = std::fs::File::create(datei).map_err(|e| e.to_string())?;
     let mut kind = tokio::process::Command::new("scanimage")
         .arg("-d")
         .arg(&cfg.gerät)
         .arg("--source")
-        .arg(&cfg.quelle)
+        .arg(quelle)
         .arg("--format")
         .arg("png")
         .arg("--resolution")
