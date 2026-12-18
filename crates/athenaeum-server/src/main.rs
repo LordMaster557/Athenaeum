@@ -595,9 +595,11 @@ async fn scan_holen(
                 println!("Scan: '{}' liegt in {}", datei.display(), ordner.display());
                 return Json(json!({ "ok": true, "datei": datei.file_name().unwrap_or_default() }));
             }
-            Err(fehler) if fehler.contains("busy") && versuch == 1 => {
-                println!("Scan: Gerät belegt - neuer Versuch in 4s");
-                tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+            Err(fehler)
+                if (fehler.contains("busy") || fehler.contains("leeres Bild")) && versuch == 1 =>
+            {
+                println!("Scan: Gerät belegt oder leeres Bild - neuer Versuch in 5s");
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
             }
             Err(fehler) => {
                 return Json(json!({ "fehler": fehler }));
@@ -667,6 +669,13 @@ async fn scan_ausfuehren(
         } else {
             format!("scanimage fehlgeschlagen: {}", stderr.trim())
         });
+    }
+    // Exit 0 mit leerem Stream kommt bei aufgehangenen eSCL-Sessions vor:
+    // als Fehlschlag behandeln, damit der Retry-Einstieg zieht.
+    let groesse = std::fs::metadata(datei).map(|m| m.len()).unwrap_or(0);
+    if groesse < 4096 {
+        let _ = std::fs::remove_file(datei);
+        return Err("leeres Bild vom Scanner".to_string());
     }
     Ok(())
 }
