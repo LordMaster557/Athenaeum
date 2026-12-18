@@ -114,7 +114,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/status", get(status))
         .route("/api/dokumente", get(liste))
         .route("/api/dokumente/{id}/vorschau", get(vorschau_png))
-        .route("/api/typen", get(typen))
+        .route("/api/typen", get(typen).post(typ_anlegen))
+        .route("/api/typen/{id}", patch(typ_umbenennen).delete(typ_loeschen))
         .route("/api/vorschlaege", get(vorschlaege_liste))
         .route("/api/vorschlaege/bestand", post(vorschlaege_bestand))
         .route("/api/scan", post(scan_holen))
@@ -289,6 +290,72 @@ async fn tag_merge(
     conn.execute("DELETE FROM dokument_tag WHERE tag_id = ?1", [id])
         .ok();
     conn.execute("DELETE FROM tag WHERE id = ?1", [id]).ok();
+    Json(json!({ "ok": true }))
+}
+
+/// Neuen Dokumenttyp anlegen (falls noch nicht vorhanden); liefert id + name.
+async fn typ_anlegen(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let name = match felder.get("name").and_then(|v| v.as_str()) {
+        Some(n) if !n.trim().is_empty() => n.trim().to_string(),
+        _ => return Json(json!({ "fehler": "name fehlt" })),
+    };
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let vorhanden: bool = conn
+        .query_row("SELECT 1 FROM dokument_typ WHERE name = ?1", [&name], |_| Ok(true))
+        .unwrap_or(false);
+    if vorhanden {
+        return Json(json!({ "fehler": "Diesen Typ gibt es schon" }));
+    }
+    conn.execute("INSERT INTO dokument_typ (name) VALUES (?1)", [&name])
+        .ok();
+    let id = conn.last_insert_rowid();
+    Json(json!({ "ok": true, "id": id, "name": name }))
+}
+
+/// Typ umbenennen (Name muss frei sein).
+async fn typ_umbenennen(
+    State(zustand): State<Geteilter>,
+    Path(id): Path<i64>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let name = match felder.get("name").and_then(|v| v.as_str()) {
+        Some(n) if !n.trim().is_empty() => n.trim().to_string(),
+        _ => return Json(json!({ "fehler": "name fehlt" })),
+    };
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let doppelt: bool = conn
+        .query_row(
+            "SELECT 1 FROM dokument_typ WHERE name = ?1 AND id <> ?2",
+            rusqlite::params![name, id],
+            |_| Ok(true),
+        )
+        .unwrap_or(false);
+    if doppelt {
+        return Json(json!({ "fehler": "Name ist bereits vergeben" }));
+    }
+    let geaendert = conn
+        .execute("UPDATE dokument_typ SET name = ?1 WHERE id = ?2", rusqlite::params![name, id])
+        .unwrap_or(0);
+    if geaendert == 0 {
+        return Json(json!({ "fehler": "Typ nicht gefunden" }));
+    }
+    Json(json!({ "ok": true }))
+}
+
+/// Typ löschen: zugeordnete Dokumente verlieren den Typ, bleiben aber erhalten.
+async fn typ_loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    conn.execute("UPDATE dokument SET typ_id = NULL WHERE typ_id = ?1", [id])
+        .ok();
+    let weg = conn
+        .execute("DELETE FROM dokument_typ WHERE id = ?1", [id])
+        .unwrap_or(0);
+    if weg == 0 {
+        return Json(json!({ "fehler": "Typ nicht gefunden" }));
+    }
     Json(json!({ "ok": true }))
 }
 
@@ -594,7 +661,7 @@ async fn scan_holen(
     if let Err(e) = std::fs::create_dir_all(&zwischen) {
         return Json(json!({ "fehler": format!("Zwischenablage fehlt: {e}") }));
     }
-    let name = scan_name();
+    let name = scan_name(&cfg.format, quelle);
     let datei = zwischen.join(&name);
     for versuch in 1..=3 {
         match scan_ausfuehren(&cfg, &datei, quelle).await {
@@ -621,10 +688,22 @@ async fn scan_holen(
     Json(json!({ "fehler": "Der Scanner bleibt belegt" }))
 }
 
-/// Lesbarer Zeitstempel als Scan-Dateiname; schlägt `date` fehl (z. B. ohne
-/// Befehl), fällt der Name auf die Epoch zurück.
-fn scan_name() -> String {
-    if let Ok(out) = std::process::Command::new("date").arg("+scan-%Y-%m-%d-%H%M.png").output() {
+/// Lesbarer Scan-Dateiname mit Quelle und Format: z. B.
+/// `Scan-Einzug-2026-12-18-1546.pdf`; schlägt `date` fehl (z. B. ohne Befehl),
+/// fällt der Name auf die Epoch zurück.
+fn scan_name(format: &str, quelle: &str) -> String {
+    let quelle_label = match quelle {
+        "ADF" => "Einzug",
+        "Flatbed" => "Glas",
+        andere => andere,
+    };
+    let ext = if format.eq_ignore_ascii_case("pdf") {
+        "pdf"
+    } else {
+        "png"
+    };
+    let muster = format!("+Scan-{quelle_label}-%Y-%m-%d-%H%M.{ext}");
+    if let Ok(out) = std::process::Command::new("date").arg(&muster).output() {
         if out.status.success() {
             let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
             if !name.is_empty() {
@@ -636,7 +715,7 @@ fn scan_name() -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    format!("scan-{millis}.png")
+    format!("Scan-{quelle_label}-{millis}.{ext}")
 }
 
 /// scanimage ausführen: PNG nach `datei`, stderr mitlesen für die Diagnose.
@@ -653,7 +732,7 @@ async fn scan_ausfuehren(
         .arg("--source")
         .arg(quelle)
         .arg("--format")
-        .arg("png")
+        .arg(&cfg.format)
         .arg("--resolution")
         .arg(cfg.auflösung.to_string())
         .stdout(std::process::Stdio::from(file))

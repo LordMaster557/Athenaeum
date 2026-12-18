@@ -380,6 +380,12 @@ select{
     </div>
     <div class="navkopf">Typen</div>
     <div id="nav-typen"></div>
+    <div class="zeile" style="margin:6px 6px 0">
+      <input id="sidebar-typ" type="text" placeholder="Neuer Typ …"
+        onkeydown="if(event.key==='Enter')typAnlegen()"
+        style="min-width:0;flex:1;padding:7px 10px;font-size:12.5px">
+      <button onclick="typAnlegen()" title="Typ anlegen" style="padding:7px 14px">+</button>
+    </div>
   </aside>
   <div class="haupt">
     <section class="karte">
@@ -445,8 +451,12 @@ async function aktualisieren(){
   tagsCache = bereiche.tags || [];
   document.getElementById('zahl-alle').textContent = (dok.dokumente||[]).length;
   document.getElementById('nav-typen').innerHTML = typenCache.map(t =>
-    `<button class="navitem ${t.id===aktuellerTyp?'aktiv':''}" onclick="filtern(${t.id})">
-       <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span></button>`).join('');
+    `<div class="navitem ${t.id===aktuellerTyp?'aktiv':''}" onclick="filtern(${t.id})">
+       <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltet ? `
+       <span class="verwaltung" onclick="event.stopPropagation()">
+         <button title="Umbenennen" onclick="typUmbenennen(${t.id})">✎</button>
+         <button title="Löschen" onclick="typLoeschen(${t.id})">✕</button>
+       </span>` : ''}</div>`).join('');
   document.getElementById('nav-bereiche').innerHTML = tagsCache.length ? tagsCache.map(t =>
     `<div class="navitem ${t.id===aktuellerTag?'aktiv':''}" onclick="filterTag(${t.id})">
        <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltet ? `
@@ -517,7 +527,8 @@ async function oeffnen(id){
   if (d.fehler) return;
   letztesDetail = d;
   document.getElementById('detail-karte').hidden = false;
-  document.getElementById('detail-titel').textContent = 'Vorschau: ' + d.titel;
+  document.getElementById('detail-titel').innerHTML = 'Vorschau: ' + fluchter(d.titel)
+    + ' <button class="chip" style="margin-left:8px" title="Dokument umbenennen" onclick="dokumentUmbenennen(' + id + ')">✎</button>';
   const optionen = ['<option value="">— kein Typ —</option>'].concat(
     typenCache.map(t => `<option value="${t.id}" ${d.typ_id===t.id?'selected':''}>${fluchter(t.name)}</option>`)).join('');
   const inhalt = d.inhalt || '';
@@ -591,6 +602,43 @@ async function scanholen(quelle){
   if (r.fehler) { alert(r.fehler); return; }
   alert('Scan liegt in der Warteschlange – das Dokument erscheint gleich in der Liste.');
   setTimeout(aktualisieren, 5000);
+}
+
+// Typen pflegen (anlegen/umbenennen/löschen) – wie die Bereiche.
+async function typAnlegen(){
+  const inp = document.getElementById('sidebar-typ');
+  const name = inp.value.trim();
+  if (!name) return;
+  const r = await fetch('/api/typen', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})}).then(r=>r.json());
+  if (r.fehler) { alert(r.fehler); return; }
+  inp.value = '';
+  aktualisieren();
+}
+async function typUmbenennen(id){
+  const n = prompt('Neuer Name für den Typ:');
+  if (!n) return;
+  const r = await fetch('/api/typen/'+id, {method:'PATCH',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: n.trim()})}).then(r=>r.json());
+  if (r.fehler) alert(r.fehler);
+  aktualisieren();
+}
+async function typLoeschen(id){
+  const t = typenCache.find(x=>x.id===id);
+  const name = t ? t.name : id;
+  if (!confirm('Typ "' + name + '" wirklich löschen? Zugeordnete Dokumente verlieren nur den Typ, die Dokumente bleiben erhalten.')) return;
+  const r = await fetch('/api/typen/'+id, {method:'DELETE'}).then(r=>r.json());
+  if (r.fehler) alert(r.fehler);
+  aktualisieren();
+}
+async function dokumentUmbenennen(id){
+  const n = prompt('Neuer Titel:', letztesDetail ? letztesDetail.titel : '');
+  if (!n || !n.trim()) return;
+  const r = await fetch('/api/dokumente/'+id, {method:'PATCH',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({titel: n.trim()})}).then(r=>r.json());
+  if (r.fehler) { alert(r.fehler); return; }
+  aktualisieren();
+  oeffnen(id);
 }
 
 // Verwalten-Modus für die Sidebar-Bereiche (Umbenennen/Mergen/Löschen).

@@ -58,8 +58,15 @@ pub struct ScanConfig {
     pub gerät: String,
     /// Scan-Quelle, z. B. ADF oder Flatbed.
     pub quelle: String,
+    /// Ausgabeformat: "pdf" (empfohlen, durchsuchbare Archiv-Datei) oder "png".
+    #[serde(default = "default_format")]
+    pub format: String,
     /// Auflösung in dpi.
     pub auflösung: u32,
+}
+
+fn default_format() -> String {
+    "pdf".into()
 }
 
 impl Default for ScanConfig {
@@ -68,6 +75,7 @@ impl Default for ScanConfig {
             aktiv: false,
             gerät: String::new(),
             quelle: "ADF".into(),
+            format: default_format(),
             auflösung: 300,
         }
     }
