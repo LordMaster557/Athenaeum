@@ -56,6 +56,11 @@ input[type=file]{display:none}
 .auszug{color:var(--sekundaer);font-size:13px;margin-top:4px}
 .leer{color:var(--sekundaer);text-align:center;padding:14px}
 .status{font-size:13px;color:var(--sekundaer);min-height:18px;margin-top:8px}
+.dateiname{font-size:12.5px;color:var(--sekundaer);margin-top:10px;word-break:break-all}
+.progress{height:6px;background:var(--feld);border-radius:999px;overflow:hidden;margin-top:8px}
+.progress>div{height:100%;width:0%;background:linear-gradient(90deg,var(--akzent),var(--glueh));transition:width .2s ease}
+.progress>div.pulse{animation:puls 1.2s ease-in-out infinite}
+@keyframes puls{0%,100%{opacity:1}50%{opacity:.35}}
 </style>
 </head>
 <body>
@@ -81,6 +86,8 @@ input[type=file]{display:none}
       <label class="datei-knopf" for="datei">Datei wählen</label>
       <input id="datei" type="file" onchange="hochladen(this)">
     </div>
+    <div id="dateiname" class="dateiname"></div>
+    <div class="progress"><div id="balken"></div></div>
     <div class="status" id="status"></div>
   </section>
   <section class="karte">
@@ -111,16 +118,57 @@ async function suchen(){
       </div></div>`).join('')
     : '<div class="leer">Keine Treffer.</div>';
 }
-async function hochladen(input){
+function hochladen(input){
   const f = input.files[0]; if(!f) return;
+  const status = document.getElementById('status');
+  const balken = document.getElementById('balken');
+  const nameEl = document.getElementById('dateiname');
+  const mb = (f.size/1048576).toFixed(1).replace('.',',');
+  nameEl.textContent = f.name + ' · ' + mb + ' MB';
+  balken.style.width = '0%';
+  balken.classList.remove('pulse');
+  status.textContent = 'Lade hoch …';
+
   const fd = new FormData(); fd.append('datei', f);
-  document.getElementById('status').textContent = 'Lade hoch …';
-  const r = await fetch('/api/dokumente/upload', {method:'POST', body: fd}).then(r=>r.json());
-  document.getElementById('status').textContent = r.fehler
-    ? 'Fehler: '+r.fehler
-    : (r.duplikat ? 'Duplikat – bereits bekannt (id '+r.id+')'
-                  : 'Übernommen (id '+r.id+', '+r.ocr_text_laenge+' Zeichen Text)');
-  input.value=''; laden();
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/dokumente/upload');
+
+  // Stufe 1: Übertragung mit echtem Fortschritt.
+  xhr.upload.onprogress = e => {
+    if (e.lengthComputable) {
+      const p = Math.round(e.loaded / e.total * 100);
+      balken.style.width = p + ' %';
+      status.textContent = 'Lade hoch … ' + p + ' %';
+    }
+  };
+  // Stufe 2: Übertragung fertig – jetzt verarbeitet der Server (OCR, Index).
+  xhr.upload.onloadend = () => {
+    balken.style.width = '100 %';
+    balken.classList.add('pulse');
+    status.textContent = 'Dokument wird verarbeitet (OCR, Such-Index) …';
+  };
+  // Stufe 3: Ergebnis.
+  xhr.onload = () => {
+    balken.classList.remove('pulse');
+    balken.style.width = '0%';
+    let r = {};
+    try { r = JSON.parse(xhr.responseText); } catch (e) {}
+    if (r.fehler) {
+      status.textContent = 'Fehler: ' + r.fehler;
+    } else if (r.duplikat) {
+      status.textContent = 'Bereits vorhanden (id ' + r.id + ') – Duplikat erkannt, nichts geändert.';
+    } else {
+      status.textContent = 'Übernommen: ' + f.name + ' – ' + r.ocr_text_laenge + ' Zeichen Text indexiert.';
+    }
+    input.value = ''; laden();
+  };
+  xhr.onerror = () => {
+    balken.classList.remove('pulse');
+    balken.style.width = '0%';
+    status.textContent = 'Verbindungsfehler beim Hochladen – bitte erneut versuchen.';
+    input.value = '';
+  };
+  xhr.send(fd);
 }
 document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Enter') suchen(); });
 laden();
