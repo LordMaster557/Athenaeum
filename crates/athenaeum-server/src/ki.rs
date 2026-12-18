@@ -56,26 +56,42 @@ pub fn antwort_aus_json(raw: &str) -> Option<KiAntwort> {
 }
 
 /// Erkennung gegen Haupt- und Fallback-Adresse; None = beide stumm.
+/// Jede Adresse bringt ihr eigenes Modell mit (Haupt 7b, Fallback z. B. 1.5b).
 pub async fn erkennung(titel: &str, text: &str, cfg: &AiConfig) -> Option<KiAntwort> {
-    for url in [&cfg.basis_url, &cfg.basis_url_fallback] {
-        if url.trim().is_empty() {
+    let fallback_modell = if cfg.modell_fallback.trim().is_empty() {
+        cfg.modell.as_str()
+    } else {
+        cfg.modell_fallback.as_str()
+    };
+    let adresses: [(&str, &str); 2] = [
+        (cfg.basis_url.trim(), cfg.modell.as_str()),
+        (cfg.basis_url_fallback.trim(), fallback_modell),
+    ];
+    for (url, modell) in adresses {
+        if url.is_empty() {
             continue;
         }
-        if let Some(antwort) = anfrage(url.trim(), titel, text, cfg).await {
+        if let Some(antwort) = anfrage(url, titel, text, modell, cfg.kontext_zeichen).await {
             return Some(antwort);
         }
     }
     None
 }
 
-async fn anfrage(basis: &str, titel: &str, text: &str, cfg: &AiConfig) -> Option<KiAntwort> {
+async fn anfrage(
+    basis: &str,
+    titel: &str,
+    text: &str,
+    modell: &str,
+    zeichen: usize,
+) -> Option<KiAntwort> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(180))
         .build()
         .ok()?;
     let body = serde_json::json!({
-        "model": cfg.modell,
-        "prompt": prompt_bauen(titel, text, cfg.kontext_zeichen),
+        "model": modell,
+        "prompt": prompt_bauen(titel, text, zeichen),
         "stream": false,
         "format": "json",
     });

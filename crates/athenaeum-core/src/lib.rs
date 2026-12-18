@@ -96,8 +96,11 @@ pub struct AiConfig {
     /// Zweite Adresse, falls die erste nicht antwortet (z. B. Ollama auf dem Pi).
     #[serde(default)]
     pub basis_url_fallback: String,
-    /// Zu nutzendes Modell.
+    /// Zu nutzendes Modell (Hauptinstanz).
     pub modell: String,
+    /// Modell auf der Fallback-Adresse; leer = wie `modell`.
+    #[serde(default)]
+    pub modell_fallback: String,
     /// Wie viel Dokumenttext an das Modell geht (Zeichen).
     #[serde(default)]
     pub kontext_zeichen: usize,
@@ -110,6 +113,7 @@ impl Default for AiConfig {
             basis_url: "http://127.0.0.1:11434".into(),
             basis_url_fallback: String::new(),
             modell: "llama3.2".into(),
+            modell_fallback: String::new(),
             kontext_zeichen: 1500,
         }
     }
