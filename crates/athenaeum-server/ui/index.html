@@ -6,89 +6,330 @@
 <title>Athenaeum</title>
 <link rel="icon" type="image/png" href="/icon.png">
 <style>
-/* Schriften (OFL): EB Garamond fürs Wordmark, Inter für die UI-Schrift. */
+/* ===================================================================
+   Athenaeum - Design-Code (Mockup-Abgleich: Glas-Hierarchie & Tiefe)
+   Palette "Gold & Pflaume":
+     --bg      #16101d  Pflaume als Bibliotheks-Abendlicht
+     --karte   #221a2e  Karten-Pflaume mit Feucht-Glanz (Gradient)
+     --feld    #332a44  Eingabefelder
+     --akzent  #d9b878  Champagner-Gold (Eulenschnabel-Farbe)
+     --glueh   #f0d9a6  helles Gold fuer Verlaeufe
+     --text    #f5f1fa / --sekundaer #a79ab8
+     --tinte   #2a2135  dunkle Schrift auf Gold
+     --hairline rgba(255,255,255,.08)
+   =================================================================== */
+
 @font-face{font-family:"EB Garamond";src:url("/fonts/ebgaramond.woff2") format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"Inter";src:url("/fonts/inter.woff2") format("woff2");font-weight:400 700;font-display:swap}
-/* Farbpalette in Apple-Dark-Manier (Systemgrau), Akzent in Auris-Violett. */
+
 :root{
-  /* "Gold & Pflaume": Pflaume als Bibliotheks-Abendlicht, Champagner-Gold
-     als Akzent - die Farbe des Eulenschnabels. (Entwurf reviewed mit User, 18.12.) */
-  --bg:#16101d; --karte:#221a2e; --feld:#332a44;
-  --akzent:#d9b878; --glueh:#f0d9a6;
-  --text:#f5f1fa; --sekundaer:#a79ab8;
-  --hairline:rgba(255,255,255,.08);
-  --tinte:#2a2135; /* dunkle Schrift auf Gold */
+  --bg:#16101d;
+  --karte:#221a2e;
+  --feld:#332a44;
+  --akzent:#d9b878;
+  --glueh:#f0d9a6;
+  --text:#f5f1fa;
+  --sekundaer:#a79ab8;
+  --hairline:rgba(255,255,255,.09);
+  --tinte:#2a2135;
+  --glas-rand:rgba(255,255,255,.15);
+  --glas-licht:rgba(255,255,255,.28);
+  --gefahr-bg:rgba(143,61,82,.34);
+  --gefahr-rand:rgba(232,140,162,.32);
+  --gefahr-text:#f4d5de;
 }
+
 *{box-sizing:border-box}
-body{margin:0;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-  background:radial-gradient(1000px 520px at 85% -10%, rgba(217,184,120,.10), transparent 60%),
-             radial-gradient(900px 520px at 8% -6%, rgba(122,88,255,.12), transparent 55%), var(--bg);
-  color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
-/* Frosted-Toolbar wie in macOS/iOS */
-.kopf{display:flex;align-items:center;gap:14px;padding:16px 28px;position:sticky;top:0;
-  backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
-  background:rgba(22,16,29,.66);border-bottom:1px solid var(--hairline);z-index:5}
+
+body{
+  margin:0;
+  font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  background:
+    radial-gradient(1000px 520px at 85% -10%, rgba(217,184,120,.11), transparent 60%),
+    radial-gradient(900px 520px at 8% -6%, rgba(122,88,255,.12), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* Frosted-Toolbar */
+.kopf{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:16px 28px;
+  position:sticky;
+  top:0;
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  background:rgba(22,16,29,.70);
+  border-bottom:1px solid var(--hairline);
+  z-index:5;
+}
 .logo{width:68px;height:68px;display:block}
-h1{font-family:"EB Garamond","Palatino Linotype",Georgia,serif;
-  font-size:30px;margin:0;font-weight:600;letter-spacing:.2px;color:#fff}
+h1{
+  font-family:"EB Garamond","Palatino Linotype",Georgia,serif;
+  font-size:30px;
+  margin:0;
+  font-weight:600;
+  letter-spacing:.2px;
+  color:#fff;
+}
 .gold{color:#e0a83c;font-weight:600}
 ::placeholder{color:var(--sekundaer)}
 .unter{color:var(--sekundaer);font-size:12.5px;margin-top:1px}
+
 /* Layout: Sidebar + Hauptbereich */
 .layout{display:flex;max-width:1200px;margin:0 auto;padding:20px 20px 60px;gap:22px}
-/* Sidebar bleibt beim Scrollen stehen (wie eine macOS-Quellenleiste). */
-aside{width:200px;flex-shrink:0;position:sticky;top:116px;align-self:flex-start;
-  max-height:calc(100vh - 132px);overflow-y:auto;padding-right:6px}
-.navitem{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;
-  background:none;border:none;color:var(--sekundaer);font:inherit;font-size:13.5px;
-  padding:8px 12px;border-radius:10px;cursor:pointer;text-align:left}
+
+aside{
+  width:200px;
+  flex-shrink:0;
+  position:sticky;
+  top:116px;
+  align-self:flex-start;
+  max-height:calc(100vh - 132px);
+  overflow-y:auto;
+  padding-right:6px;
+}
+
+.navitem{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  background:none;
+  border:1px solid transparent;
+  color:var(--sekundaer);
+  font:inherit;
+  font-size:13.5px;
+  padding:8px 12px;
+  border-radius:10px;
+  cursor:pointer;
+  text-align:left;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
 .navitem:hover{background:rgba(255,255,255,.06);color:var(--text)}
-.navitem.aktiv{background:rgba(255,255,255,.12);color:#fff}
+.navitem.aktiv{
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
+  border-color:rgba(217,184,120,.26);
+  color:#fff;
+}
+.navitem:active{transform:none;box-shadow:none}
 .navitem .zahl{font-size:11.5px;color:var(--sekundaer)}
-.navkopf{font-size:11.5px;color:var(--sekundaer);text-transform:uppercase;
-  letter-spacing:1.2px;margin:16px 12px 6px}
-/* Bereichs-Chips (Tags) */
-.chip{display:inline-block;background:rgba(220,184,119,.16);color:#e8d3a4;
-  border:none;border-radius:999px;padding:3px 10px;font-size:11.5px;margin:0 4px 4px 0}
-button.chip{cursor:pointer;font-family:inherit}
-button.chip:hover{filter:brightness(1.2)}
-button.chip.aktiv{background:var(--akzent);color:var(--tinte)}
+.navkopf{
+  font-size:11.5px;
+  color:var(--sekundaer);
+  text-transform:uppercase;
+  letter-spacing:1.2px;
+  margin:16px 12px 6px;
+}
+
+/* Bereichs-Chips */
+.chip{
+  display:inline-block;
+  background:rgba(220,184,119,.14);
+  color:#e8d3a4;
+  border:1px solid rgba(217,184,120,.22);
+  border-radius:999px;
+  padding:3px 10px;
+  font-size:11.5px;
+  margin:0 4px 4px 0;
+}
+button.chip{cursor:pointer;font-family:inherit;box-shadow:none;backdrop-filter:none}
+button.chip:hover{filter:brightness(1.15)}
+button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(--akzent)}
 .chip-zeile{margin-top:8px}
+
 .haupt{flex:1;min-width:0;display:grid;gap:18px;align-content:start}
 .dokbereich{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px}
 @media(max-width:900px){.dokbereich{grid-template-columns:1fr}}
-.karte{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 30%),var(--karte);border:1px solid var(--hairline);
-  border-radius:16px;padding:18px 20px;
-  box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04)}
-h2{font-size:12.5px;margin:0 0 12px;color:var(--sekundaer);
-  text-transform:uppercase;letter-spacing:1.2px;font-weight:600}
+
+/* Karten mit feinem Glas-Registerrand */
+.karte{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 32%),
+    var(--karte);
+  border:1px solid var(--hairline);
+  border-top-color:rgba(217,184,120,.22);
+  border-radius:16px;
+  padding:18px 20px;
+  box-shadow:0 12px 32px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.06);
+}
+h2{
+  font-size:12.5px;
+  margin:0 0 12px;
+  color:var(--sekundaer);
+  text-transform:uppercase;
+  letter-spacing:1.2px;
+  font-weight:600;
+}
 .zeile{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-/* Pills wie in iOS: Suchfeld und Buttons rundum */
-input[type=text]{flex:1;min-width:220px;background:var(--feld);
-  border:none;color:var(--text);border-radius:999px;
-  padding:11px 18px;font-size:14px;outline:none}
-input[type=text]:focus{box-shadow:0 0 0 3px rgba(220,184,119,.35)}
-/* Glas-Buttons: Entwurf des Users (18.12.) - Inset-Kante, Blur, fühlbarer Press. */
-button,.datei-knopf{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%),var(--akzent);color:var(--tinte);
-  border:none;border-radius:999px;padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;
-  position:relative;backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.35),0 4px 14px rgba(217,184,120,.25);
-  transition:transform .16s ease, box-shadow .16s ease, filter .16s ease}
-button:hover,.datei-knopf:hover{filter:brightness(1.12)}
-button:active,.datei-knopf:active{transform:translateY(1px);
-  box-shadow:inset 0 2px 4px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.25)}
-/* Buchrücken-Streifen an Dokumentzeilen - wie ein Buchrücken im Regal. */
-.dok::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;
-  border-radius:0 2px 2px 0;background:var(--akzent);opacity:.55}
-.gefahr{background:#8f3d52;color:#f7e9ee;box-shadow:none}
+
+/* Eingabefelder */
+input[type=text]{
+  flex:1;
+  min-width:220px;
+  background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(255,255,255,.03)),var(--feld);
+  border:1px solid var(--hairline);
+  color:var(--text);
+  border-radius:12px;
+  padding:11px 16px;
+  font-size:14px;
+  outline:none;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.35);
+}
+input[type=text]:focus{
+  border-color:rgba(217,184,120,.55);
+  box-shadow:0 0 0 3px rgba(217,184,120,.22), inset 0 2px 6px rgba(0,0,0,.35);
+}
+
+/* Stufe 1: Primary Glas-Buttons (Champagner-Gold mit 3D-Lichtkante) */
+button,
+.datei-knopf,
+.primaer{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  background-color:var(--akzent); /* Fallback-Flaeche, damit Gold auch ohne Gradient-Layer bleibt */
+  background-image:
+    linear-gradient(180deg, rgba(255,252,242,.42), rgba(255,255,255,.06) 46%, rgba(42,33,53,.14) 100%),
+    linear-gradient(135deg, var(--glueh), var(--akzent));
+  color:var(--tinte);
+  border:1px solid rgba(255,244,214,.48);
+  border-radius:10px;
+  padding:10px 18px;
+  font-size:13.5px;
+  font-weight:600;
+  letter-spacing:.15px;
+  cursor:pointer;
+  backdrop-filter:blur(12px) saturate(155%);
+  -webkit-backdrop-filter:blur(12px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.65),
+    inset 0 -1px 0 rgba(42,33,53,.28),
+    0 6px 16px rgba(0,0,0,.38),
+    0 2px 10px rgba(217,184,120,.18);
+  transition:transform .15s ease, box-shadow .15s ease, filter .15s ease, border-color .15s ease;
+}
+
+button:hover,
+.datei-knopf:hover,
+.primaer:hover{
+  transform:translateY(-1px);
+  filter:brightness(1.06);
+  border-color:rgba(255,248,228,.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.75),
+    inset 0 -1px 0 rgba(42,33,53,.32),
+    0 10px 22px rgba(0,0,0,.45),
+    0 4px 16px rgba(217,184,120,.26);
+}
+
+button:active,
+.datei-knopf:active,
+.primaer:active{
+  transform:translateY(1px);
+  filter:brightness(.98);
+  box-shadow:
+    inset 0 2px 6px rgba(0,0,0,.38),
+    0 2px 6px rgba(0,0,0,.28);
+}
+
+/* Stufe 2: Sekundaer / Frostiges Pflaume-Glas */
+.datei-knopf,
+.sekundaer,
+.ghost{
+  background:
+    linear-gradient(180deg, var(--glas-licht), rgba(255,255,255,.02) 48%, rgba(16,12,24,.35) 100%),
+    rgba(51,42,68,.58);
+  color:var(--text);
+  border:1px solid var(--glas-rand);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(0,0,0,.35),
+    0 5px 14px rgba(0,0,0,.34);
+}
+
+.datei-knopf:hover,
+.sekundaer:hover,
+.ghost:hover{
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 48%, rgba(16,12,24,.28) 100%),
+    rgba(66,54,88,.68);
+  border-color:rgba(217,184,120,.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.32),
+    0 8px 18px rgba(0,0,0,.42);
+}
+
+/* Stufe 3: Destruktiv / Gedecktes Rose-Glas (hoehere Spezifitaet als button) */
+button.gefahr,
+.gefahr{
+  background:
+    linear-gradient(180deg, rgba(255,220,230,.16), rgba(255,255,255,.02) 50%, rgba(30,8,16,.35) 100%),
+    var(--gefahr-bg);
+  color:var(--gefahr-text);
+  border:1px solid var(--gefahr-rand);
+  box-shadow:
+    inset 0 1px 0 rgba(255,225,233,.20),
+    0 5px 14px rgba(0,0,0,.32);
+}
+
+button.gefahr:hover,
+.gefahr:hover{
+  background:
+    linear-gradient(180deg, rgba(255,220,230,.22), rgba(165,68,94,.22) 60%),
+    rgba(158,61,88,.48);
+  border-color:rgba(242,166,184,.52);
+  color:#fff2f6;
+}
+
+/* Buchruecken-Streifen an Dokumentzeilen */
+.dok::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:6px;
+  bottom:6px;
+  width:3px;
+  border-radius:0 2px 2px 0;
+  background:linear-gradient(180deg,var(--glueh),var(--akzent));
+  opacity:.6;
+}
+
 input[type=file]{display:none}
-select{background:var(--feld);color:var(--text);border:none;border-radius:999px;
-  padding:8px 14px;font:inherit;font-size:13px;outline:none}
-.dok{display:flex;justify-content:space-between;gap:12px;padding:12px 4px 12px 14px;
-  border-bottom:1px solid var(--hairline);position:relative}
+
+select{
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(0,0,0,.18)),var(--feld);
+  color:var(--text);
+  border:1px solid var(--hairline);
+  border-radius:10px;
+  padding:8px 14px;
+  font:inherit;
+  font-size:13px;
+  outline:none;
+}
+
+.dok{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:14px;
+  padding:12px 4px 12px 14px;
+  border-bottom:1px solid var(--hairline);
+  position:relative;
+}
 .dok:last-child{border-bottom:none}
 .dok.waehlbar{cursor:pointer}
 .dok.aktiv{background:rgba(220,184,119,.12);border-radius:10px}
+.dok-aktionen{display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap}
 .dok .t{font-weight:600;letter-spacing:-.1px}
 .dok .m{color:var(--sekundaer);font-size:12.5px;margin-top:2px}
 .auszug{color:var(--sekundaer);font-size:13px;margin-top:4px}
@@ -101,8 +342,7 @@ select{background:var(--feld);color:var(--text);border:none;border-radius:999px;
 @keyframes puls{0%,100%{opacity:1}50%{opacity:.35}}
 .meta{font-size:12.5px;color:var(--sekundaer);margin-top:2px}
 .trenn{height:1px;background:var(--hairline);margin:12px 0}
-.vorschau{white-space:pre-wrap;font-size:12.5px;color:var(--sekundaer);
-  max-height:240px;overflow:auto;margin-top:10px}
+.vorschau{white-space:pre-wrap;font-size:12.5px;color:var(--sekundaer);max-height:240px;overflow:auto;margin-top:10px}
 </style>
 </head>
 <body>
