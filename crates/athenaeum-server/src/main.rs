@@ -1630,10 +1630,14 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                 };
                 if let Ok(e) = ergebnis {
                     ids.push(e.id);
-                    let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
-                    kennzeichnen(&conn, e.id);
-                    struktur_verschieben(&zustand, &conn, &[e.id]);
-                    vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
+                    // Kennzeichnung nur für frische Dokumente: ein Duplikat
+                    // darf das Konto des Erstlings nicht überschreiben.
+                    if !e.duplikat {
+                        let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                        kennzeichnen(&conn, e.id);
+                        struktur_verschieben(&zustand, &conn, &[e.id]);
+                        vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
+                    }
                 }
             }
         }

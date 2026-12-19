@@ -49,8 +49,24 @@ body{
     radial-gradient(900px 520px at 8% -6%, rgba(122,88,255,.12), transparent 55%),
     var(--bg);
   color:var(--text);
-  min-height:100vh;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
   -webkit-font-smoothing:antialiased;
+}
+
+/* Mail-Leiste unter dem Kopf: die Postfächer von links nach rechts; ein
+   Klick schaltet die Ansicht auf dieses Postfach (erneuter Klick hebt auf). */
+.mail-leiste{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  width:100%;max-width:1560px;margin:0 auto;
+  padding:10px 34px 0 20px;flex:none;
+}
+.mail-leiste[hidden]{display:none}
+.mail-leiste .leiste-label{
+  font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--sekundaer);margin-right:4px;
 }
 
 /* Frosted-Toolbar */
@@ -89,7 +105,7 @@ h1{
    Detail und Sidebar haben je einen eigenen Scrollbalken. */
 /* Rechts etwas luftigerer Rand: der Scrollbalken der Karten hat am
    Fensterrand mehr Platz zum Anfassen. */
-.layout{display:flex;max-width:1560px;margin:0 auto;padding:20px 34px 24px 20px;gap:22px;height:calc(100vh - 104px);overflow-y:auto;overflow-x:hidden}
+.layout{display:flex;max-width:1560px;margin:0 auto;padding:20px 34px 24px 20px;gap:22px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
 
 aside{
   width:200px;
@@ -223,6 +239,8 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
 #detail-karte{display:flex;flex-direction:column}
 #detail-fuss{padding-top:12px}
 @media(max-width:900px){
+  body{height:auto;overflow:visible}
+  .mail-leiste{padding:8px 16px 0}
   .dokbereich{grid-template-columns:1fr;flex:none}
   .layout{height:auto;overflow:visible}
   .haupt{height:auto}
@@ -472,6 +490,7 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
     <div class="unter">Dokumentenmanagement – <span class="gold">100 % lokal</span></div>
   </div>
 </header>
+<div class="mail-leiste" id="mail-leiste" hidden></div>
 <div class="layout">
   <aside>
     <button class="navitem aktiv" id="nav-alle" onclick="filtern(null)">
@@ -496,8 +515,6 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
         style="min-width:0;flex:1;padding:7px 10px;font-size:12.5px">
       <button onclick="typAnlegen()" title="Typ anlegen" style="padding:7px 14px">+</button>
     </div>
-    <div class="navkopf">Mails</div>
-    <div id="nav-mails"></div>
   </aside>
   <div class="haupt">
     <section class="karte">
@@ -582,14 +599,18 @@ async function aktualisieren(){
          <button class="mini" title="Löschen" onclick="bereichLoeschen(${t.id})">✕</button>
        </span>` : ''}</div>`).join('')
     : '<div class="leer">Noch keine Bereiche.</div>';
-  // Mails nach Konten sortiert in die Navigation: jeder Import-Kontointrag
-  // filtert die Liste auf seine Mail-Dokumente (erneuter Klick hebt auf).
+  // Mail-Leiste: die Postfächer von links nach rechts; ein Klick schaltet
+  // die Liste auf dieses Postfach (erneuter Klick: alle Dokumente).
   const mails = (dok.dokumente||[]).filter(d=>d.herkunft==='mail');
   const konten = [...new Set(mails.map(d=>d.mail_konto||'thunderbird'))].sort();
-  document.getElementById('nav-mails').innerHTML = konten.length ? konten.map(k => {
-    const anzahl = mails.filter(d=>(d.mail_konto||'thunderbird')===k).length;
-    return `<div class="navitem ${mailKontoFilter===k?'aktiv':''}" onclick="filterMail('${k.replace(/'/g,'')}')"><span>${fluchter(k)}</span><span class="zahl">${anzahl}</span></div>`;
-  }).join('') : '<div class="leer">Noch keine Mail-Importe.</div>';
+  const leiste = document.getElementById('mail-leiste');
+  leiste.hidden = konten.length === 0;
+  leiste.innerHTML = konten.length
+    ? '<span class="leiste-label">Postfächer</span>' + konten.map(k => {
+        const anzahl = mails.filter(d=>(d.mail_konto||'thunderbird')===k).length;
+        return `<button class="chip ${mailKontoFilter===k?'aktiv':''}" title="Ansicht auf ${fluchter(k)} begrenzen – erneuter Klick zeigt alle Dokumente" onclick="filterMail('${k.replace(/'/g,'')}')">✉ ${fluchter(k)} · ${anzahl}</button>`;
+      }).join('')
+    : '';
   document.getElementById('nav-alle').classList.toggle('aktiv',
     aktuellerTyp===null && aktuellerTag===null && mailKontoFilter===null);
 
