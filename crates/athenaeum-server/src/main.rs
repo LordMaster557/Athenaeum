@@ -190,6 +190,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/dokumente", get(liste))
         .route("/api/dokumente/{id}/vorschau", get(vorschau_png))
         .route("/api/dokumente/{id}/datei", get(original_datei))
+        .route("/api/integritaet", get(integritaet))
         .route("/api/typen", get(typen).post(typ_anlegen))
         .route("/api/typen/{id}", patch(typ_umbenennen).delete(typ_loeschen))
         .route("/api/vorschlaege", get(vorschlaege_liste))
@@ -1133,6 +1134,55 @@ async fn dokument_aidern(
 
 /// Erste Seite eines Dokuments als PNG ausliefern (Cache: daten/vorschau/<id>.png).
 /// Bilder (jpg/png) werden direkt aus dem Archiv gespiegelt.
+/// Integritäts-Prüfung: jede Archív-Datei neu hashen und mit dem in den
+/// Meta-Daten (DB) abgelegten sha256 gegenprüfen. Liefert Zählwerk plus
+/// Liste der Abweichungen und fehlenden Dateien.
+async fn integritaet(State(zustand): State<Geteilter>) -> Json<Value> {
+    use sha2::{Digest, Sha256};
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let mut geprueft = 0usize;
+    let mut ok = 0usize;
+    let mut abweichend = Vec::new();
+    let mut fehlend = Vec::new();
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT id, titel, sha256, archiv_pfad FROM dokument ORDER BY id",
+    ) {
+        if let Ok(rows) = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, Option<String>>(3)?,
+            ))
+        }) {
+            for (id, titel, sha, pfad) in rows.filter_map(Result::ok) {
+                geprueft += 1;
+                match pfad {
+                    Some(p) => match std::fs::read(&p) {
+                        Ok(bytes) => {
+                            let mut hasher = Sha256::new();
+                            hasher.update(&bytes);
+                            if format!("{:x}", hasher.finalize()) == sha {
+                                ok += 1;
+                            } else {
+                                abweichend.push(json!({ "id": id, "titel": titel }));
+                            }
+                        }
+                        Err(_) => fehlend.push(json!({ "id": id, "titel": titel, "grund": "unlesbar" })),
+                    },
+                    None => fehlend.push(json!({ "id": id, "titel": titel, "grund": "kein Pfad" })),
+                }
+            }
+        }
+    }
+    Json(json!({
+        "geprueft": geprueft,
+        "ok": ok,
+        "abweichend": abweichend,
+        "fehlend": fehlend,
+    }))
+}
+
 /// Die Originaldatei: Was der Browser selbst darstellen kann (PDF, Bilder,
 /// Text), zeigt er inline; alles andere (Word etc.) gibt es als Download –
 /// dann öffnet das Betriebssystem es mit dem Standard-Programm des Users.

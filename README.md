@@ -125,6 +125,26 @@ Dienst beim Start alle Dokumente um. **Backup-Hinweis:** zeigt
 zusätzlich spiegeln – der Standard-Root liegt innerhalb von `daten/` und ist
 damit automatisch mit gesichert.
 
+## Integrität und Gegenprüfung (sha256)
+
+Jedes Dokument trägt in seinen Meta-Daten (Datenbank) eine sha256-Prüfsumme;
+die Detail-Karte zeigt Dokument-ID und Hash an. Die Dateinamen im
+Strukturbaum bleiben für Menschen klar lesbar – die Anker (ID, sha256) liegen
+in den Meta-Daten, nicht im Namen.
+
+**Gegenprüfen:** `GET /api/integritaet` hashet jede Archiv-Datei neu und
+gleicht sie mit dem gespeicherten sha256 ab. Antwort: `geprueft` (Anzahl),
+`ok`, `abweichend` (Liste der abweichenden Dateien) und `fehlend`
+(fehlende/unlesbare Einträge). Beispiel:
+
+```bash
+curl http://192.0.2.10:8420/api/integritaet
+```
+
+Fehlt eine Datei am gemerkten Platz (etwa weil manuell im Explorer
+verschoben), findet der Anlauf-Sync beim Serverstart über den Inhalts-Abgleich
+wieder hinein und netzt den Pfad neu fest – siehe „Ordnerstruktur".
+
 ## Optionale Abhängigkeiten (offen kommuniziert)
 
 - **tesseract-ocr + poppler-utils**: nötig für OCR von Scans und für

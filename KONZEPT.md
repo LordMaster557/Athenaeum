@@ -97,6 +97,7 @@ Stand: 17.12.2026 – Konzept v0.1
 | **0 (heute)** | Konzept + Projektgerüst kompiliert, live auf dem RasPi | ✅ |
 | 1 | Upload + Watch-Ordner + Tesseract-OCR + FTS5-Suche | ✅ |
 | 2 | Typen/Tags, Weboberfläche in Auris-Optik, Duplikats-Erkennung | ✅ inkl. Verwaltung: Bereiche & Typen anlegen/umbenennen/mergen/löschen |
+| 2+ | Ordnerstruktur Bereich/Typ als Hauptort der Dateien, Meta-Anker (ID/sha256), Integritäts-Check | ✅ (19.12.) |
 | 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | ◐ Vorschläge via Ollama (Jellyfin-7b主, Pi-1.5b-Fallback), Annehmen/Ablehnen-Queue; IMAP offen |
 | 4 | PC-Client (Tauri) inkl. WIA-Scan vom HP OfficeJet | ◐ Scanner via eSCL-Pull auf dem Pi (Einzug/Glas-Knöpfe, PDF, Auto-Titel); Tauri-Client offen |
 | 5 | Docker/Install-Dienst, PDF/A-Konvertierung | |
@@ -123,6 +124,37 @@ Stand: 17.12.2026 – Konzept v0.1
 - Erledigt 18.12.: kein Paperless-Import nötig – die 201 Dokumente kamen direkt
   aus dem P:\-Ordner (sha256-verifiziert).
 - Erledigt 18.12.: Web-Zugriff zunächst LAN-only; extern erst mit Auth + TLS.
-- Offen: docx-Extraktion; Design-Feinschliff („final noch nicht");
-  Logon-Trigger fürs Backup (optional, Admin); KI-Vorschläge für den
-  Bestand als Batch-Lauf; Mail-Import (IMAP, Phase 3); Tauri-PC-Client (Phase 4).
+- Erledigt 19.12.: docx-Extraktion (ZIP+XML, ohne externe Tools);
+  Ordnerstruktur Bereich/Typ als Hauptort mit automatischen Migrationen und
+  Anlauf-Sync; klare Dateinamen mit Meta-Anker in der DB; DOCX-Seitenvorschau
+  via optionalem LibreOffice-headless; Integritäts-Endpunkt `/api/integritaet`.
+- Offen: Design-Feinschliff („final noch nicht"); Logon-Trigger fürs Backup
+  (optional, Admin); KI-Vorschläge für den Bestand als Batch-Lauf;
+  Mail-Import (IMAP, Phase 3); Tauri-PC-Client (Phase 4).
+
+## 8. Speicherung, Ordnerstruktur & Integrität (Stand 19.12.2026)
+
+- **Hauptort der Dateien:** Strukturbaum `<root>/<Bereich>/<Typ>/<Titel>.<endung>`;
+  Root wählbar per Top-Level-Key `bibliothek_pfad` in `athenaeum.toml`
+  (Default `<daten>/bibliothek`; der Key muss vor allen `[Tafeln]` stehen,
+  sonst verschluckt ihn das TOML). Ohne Typ liegt die Datei direkt im
+  Bereichs-Ordner, ohne Bereich sammelt alles unter „Ohne Bereich".
+- **Mitwandern:** Titel-, Bereichs- oder Typ-Wechsel (auch per Annahme eines
+  Vorschlags) verschieben die Datei automatisch an ihren neuen Platz; leere
+  Ordner räumt das Löschen selbst weg; manual im Explorer Verschiebbares oder
+  Umbenanntes netzt der Anlauf-Sync beim Start über den sha256-Inhaltsabgleich
+  wieder fest.
+- **Meta-Daten als Anker:** Datenbank-ID und sha256 liegen in der Datenbank,
+  nicht im Dateinamen – die Detail-Karte zeigt beides an; Namens-Kollisionen
+  im selben Ordner bekommen ein `-{id}`-Suffix.
+- **Integrität und Gegenprüfung:** `GET /api/integritaet` hashet jede
+  Archív-Datei neu und gleicht sie mit dem in den Meta-Daten gespeicherten
+  sha256 ab; Antwort: `geprueft`, `ok`, Liste `abweichend` und `fehlend`.
+- **Optionale Abhängigkeiten (offen kommuniziert):** tesseract + poppler für
+  OCR und Vorschauen gescannter PDFs; LibreOffice-headless ausschließlich für
+  die DOCX-Seitenvorschau – Zustand über `/api/status`
+  (`libreoffice_vorschau`) und Journal, Installation nach User-Ermessen
+  (README „Optionale Abhängigkeiten").
+- **Backup-Hinweis:** zeigt `bibliothek_pfad` ausserhalb von `daten/`, muss
+  der Backup-Lauf diesen Pfad zusätzlich spiegeln; der Default liegt innerhalb
+  von `daten/` und ist damit automatisch mit gesichert.
