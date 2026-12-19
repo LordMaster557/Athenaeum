@@ -160,6 +160,26 @@ fn eroute_adresse(wert: &str) -> Option<String> {
     }
 }
 
+/// Die Ordnernamen eines Kontos so, wie Thunderbird sie zeigt: auch Ordner,
+/// die nur als .msf-Beschreibung existieren (noch keine lokale Mail), tauchen
+/// auf – die Struktur soll zum Thunderbird-Ordnerbaum passen.
+fn konto_ordner_namen(konto_pfad: &Path) -> Vec<String> {
+    let mut gesehen = std::collections::BTreeSet::new();
+    if let Ok(eintraege) = std::fs::read_dir(konto_pfad) {
+        for eintrag in eintraege.filter_map(|e| e.ok()) {
+            let n = eintrag.file_name().to_string_lossy().to_string();
+            if n.starts_with("msgFilterRules") || n.ends_with(".sbd") {
+                continue;
+            }
+            let basis = n.strip_suffix(".msf").unwrap_or(&n).to_string();
+            if !basis.is_empty() {
+                gesehen.insert(basis);
+            }
+        }
+    }
+    gesehen.into_iter().collect()
+}
+
 /// Die Adresse aus der letzten Mail einer Datei: eingehende Mails nennen
 /// im `To:` die eigene Adresse, im Sent-Ordner steht sie im `From:`.
 fn addy_aus_datei(pfad: &Path, sent_aehnlich: bool) -> anyhow::Result<Option<String>> {
@@ -339,11 +359,7 @@ async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()
             continue;
         }
         let name = konto.file_name().to_string_lossy().to_string();
-        let ordner: Vec<String> = std::fs::read_dir(&konto.path())?
-            .filter_map(|e| e.ok())
-            .map(|e| e.file_name().to_string_lossy().to_string())
-            .filter(|n| !n.ends_with(".msf") && !n.ends_with(".sbd") && !n.starts_with("msgFilterRules"))
-            .collect();
+        let ordner = konto_ordner_namen(&konto.path());
         let _ = client
             .post(format!("{url}/api/mail/ordner"))
             .json(&serde_json::json!({ "konto": name, "ordner": ordner }))
@@ -460,11 +476,7 @@ async fn main() -> anyhow::Result<()> {
             }
             let name = konto.file_name().to_string_lossy().to_string();
             // Die Ordnerstruktur des Kontos melden (auch ohne Importe).
-            let ordner: Vec<String> = std::fs::read_dir(&konto.path())?
-                .filter_map(|e| e.ok())
-                .map(|e| e.file_name().to_string_lossy().to_string())
-                .filter(|n| !n.ends_with(".msf") && !n.ends_with(".sbd") && !n.starts_with("msgFilterRules"))
-                .collect();
+            let ordner = konto_ordner_namen(&konto.path());
             let r_ordner: serde_json::Value = client
                 .post(format!("{url}/api/mail/ordner"))
                 .json(&serde_json::json!({ "konto": name, "ordner": ordner }))
