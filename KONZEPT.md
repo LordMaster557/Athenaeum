@@ -98,7 +98,7 @@ Stand: 17.12.2026 – Konzept v0.1
 | 1 | Upload + Watch-Ordner + Tesseract-OCR + FTS5-Suche | ✅ |
 | 2 | Typen/Tags, Weboberfläche in Auris-Optik, Duplikats-Erkennung | ✅ inkl. Verwaltung: Bereiche & Typen anlegen/umbenennen/mergen/löschen |
 | 2+ | Ordnerstruktur Bereich/Typ als Hauptort der Dateien, Meta-Anker (ID/sha256), Integritäts-Check | ✅ (19.12.) |
-| 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | ◐ Vorschläge via Ollama (Jellyfin-7b主, Pi-1.5b-Fallback), Annehmen/Ablehnen-Queue; IMAP offen |
+| 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | ◐ Vorschläge via Ollama (Jellyfin-7b, Pi-1.5b-Fallback), Annehmen/Ablehnen-Queue; IMAP offen |
 | 4 | PC-Client (Tauri) inkl. WIA-Scan vom HP OfficeJet | ◐ Scanner via eSCL-Pull auf dem Pi (Einzug/Glas-Knöpfe, PDF, Auto-Titel); Tauri-Client offen |
 | 5 | Docker/Install-Dienst, PDF/A-Konvertierung | |
 | 6 | Backup: `daten/` regelmäßig → private pCloud | ✅ als Brücke umgesetzt: dieser PC holt `daten/` täglich 07:30 + bei Anmeldung und spiegelt nach `P:\Athenaeum_Backup` (pCloud-Mount); dazu Git-Bundle + DB-Kopie; rclone auf dem Pi später optional |
