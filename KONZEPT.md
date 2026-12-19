@@ -104,7 +104,8 @@ Stand: 17.12.2026 – Konzept v0.1
 
 ## 6. Zielrechner & Netzwerk
 
-- **RasPi 5 (8 GB RAM)**, IP `192.0.2.10` – läuft aktuell mit AdGuard Home.
+- **RasPi 5 (4 GB RAM)**, IP `192.0.2.10` – läuft aktuell mit AdGuard Home
+  (Korrektur 19.12.: tatsächlich 4 GB, nicht 8 – per User-Eingabe verifiziert).
 - **Ollama-Hauptinstanz: Jellyfin-Server 192.0.2.20** (Windows, Ryzen 2700X,
   32 GB RAM, CPU-Inferenz, qwen2.5:7b; Autostart via geplante Aufgabe,
   `OLLAMA_HOST=0.0.0.0` fürs LAN). Der Pi ist der **Fallback** (systemd,
