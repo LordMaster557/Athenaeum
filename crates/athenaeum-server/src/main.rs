@@ -5,6 +5,7 @@ mod db;
 mod ingest;
 mod ki;
 mod rules;
+mod struktur;
 
 use std::{
     collections::HashMap,
@@ -69,6 +70,37 @@ struct Zustand {
 
 type Geteilter = Arc<Zustand>;
 
+/// Nach Änderungen: alle genannten Dokumente an ihre gewollte Struktur-Stelle
+/// bringen (Bereich/Typ-Ordner mitwandern lassen).
+fn struktur_verschieben(zustand: &Geteilter, conn: &rusqlite::Connection, ids: &[i64]) {
+    let root = zustand.konfig.bibliothek_root();
+    for id in ids {
+        if let Err(e) = struktur::sync(conn, &root, *id) {
+            eprintln!("Struktur-Sync für id {id} fehlgeschlagen: {e}");
+        }
+    }
+}
+
+/// Alle Dokument-IDs, die den genannten Bereich (Tag) tragen.
+fn dokumente_mit_tag(conn: &rusqlite::Connection, tag_id: i64) -> Vec<i64> {
+    conn.prepare("SELECT dokument_id FROM dokument_tag WHERE tag_id = ?1")
+        .and_then(|mut s| {
+            s.query_map([tag_id], |r| r.get::<_, i64>(0))
+                .map(|rows| rows.filter_map(Result::ok).collect())
+        })
+        .unwrap_or_default()
+}
+
+/// Alle Dokument-IDs mit dem genannten Typ.
+fn dokumente_mit_typ(conn: &rusqlite::Connection, typ_id: i64) -> Vec<i64> {
+    conn.prepare("SELECT id FROM dokument WHERE typ_id = ?1")
+        .and_then(|mut s| {
+            s.query_map([typ_id], |r| r.get::<_, i64>(0))
+                .map(|rows| rows.filter_map(Result::ok).collect())
+        })
+        .unwrap_or_default()
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let mut konfig = Config::default();
@@ -126,6 +158,19 @@ async fn main() -> anyhow::Result<()> {
         regeln,
         libreoffice,
     });
+
+    // Ordnerstruktur: Wurzel anlegen und alles an seine Stelle bringen
+    // (Migration nach Umzug/Neuanlage, Anlauf-Sync manual Verschiebbares).
+    let root = zustand.konfig.bibliothek_root();
+    std::fs::create_dir_all(&root)?;
+    {
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let umgezogen = struktur::sync_alle(&conn, &root);
+        println!(
+            "Struktur: {umgezogen} Dateien eingeordnet unter {}",
+            root.display()
+        );
+    }
 
     // Watch-Ordner-Pipeline im Hintergrund mitlaufen lassen.
     tokio::spawn(watch_task(zustand.clone()));
@@ -287,6 +332,8 @@ async fn tag_umbenennen(
     if geaendert == 0 {
         return Json(json!({ "fehler": "Bereich nicht gefunden" }));
     }
+    // Ordner der zugeordneten Dokumente wandern mit (neuer Bereichsname).
+    struktur_verschieben(&zustand, &conn, &dokumente_mit_tag(&conn, id));
     Json(json!({ "ok": true }))
 }
 
@@ -313,6 +360,9 @@ async fn tag_merge(
     if !quelle_da || !ziel_da {
         return Json(json!({ "fehler": "Bereich nicht gefunden" }));
     }
+    // Betroffene Dokumente merken, bevor die Zuordnungen wandern.
+    let mut betroffen = dokumente_mit_tag(&conn, id);
+    betroffen.extend(dokumente_mit_tag(&conn, target));
     conn.execute(
         "INSERT OR IGNORE INTO dokument_tag (dokument_id, tag_id)
          SELECT dokument_id, ?1 FROM dokument_tag WHERE tag_id = ?2",
@@ -322,6 +372,7 @@ async fn tag_merge(
     conn.execute("DELETE FROM dokument_tag WHERE tag_id = ?1", [id])
         .ok();
     conn.execute("DELETE FROM tag WHERE id = ?1", [id]).ok();
+    struktur_verschieben(&zustand, &conn, &betroffen);
     Json(json!({ "ok": true }))
 }
 
@@ -374,12 +425,15 @@ async fn typ_umbenennen(
     if geaendert == 0 {
         return Json(json!({ "fehler": "Typ nicht gefunden" }));
     }
+    // Typ-Ordner der zugeordneten Dokumente wandern mit.
+    struktur_verschieben(&zustand, &conn, &dokumente_mit_typ(&conn, id));
     Json(json!({ "ok": true }))
 }
 
 /// Typ löschen: zugeordnete Dokumente verlieren den Typ, bleiben aber erhalten.
 async fn typ_loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
     let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let betroffen = dokumente_mit_typ(&conn, id);
     conn.execute("UPDATE dokument SET typ_id = NULL WHERE typ_id = ?1", [id])
         .ok();
     let weg = conn
@@ -388,18 +442,23 @@ async fn typ_loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> 
     if weg == 0 {
         return Json(json!({ "fehler": "Typ nicht gefunden" }));
     }
+    // Zurück in „Ohne Typ“ einsortieren.
+    struktur_verschieben(&zustand, &conn, &betroffen);
     Json(json!({ "ok": true }))
 }
 
 /// Bereich löschen: Zuordnungen fallen weg (Dokumente bleiben erhalten).
 async fn tag_loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
     let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let betroffen = dokumente_mit_tag(&conn, id);
     conn.execute("DELETE FROM dokument_tag WHERE tag_id = ?1", [id])
         .ok();
     let weg = conn.execute("DELETE FROM tag WHERE id = ?1", [id]).unwrap_or(0);
     if weg == 0 {
         return Json(json!({ "fehler": "Bereich nicht gefunden" }));
     }
+    // Betroffene zurück in „Ohne Bereich“ bzw. neuen Erst-Bereich einsortieren.
+    struktur_verschieben(&zustand, &conn, &betroffen);
     Json(json!({ "ok": true }))
 }
 
@@ -607,6 +666,8 @@ async fn vorschlag_annehmen(State(zustand): State<Geteilter>, Path(id): Path<i64
     }
     conn.execute("UPDATE vorschlaege SET status = 'angenommen' WHERE id = ?1", [id])
         .ok();
+    // Angenommene Typ/Bereich-Zuordnungen ziehen den Dateiort mit.
+    struktur_verschieben(&zustand, &conn, &[dokument_id]);
     Json(json!({ "ok": true }))
 }
 
@@ -879,6 +940,8 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
         ) {
             Ok(e) => {
                 if !e.duplikat {
+                    // Frisch ingestete Datei an ihren Struktur-Orn bringen.
+                    struktur_verschieben(&zustand, &conn, &[e.id]);
                     vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                     // LLM-Schicht im Hintergrund: blockiert den Upload nie.
                     if zustand.konfig.ai.aktiv {
@@ -1063,6 +1126,8 @@ async fn dokument_aidern(
             }
         }
     }
+    // Titel/Bereiche/Typ-Änderungen ziehen die Datei im Strukturbaum mit.
+    struktur_verschieben(&zustand, &conn, &[id]);
     Json(json!({ "ok": true }))
 }
 
@@ -1259,6 +1324,8 @@ async fn loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json
     if let Some(p) = pfad {
         let _ = std::fs::remove_file(p);
     }
+    // Leere Struktur-Ordner nach dem Löschen mit aufräumen.
+    struktur::aufraeumen(&zustand.konfig.bibliothek_root());
     // Vorschau-Cache miträumen: die ID kann später wiederverwendet werden.
     if let Ok(ordner) = std::fs::read_dir(zustand.konfig.data_dir.join("vorschau")) {
         for eintrag in ordner.flatten() {
@@ -1319,6 +1386,7 @@ async fn watch_task(zustand: Geteilter) {
                     Ok(e) => {
                         if !e.duplikat {
                             let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                            struktur_verschieben(&zustand, &conn, &[e.id]);
                             vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                             if zustand.konfig.ai.aktiv {
                                 let z = zustand.clone();

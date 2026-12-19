@@ -97,6 +97,25 @@ Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 - DOCX-Seitenvorschau: funktioniert automatisch, sobald LibreOffice-headless
   installiert ist (siehe unten)
 
+## Ordnerstruktur (Bereich/Typ)
+
+Die Dokument-Dateien leben im Strukturbaum
+`<root>/<Bereich>/<Typ>/<id>-<sha8>-<Titel>.<endung>` und wandern automatisch
+mit, wenn sich Bereich, Typ oder Titel ändern (auch per Annahme eines
+Vorschlags). Der sha256 bleibt in der Datenbank als Rückgrat für Duplikate und
+Integrität; der Dateiname trägt `<id>-<sha8>` als stabilen Anker, mit dem
+manual im Betriebssystem Verschiebbares beim Serverstart wieder festgenetzt
+wird (Anlauf-Sync). Leere Ordner räumt der Dienst beim Löschen selbst weg;
+trägt der Titel schon eine Endung („…0012.PDF"), wird keine zweite angehängt.
+
+**Root-Steuerung:** Top-Level-Schlüssel `bibliothek_pfad` in `athenaeum.toml`
+(Standard: `<daten>/bibliothek`). Wichtig: der Schlüssel muss vor allen
+[Tafeln] stehen, sonst verschluckt ihn das TOML. Wechselt der Pfad, zieht der
+Dienst beim Start alle Dokumente um. **Backup-Hinweis:** zeigt
+`bibliothek_pfad` ausserhalb von `daten/`, muss der Backup-Lauf diesen Pfad
+zusätzlich spiegeln – der Standard-Root liegt innerhalb von `daten/` und ist
+damit automatisch mit gesichert.
+
 ## Optionale Abhängigkeiten (offen kommuniziert)
 
 - **tesseract-ocr + poppler-utils**: nötig für OCR von Scans und für

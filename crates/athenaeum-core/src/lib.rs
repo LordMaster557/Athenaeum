@@ -13,6 +13,11 @@ pub struct Config {
     pub bind: String,
     /// Datenordner (DB, Archiv-Store, Konfig).
     pub data_dir: PathBuf,
+    /// Hauptort der Dokument-Ordnerstruktur (`Bereich/Typ/…`).
+    /// None = `data_dir/bibliothek`. Wechselt der Pfad, zieht der Dienst
+    /// beim Start alle Dokumente um (Migration).
+    #[serde(default)]
+    pub bibliothek_pfad: Option<PathBuf>,
     /// Watch-Ordner, deren neue Dateien automatisch ingestet werden.
     pub watch_dirs: Vec<PathBuf>,
     /// OCR-Einstellungen.
@@ -37,6 +42,7 @@ impl Default for Config {
             port: 8420,
             bind: "0.0.0.0".into(),
             data_dir: PathBuf::from("daten"),
+            bibliothek_pfad: None,
             watch_dirs: vec![PathBuf::from("eingang")],
             ocr: OcrConfig::default(),
             ai: AiConfig::default(),
@@ -189,5 +195,12 @@ impl Config {
     /// Pfad zur Konfigurationsdatei im Datenordner.
     pub fn konfig_pfad(data_dir: &Path) -> PathBuf {
         data_dir.join("athenaeum.toml")
+    }
+
+    /// Hauptort der Dokument-Ordnerstruktur; Standard: `<daten>/bibliothek`.
+    pub fn bibliothek_root(&self) -> PathBuf {
+        self.bibliothek_pfad
+            .clone()
+            .unwrap_or_else(|| self.data_dir.join("bibliothek"))
     }
 }
