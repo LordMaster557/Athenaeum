@@ -98,7 +98,12 @@ Stand: 17.12.2026 – Konzept v0.1
 | 1 | Upload + Watch-Ordner + Tesseract-OCR + FTS5-Suche | ✅ |
 | 2 | Typen/Tags, Weboberfläche in Auris-Optik, Duplikats-Erkennung | ✅ inkl. Verwaltung: Bereiche & Typen anlegen/umbenennen/mergen/löschen |
 | 2+ | Ordnerstruktur Bereich/Typ als Hauptort der Dateien, Meta-Anker (ID/sha256), Integritäts-Check | ✅ (19.12.) |
-| 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | ✅ Vorschläge via Ollama (Jellyfin-7b, Pi-1.5b-Fallback), Annehmen/Ablehnen-Queue, KI-Batch-Lauf für den Bestand (19.12.); Mail-Import (19.12.): ungelesene Mails werden zu Dokumenten (Anhänge + Mailtext als Volltext), gelesene Mails bleiben liegen, Merkliste gegen Doppel-Import, Passwort nie in der Config |
+| 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | ✅ Vorschläge via Ollama (Jellyfin-7b, Pi-1.5b-Fallback), Annehmen/Ablehnen-Queue, KI-Batch-Lauf für den Bestand (19.12.); Mail-Import (19.12.): ungelesene Mails werden zu Dokumenten (Anhänge + Mailtext als Volltext), gelesene Mails bleiben liegen, Merkliste gegen Doppel-Import, Passwort nie in der Config; **ungeprüft
+gegen ein echtes Mailpostfach** (hier war keins testbar) – Details,
+Aktivieren und Datenschutz in `ANLEITUNG-MAIL-IMPORT.md`. Als App-
+Anforderung festgehalten: lokales Client-Lesen (Thunderbird-mbox
+passwortlos, Outlook klassisch über COM) mit explizitem Opt-in pro
+Konto/Ordner und deutlichem Datenschutzhinweis |
 | 4 | PC-Client (Tauri) inkl. WIA-Scan vom HP OfficeJet | ◐ Scanner via eSCL-Pull auf dem Pi (Einzug/Glas-Knöpfe, PDF, Auto-Titel); Tauri-Client offen |
 | 5 | Docker/Install-Dienst, PDF/A-Konvertierung | |
 | 6 | Backup: `daten/` regelmäßig → private pCloud | ✅ als Brücke umgesetzt: täglicher Spiegel vom Pi nach `P:\Athenaeum_Backup` (pCloud-Mount); Rollen config-gesteuert (Jellyfin = Tages-Runner, PC = Logon-Trigger); als Option im Installer und in den App-Optionen noch offen; dazu Git-Bundle + DB-Kopie; rclone auf dem Pi später optional |

@@ -1,0 +1,113 @@
+# Anleitung: Mail-Import (IMAP) und die Frage nach Outlook/Thunderbird
+
+Stand: 19.12.2026. **Status: eingebaut, aber hier nicht getestet** – es stand
+keine echte Testpostfach-Zugangsseite zur Verfügung. Der Import ist bewusst
+nur eine **Option**, die explizit und bewusst selbst aktiviert werden muss.
+Diese Anleitung beschreibt, wie das geht, und hält fest, was für die App
+geplant ist.
+
+## 1. Warum eine Option und kein Standard
+
+Mails sind private Daten. Athenaeum darf nichts aus dem Postfach ziehen,
+was der Nutzer nicht selbst freigibt. Deshalb:
+
+- ohne `[mail]`-Abschnitt in `athenaeum.toml` ist der Import **vollständig
+  deaktiviert** (kein Knopf, kein Poll, keine Verbindung);
+- das **Passwort steht nie in der Config-Datei**;
+- imported wird nur, was der Nutzer bewusst abruft (Knopf) oder was der
+  aktivierte Hintergrund-Poll holt – beides setzt `aktiv = true` voraus.
+
+## 2. Aktivieren (bewusst und explizit)
+
+1. In `athenaeum.toml` (auf dem Pi: `daten/athenaeum.toml`) den Abschnitt
+   ergänzen – nur unkritische Fahrplandaten:
+
+   ```toml
+   [mail]
+   aktiv = true
+   imap_server = "imap.example.org"   # des Anbieters, nie fremd
+   port = 993                          # 993 = TLS, 143 = STARTTLS
+   sicher = "tls"                      # oder "starttls"
+   ordner = "INBOX"
+   benutzer = "du@example.org"
+   abstand_sekunden = 900              # Hintergrund-Poll, Minimum 60
+   ```
+
+2. Dienst neu starten (`sudo systemctl restart athenaeum`).
+3. **Passwort** – eine von zwei Quellen, die Umgebungsvariable gewinnt:
+   - `ATHENAEUM_MAIL_PASS` als Umgebungsvariable; auf dem Pi sauber als
+     separate Datei mit Rechten `600` (z. B. `/etc/athenaeum/mail.pass` im
+     systemd-Unit per `EnvironmentFile=`), nie im Klartext ins Repo;
+   - oder der Knopf **„Mails abrufen"** in der Oberfläche: fehlt das
+     Passwort, fragt eine Glas-Karte mit Password-Feld danach und merkt es
+     **nur im RAM** dieses Server-Laufs. Nach Neustart ist es weg.
+4. Knopf drücken oder warten: ungelesene Mails werden zu Dokumenten
+   (Anhänge je Dokument, Mailtext als Volltext), die Mails werden als
+   gelesen markieren bleiben aber liegen. Eine Merkliste (Message-ID)
+   verhindert Doppel-Importe auch nach Neustarts.
+
+## 3. Datenschutz-Hinweise (wichtig, steht auch in der App)
+
+- Mails verlassen die eigene Infrastruktur **nur** auf dem Weg zum eigenen
+  Pi und (falls konfiguriert) in die eigene pCloud-Backup-Ziel;
+- kein Cloud-Import, kein Drittanbieter-Upload; die Config trägt keine
+  Geheimnisse;
+- wer nur bestimmte Ordner importieren will, setzt `ordner` entsprechend;
+- imported wird nur, was aktiv abgerufen wird – der Import löscht und
+  verschiebt **nichts** im Postfach.
+
+## 4. Outlook und Thunderbird: wie kommen wir an die Daten?
+
+Kurzantwort: **Thunderbird liest sich ohne Passwort aus**, Outlook nur mit
+Hilfe der Laufzeitumgebung – und auf diesem Rechner ist ohnehin nur
+Thunderbird installiert (kein Outlook).
+
+### Thunderbird (auf diesem Rechner vorhanden)
+
+- Das Profil liegt unter
+  `%APPDATA%\Thunderbird\Profiles\<profil>.default-release\`;
+  der Unterordner `ImapMail\<konto>\` enthält pro Konto und Ordner
+  **mbox-Dateien** (z. B. `INBOX`, `Sent`): reiner Text, Anhänge als
+  MIME-Teile in der Datei. Hier liegen sieben Konten (drei Gmail-,
+  drei one.com-, ein iCloud-Konto) – geprüft am 19.12.
+- **Kein Passwort nötig:** mbox ist ein plaines Dateiformat; Thunderbird
+  hält die Konten synchron, die Dateien sind also aktuell. Ein Client kann
+  diese Dateien direkt lesen (MIME parsen, Anhänge extrahieren) und dem
+  eigenen Pi melden – ohne IMAP-Zugangsdaten überhaupt.
+- Feinheiten: solange Thunderbird läuft, schreibt es mit – lesen robust
+  (Größen/Versätze merken), ggf. Dateikopie ziehen; große Inboxen in
+  Portionen verarbeiten.
+
+### Outlook (auf diesem Rechner nicht installiert)
+
+- **Klassisches Outlook:** Daten liegen in `.ost`/`.pst`, nicht als Text.
+  Zugang ohne Passwort über die **COM-Schnittstelle** (Outlook-Objektmodell),
+  solange Outlook läuft und angmeldet ist; Alternativ PST-Bibliotheken für
+  Offline-Dateien.
+- **Neues Outlook:** keine lokale Ablage mehr (Web-basiert); nur noch über
+  die Graph-API mit OAuth – das wäre ein bewusster Zusatz-Aufwand mit
+  Cloud-Bezug und würde dem Grundgedanken („lokale Souveränität") am
+  nächsten kommen als alles andere.
+
+### Für die App (geplant, nicht gebaut)
+
+- Quelle zuerst **Thunderbird-mbox** (passwortlos, lokal) und
+  **Outlook-COM** (nur klassisches Outlook, nur solange es läuft);
+- **expliziter Opt-in pro Konto und Ordner** in den App-Optionen, mit
+  deutlichem Datenschutz-Hinweis: es werden nur lokal gelesene, vom Nutzer
+  freigegebene Ordner übertragen – und zwar ausschließlich an den eigenen
+  Pi; keine Cloud, kein Drittanbieter; jederzeit widerruf- und löschbar;
+- der IMAP-Weg bleibt als Alternative für Server ohne lokale Clients.
+
+## 5. Erster Testgang (sobald ein Postfach frei ist)
+
+1. `[mail]` setzen, Dienst neu starten;
+2. Knopf „Mails abrufen", Passwort im Dialog eingeben (RAM);
+3. Statuszeile ablesen: ungelesen/übernommen/übersprungen;
+4. neue Dokumente prüfen (Titel = Betreff bzw. Anhangsname, Volltext =
+   Mailtext), Vorschläge wie gewohnt annehmen/ablehnen;
+5. Postfach prüfen: Mails stehen als gelesen da, nichts fehlt.
+
+*Diese Anleitung ist bewusst ehrlich: nichts davon wurde hier gegen ein
+echtes Postfach getestet. Der Code ist gebaut und die Fehlerpfade geprüft
+(kein Passwort, kein Server, falscher Ordner), der echte Lauf steht aus.*
