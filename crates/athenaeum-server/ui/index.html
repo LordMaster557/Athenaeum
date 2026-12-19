@@ -560,6 +560,9 @@ function filtern(tid){ aktuellerTyp = tid; aktuellerTag = null; aktualisieren();
 function filterTag(tid){ aktuellerTag = tid; aktuellerTyp = null; aktualisieren(); }
 
 // Dokument in der Vorschau öffnen.
+let libreofficeVorschau = false;
+fetch('/api/status').then(r=>r.json()).then(s=>{ libreofficeVorschau = !!s.libreoffice_vorschau; }).catch(()=>{});
+
 async function oeffnen(id){
   gewaehlteId = id;
   const d = await fetch('/api/dokumente/'+id).then(r=>r.json());
@@ -595,9 +598,11 @@ async function oeffnen(id){
     <img src="/api/dokumente/${id}/vorschau" alt="Seitenvorschau"
       onerror="this.remove()"
       style="width:100%;border-radius:10px;margin-top:10px;border:1px solid var(--hairline)">
+    ${d.titel.toLowerCase().endsWith('.docx') && !libreofficeVorschau ? '<div class="meta" style="margin-top:8px">Seitenvorschau für Word-Dateien benötigt LibreOffice-headless auf dem Server (optional, siehe README). Ohne das Tool steht oben der volle Text zur Verfügung.</div>' : ''}
     <div class="vorschau">${fluchter(inhalt.slice(0,600))}${inhalt.length>600?' …':''}</div>
     <div class="trenn"></div>
     <div class="zeile">
+      <button title="Original öffnen: der Browser zeigt darstellbare Dateien an, alles andere lädt sie – das Betriebssystem öffnet sie dann mit dem Standard-Programm" onclick="window.open('/api/dokumente/${id}/datei','_blank')">Original öffnen</button>
       <button class="gefahr" onclick="loseschen(${id})">Löschen</button>
       <button onclick="schliessen()">Schließen</button>
     </div>`;
@@ -852,7 +857,7 @@ async function suchen(){
   if(!q) return;
   const r = await fetch('/api/suche?q='+encodeURIComponent(q)).then(r=>r.json());
   document.getElementById('treffer').innerHTML = (r.treffer||[]).length
-    ? r.treffer.map(t => `<div class="dok"><div>
+    ? r.treffer.map(t => `<div class="dok" style="cursor:pointer" title="Öffnen und ansehen" onclick="oeffnen(${t.id})"><div>
         <div class="t">${fluchter(t.titel)}</div>
         <div class="auszug">${fluchter(t.auszug)}</div>
       </div></div>`).join('')

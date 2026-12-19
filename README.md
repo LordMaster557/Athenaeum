@@ -90,7 +90,21 @@ Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 
 ### Nächste Schritte (Backlog)
 
-- Ollama-Erkennung (lokales LLM als Vorschläge; PC + Pi-Fallback)
-- pCloud-Backup (rclone, Phase 6 im Konzept; User legt Sektion auf P:\ an)
-- OfficeJet-Scan-Ablage in den Watch-Ordner; docx-Extraktion
-- UI-Feinschliff Design („final noch nicht" – User, 18.12.)
+- Design-Feinschliff („final noch nicht" – User, 18.12.)
+- Logon-Trigger fürs Backup (optional, eine Zeile als Admin)
+- KI-Batch-Lauf für den Bestand
+- Mail-Import (IMAP, Phase 3) und Tauri-PC-Client (Phase 4)
+- DOCX-Seitenvorschau: funktioniert automatisch, sobald LibreOffice-headless
+  installiert ist (siehe unten)
+
+## Optionale Abhängigkeiten (offen kommuniziert)
+
+- **tesseract-ocr + poppler-utils**: nötig für OCR von Scans und für
+  Vorschauen gescannter PDFs (auf dem Pi installiert; ohne sie werden Scans
+  ohne Text abgelegt).
+- **LibreOffice-headless**: optional – ermöglicht Seitenvorschau für
+  Word-Dateien (docx). Der Server sucht es beim Start offen und meldet den
+  Zustand über `/api/status` (`libreoffice_vorschau`); fehlt es, werden docx
+  nur textbasiert angezeigt, und die UI weist offen darauf hin.
+  Installation nach eigenem Ermessen (auf dem Server):
+  `sudo apt-get install -y --no-install-recommends libreoffice-writer`

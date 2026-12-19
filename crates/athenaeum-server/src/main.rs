@@ -18,7 +18,7 @@ use axum::{
     extract::{multipart::Multipart, DefaultBodyLimit, Path, Query, State},
     http::StatusCode,
     response::Html,
-    routing::{delete, get, patch, post},
+    routing::{get, patch, post},
     Json, Router,
 };
 
@@ -63,6 +63,8 @@ struct Zustand {
     konfig: Config,
     gestartet: Instant,
     regeln: Vec<rules::Regel>,
+    /// Name des gefundenen LibreOffice-Binaries (None = Feature aus).
+    libreoffice: Option<String>,
 }
 
 type Geteilter = Arc<Zustand>;
@@ -97,11 +99,32 @@ async fn main() -> anyhow::Result<()> {
     };
     println!("Athenaeum-Regeln: {} aktiv", regeln.len());
 
+    // Optional: LibreOffice-headless für Word-Vorschauen. Offen suchen und
+    // melden – niemals voraussetzen; fehlt es, bleiben docx rein textbasiert.
+    let libreoffice = ["soffice", "libreoffice"]
+        .iter()
+        .find(|b| {
+            std::process::Command::new(*b)
+                .arg("--version")
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
+        })
+        .map(|b| b.to_string());
+    println!(
+        "LibreOffice-headless: {}",
+        match &libreoffice {
+            Some(b) => format!("gefunden ({b}) – Word-Vorschauen aktiv"),
+            None => "nicht gefunden – Word-Dokumente bleiben textbasiert (siehe README)".to_string(),
+        }
+    );
+
     let zustand = Arc::new(Zustand {
         db: Mutex::new(conn),
         konfig,
         gestartet: Instant::now(),
         regeln,
+        libreoffice,
     });
 
     // Watch-Ordner-Pipeline im Hintergrund mitlaufen lassen.
@@ -121,6 +144,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/status", get(status))
         .route("/api/dokumente", get(liste))
         .route("/api/dokumente/{id}/vorschau", get(vorschau_png))
+        .route("/api/dokumente/{id}/datei", get(original_datei))
         .route("/api/typen", get(typen).post(typ_anlegen))
         .route("/api/typen/{id}", patch(typ_umbenennen).delete(typ_loeschen))
         .route("/api/vorschlaege", get(vorschlaege_liste))
@@ -166,6 +190,7 @@ async fn status(State(zustand): State<Geteilter>) -> Json<Value> {
         "dokumente": anzahl,
         "ki_aktiv": zustand.konfig.ai.aktiv,
         "ocr_sprachen": zustand.konfig.ocr.sprachen,
+        "libreoffice_vorschau": zustand.libreoffice.is_some(),
     }))
 }
 
@@ -1043,6 +1068,66 @@ async fn dokument_aidern(
 
 /// Erste Seite eines Dokuments als PNG ausliefern (Cache: daten/vorschau/<id>.png).
 /// Bilder (jpg/png) werden direkt aus dem Archiv gespiegelt.
+/// Die Originaldatei: Was der Browser selbst darstellen kann (PDF, Bilder,
+/// Text), zeigt er inline; alles andere (Word etc.) gibt es als Download –
+/// dann öffnet das Betriebssystem es mit dem Standard-Programm des Users.
+async fn original_datei(
+    State(zustand): State<Geteilter>,
+    Path(id): Path<i64>,
+) -> axum::response::Response {
+    use axum::http::{header, StatusCode};
+    use axum::response::IntoResponse;
+
+    let (pfad, titel): (Option<String>, String) = {
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        conn.query_row(
+            "SELECT archiv_pfad, titel FROM dokument WHERE id = ?1",
+            [id],
+            |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, String>(1)?)),
+        )
+        .ok()
+        .unwrap_or((None, String::new()))
+    };
+    let Some(pfad) = pfad else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "fehler": "Dokument nicht gefunden" })),
+        )
+            .into_response();
+    };
+    let bytes = match std::fs::read(&pfad) {
+        Ok(b) => b,
+        Err(_) => {
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "fehler": "Archivdatei ist nicht mehr vorhanden" })),
+            )
+                .into_response()
+        }
+    };
+    let ext = pfad.rsplit('.').next().unwrap_or("").to_lowercase();
+    let (ctype, inline) = match ext.as_str() {
+        "pdf" => ("application/pdf", true),
+        "png" => ("image/png", true),
+        "jpg" | "jpeg" => ("image/jpeg", true),
+        "txt" | "md" | "csv" => ("text/plain; charset=utf-8", true),
+        _ => ("application/octet-stream", false),
+    };
+    let disposition = if inline {
+        "inline".to_string()
+    } else {
+        format!("attachment; filename=\"{}\"", titel.replace('"', ""))
+    };
+    (
+        [
+            (header::CONTENT_TYPE, ctype),
+            (header::CONTENT_DISPOSITION, disposition.as_str()),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
 async fn vorschau_png(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> axum::response::Response {
     use axum::http::{header, StatusCode};
     use axum::response::IntoResponse;
@@ -1097,9 +1182,46 @@ async fn vorschau_png(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> 
                     .into_response();
             }
         }
+        // Word-Dateien: erst über LibreOffice-headless in PDF wandeln, dann
+        // rasterisieren – offen kommuniziert, wenn das Tool fehlt.
+        let mut raster_pfad = std::path::PathBuf::from(&pfad);
+        if ext == "docx" {
+            let Some(soffice) = &zustand.libreoffice else {
+                return (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(json!({ "fehler": "Word-Vorschau benötigt LibreOffice-headless auf dem Server (optional, siehe README)" })),
+                )
+                    .into_response();
+            };
+            let pdf_cache = cache.with_extension("pdf");
+            if !pdf_cache.exists() {
+                let out = std::process::Command::new(soffice)
+                    .args(["--headless", "--convert-to", "pdf", "--outdir"])
+                    .arg(zustand.konfig.data_dir.join("vorschau"))
+                    .arg(&pfad)
+                    .output();
+                // soffice benennt das Ergebnis nach der Originaldatei um.
+                let stamm = std::path::Path::new(&pfad)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("vorschau");
+                let erzeugtes = zustand.konfig.data_dir.join("vorschau").join(format!("{stamm}.pdf"));
+                if out.map(|o| o.status.success()).unwrap_or(false) && erzeugtes.exists() {
+                    let _ = std::fs::rename(&erzeugtes, &pdf_cache);
+                }
+            }
+            if !pdf_cache.exists() {
+                return (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(json!({ "fehler": "Word-Konvertierung über LibreOffice ist fehlgeschlagen" })),
+                )
+                    .into_response();
+            }
+            raster_pfad = pdf_cache;
+        }
         let raster = std::process::Command::new("pdftoppm")
             .args(["-png", "-r", "110", "-f", "1", "-l", "1", "-singlefile"])
-            .arg(&pfad)
+            .arg(&raster_pfad)
             .arg(cache.with_extension(""))
             .output();
         match raster {
