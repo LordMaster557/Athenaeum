@@ -61,6 +61,9 @@ pub fn ingest(
     let ist_text = matches!(ext.as_str(), "txt" | "md" | "csv");
     if ist_text {
         ocr_text = String::from_utf8_lossy(inhalt).to_string();
+    } else if ext == "docx" {
+        // 4c. DOCX ist nur ein ZIP mit XML: Text direkt ziehen, kein OCR nötig.
+        ocr_text = docx_text(inhalt).unwrap_or_default();
     } else if ext == "pdf" {
         // 4a. Eingebettete Textebene (digital erzeugte PDFs) – ohne externe Tools.
         //     pdf-extract kann bei kaputten PDFs paniken: catch_unwind hält den
@@ -134,4 +137,76 @@ pub fn ingest(
         ocr_text_laenge: text.chars().count(),
         text,
     })
+}
+
+/// Text aus einem DOCX ziehen: `word/document.xml` parsen und die Absätze
+/// zeilenweise sammeln – ohne externe Tools, denn DOCX ist nur ein ZIP mit XML.
+pub fn docx_text(inhalt: &[u8]) -> anyhow::Result<String> {
+    use std::io::Read;
+    let mut archive =
+        zip::ZipArchive::new(std::io::Cursor::new(inhalt)).context("DOCX ist kein ZIP-Archiv")?;
+    let mut xml = String::new();
+    archive
+        .by_name("word/document.xml")
+        .context("word/document.xml fehlt in der DOCX")?
+        .read_to_string(&mut xml)?;
+
+    // Weiche Umbrüche vereinheitlichen, damit sie als Zeilenumbruch zählen.
+    let xml = xml.replace("<w:br />", "<w:br/>");
+    let mut zeilen = Vec::new();
+    for absatz in xml.split("</w:p>") {
+        for stueck in absatz.split("<w:br/>") {
+            // Alle <w:t>…</w:t>-Segemente des Stücks aneinanderreihen.
+            let mut stamm = String::new();
+            let mut ruhe = stueck;
+            while let Some(pos) = ruhe.find("<w:t") {
+                let nach = &ruhe[pos..];
+                let Some(open_end) = nach.find('>') else { break };
+                let start = pos + open_end + 1;
+                let Some(close) = ruhe[start..].find("</w:t>") else { break };
+                stamm.push_str(&ruhe[start..start + close]);
+                ruhe = &ruhe[start + close + "</w:t>".len()..];
+            }
+            let zeile = entitaeten_decodieren(stamm);
+            if !zeile.trim().is_empty() {
+                zeilen.push(zeile.trim().to_string());
+            }
+        }
+    }
+    Ok(zeilen.join("\n"))
+}
+
+/// XML-Entitäten zurückübersetzen (&amp; zuletzt, damit nicht doppelt decodiert wird).
+fn entitaeten_decodieren(s: String) -> String {
+    s.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn test_docx_text_zieht_absaetze_und_entitaeten() {
+        let mut buf = std::io::Cursor::new(Vec::new());
+        {
+            let mut z = zip::ZipWriter::new(&mut buf);
+            let opts: zip::write::SimpleFileOptions = Default::default();
+            z.start_file("word/document.xml", opts).unwrap();
+            z.write_all(
+                b"<w:document><w:body>\
+                  <w:p><w:r><w:t>Hallo Welt</w:t></w:r></w:p>\
+                  <w:p><w:r><w:t>Zwei &amp; mehr &lt;test&gt;</w:t><w:br/><w:t>Neue Zeile</w:t></w:r></w:p>\
+                  <w:p><w:r><w:t xml:space=\"preserve\">  Leer  </w:t></w:r></w:p>\
+                  </w:body></w:document>",
+            )
+            .unwrap();
+        }
+        let t = docx_text(&buf.into_inner()).unwrap();
+        assert_eq!(t, "Hallo Welt\nZwei & mehr <test>\nNeue Zeile\nLeer");
+    }
 }
