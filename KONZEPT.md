@@ -101,7 +101,7 @@ Stand: 17.12.2026 – Konzept v0.1
 | 3 | Ollama-Auto-Tags/Zusammenfassung, Mail-Import (IMAP) | ◐ Vorschläge via Ollama (Jellyfin-7b, Pi-1.5b-Fallback), Annehmen/Ablehnen-Queue; IMAP offen |
 | 4 | PC-Client (Tauri) inkl. WIA-Scan vom HP OfficeJet | ◐ Scanner via eSCL-Pull auf dem Pi (Einzug/Glas-Knöpfe, PDF, Auto-Titel); Tauri-Client offen |
 | 5 | Docker/Install-Dienst, PDF/A-Konvertierung | |
-| 6 | Backup: `daten/` regelmäßig → private pCloud | ✅ als Brücke umgesetzt: dieser PC holt `daten/` täglich 07:30 + bei Anmeldung und spiegelt nach `P:\Athenaeum_Backup` (pCloud-Mount); dazu Git-Bundle + DB-Kopie; rclone auf dem Pi später optional |
+| 6 | Backup: `daten/` regelmäßig → private pCloud | ✅ als Brücke umgesetzt: täglicher Spiegel vom Pi nach `P:\Athenaeum_Backup` (pCloud-Mount); Rollen config-gesteuert (Jellyfin = Tages-Runner, PC = Logon-Trigger); als Option im Installer und in den App-Optionen noch offen; dazu Git-Bundle + DB-Kopie; rclone auf dem Pi später optional |
 
 ## 6. Zielrechner & Netzwerk
 
@@ -128,8 +128,16 @@ Stand: 17.12.2026 – Konzept v0.1
   Ordnerstruktur Bereich/Typ als Hauptort mit automatischen Migrationen und
   Anlauf-Sync; klare Dateinamen mit Meta-Anker in der DB; DOCX-Seitenvorschau
   via optionalem LibreOffice-headless; Integritäts-Endpunkt `/api/integritaet`.
-- Offen: Design-Feinschliff („final noch nicht"); Logon-Trigger fürs Backup
-  (optional, Admin); KI-Vorschläge für den Bestand als Batch-Lauf;
+- Erledigt 19.12.: Backup-Rollen config-gesteuert (`backup.toml`: `taeglich`,
+  `bei_anmeldung`, `zeit`, `ziel`); Jellyfin als Tages-Runner, dieser PC nur
+  Logon-Trigger; Task-Planer-Aufträge genative mit Wake/Nachholen; Plan-Skript
+  legt/entfernt die Aufträge je Rolle.
+- Offen: Backup-/Logon-Backup als **Option im Installer und in den
+  App-Optionen**: Wer bei der Installation das Logon-Backup möchte, aktiviert
+  es direkt dort; zusätzlich jederzeit in den App-Optionen und in der
+  Config-Datei änderbar. Alle drei Stellen schreiben dieselbe `backup.toml`
+  und übernehmen den Plan (Installer/App rufen den Plan-Mechanismus auf).
+- Offen: KI-Vorschläge für den Bestand als Batch-Lauf;
   Mail-Import (IMAP, Phase 3); Tauri-PC-Client (Phase 4).
 
 ## 8. Speicherung, Ordnerstruktur & Integrität (Stand 19.12.2026)
