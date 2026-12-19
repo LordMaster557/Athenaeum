@@ -577,6 +577,7 @@ async function oeffnen(id){
   const hatBereich = tid => (d.bereiche||[]).some(b=>b.id===tid);
   document.getElementById('detail-inhalt').innerHTML = `
     <div class="meta">${fluchter(d.angelegt)}</div>
+    <div class="meta">Dokument-ID: ${d.id}</div>
     <div class="meta">sha256: ${d.sha256.slice(0,16)}…</div>
     <div class="trenn"></div>
     <select onchange="typWaehlen(${id}, this.value)">${optionen}</select>

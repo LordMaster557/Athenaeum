@@ -1,15 +1,17 @@
-//! Ordnerstruktur: die Dokument-Dateien leben in `<root>/<Bereich>/<Typ>/…`
+//! Ordnerstruktur: die Dokument-Dateien leben in `<root>/<Bereich>/<Typ>/<Titel>.<endung>`
 //! und wandern mit, wenn sich Bereich, Typ oder Titel ändern.
 //!
-//! Grundidee: ein Dokument hat genau EINE Datei im Strukturbaum (kein zweites
-//! Archiv). Der sha256 bleibt in der Datenbank als Rückgrat für Duplikate und
-//! Integrität; der Dateiname trägt `<id>-<sha8>` als stabilen Anker, damit
-//! manual Verschiebbares im Anlauf-Sync wieder festgenetzt werden kann.
+//! Die Dateinamen sind für Menschen gelesen: nur der Titel. Die Anker für
+//! Maschinerie und Sicherheit (Datenbank-ID, sha256) liegen in den Meta-Daten,
+//! also in der DB. Fehlt eine Datei am gemerkten Platz (manuell verschoben o. ä.),
+//! findet der Anlauf-Sync sie über einen sha256-Abgleich des Inhalts wieder –
+//! Namens-Kollisionen bekommen ein `-{id}`-Suffix.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use rusqlite::Connection;
+use sha2::{Digest, Sha256};
 
 /// Ordnername, wenn ein Bereich fehlt. Fehlt der Typ, gibt es keinen
 /// Unterordner: die Datei liegt dann direkt im Bereichs-Ordner.
@@ -28,18 +30,10 @@ pub fn sicherer_name(titel: &str) -> String {
     ersetzt.trim().chars().take(80).collect()
 }
 
-/// Gewünschter Struktur-Pfad für ein Dokument.
-/// Trägt der Titel schon eine Endung (z. B. „…0012.PDF“), wird keine zweite
-/// angehängt – sonst hieße die Datei „…PDF.pdf“.
-pub fn ziel_pfad(
-    root: &Path,
-    id: i64,
-    sha8: &str,
-    bereich: &str,
-    typ: Option<&str>,
-    titel: &str,
-    ext: &str,
-) -> PathBuf {
+/// Gewünschter Struktur-Pfad für ein Dokument: klar lesbar, nur der Titel.
+/// Trägt der Titel schon eine Endung („…0012.PDF"), wird keine zweite
+/// angehängt.
+pub fn ziel_pfad(root: &Path, bereich: &str, typ: Option<&str>, titel: &str, ext: &str) -> PathBuf {
     let mut datei = sicherer_name(titel);
     let hat_ext = Path::new(&datei)
         .extension()
@@ -55,7 +49,7 @@ pub fn ziel_pfad(
     if let Some(t) = typ {
         pfad = pfad.join(t);
     }
-    pfad.join(format!("{id}-{sha8}-{datei}"))
+    pfad.join(datei)
 }
 
 /// Erster zugewiesener Bereich (kleinste Tag-ID) oder None.
@@ -80,37 +74,21 @@ fn typ_name(conn: &Connection, id: i64) -> Option<String> {
     .ok()
 }
 
-/// sha8-Anker eines Documents (stabil über Umbenennen hinweg).
-fn sha_anker(sha: &str) -> String {
-    sha.chars().take(8).collect()
+/// sha256 über den Dateiinhalt (Meta-Anker für den Inhalts-Abgleich).
+fn sha256_von(pfad: &Path) -> Option<String> {
+    let bytes = std::fs::read(pfad).ok()?;
+    let mut hasher = Sha256::new();
+    hasher.update(&bytes);
+    Some(format!("{:x}", hasher.finalize()))
 }
 
-/// Quelle einer Datei finden: erst der aktuelle DB-Pfad, dann der sha-Anker
-/// im Strukturbaum (manual Verschiebbares), dann das alte Hash-Archiv.
-fn datei_quelle(root: &Path, id: i64, sha: &str, aktueller_pfad: &Option<String>) -> Option<PathBuf> {
+/// Quelle einer Datei finden: erst der aktuelle DB-Pfad, dann das alte
+/// Hash-Archiv (Migration vom alten Layout).
+fn datei_quelle(root: &Path, sha: &str, aktueller_pfad: &Option<String>) -> Option<PathBuf> {
     if let Some(p) = aktueller_pfad {
         let pfad = PathBuf::from(p);
         if pfad.exists() {
             return Some(pfad);
-        }
-    }
-    // sha8-Anker im Strukturbaum suchen (Tiefe: Bereich/Typ/Datei).
-    let anker = format!("{id}-{}", sha_anker(sha));
-    if let Ok(eintraege) = std::fs::read_dir(root) {
-        for bereich in eintraege.filter_map(|e| e.ok()) {
-            let Ok(typ_ordner) = std::fs::read_dir(bereich.path()) else {
-                continue;
-            };
-            for typ in typ_ordner.filter_map(|e| e.ok()) {
-                let Ok(dateien) = std::fs::read_dir(typ.path()) else {
-                    continue;
-                };
-                for datei in dateien.filter_map(|e| e.ok()) {
-                    if datei.file_name().to_string_lossy().starts_with(&anker) {
-                        return Some(datei.path());
-                    }
-                }
-            }
         }
     }
     // Altes Layout: <daten>/archiv/<sha>.<ext>.
@@ -147,8 +125,8 @@ pub fn aufraeumen(root: &Path) {
     laufe(root, root);
 }
 
-/// Ein Dokument in seine gewollte Struktur-Stelle bringen: verschieben
-/// (oder neu anlegen), Datenbank-Pfad nachziehen, alte Stelle leeren.
+/// Ein Dokument in seine gewollte Struktur-Stelle bringen: umbenennen/
+/// verschieben, Datenbank-Pfad nachziehen, alte Stelle leeren.
 /// Idempotent: stimmt der Pfad schon, passiert nichts.
 /// Rückgabe: true, wenn die Datei tatsächlich umgezogen wurde.
 pub fn sync(conn: &Connection, root: &Path, id: i64) -> anyhow::Result<bool> {
@@ -166,7 +144,7 @@ pub fn sync(conn: &Connection, root: &Path, id: i64) -> anyhow::Result<bool> {
     let typ = typ_name(conn, id);
 
     // Extension aus der findbaren Datei ableiten, notfalls Alt-Pfad, sonst .bin.
-    let quelle = datei_quelle(root, id, &sha, &aktueller_pfad);
+    let quelle = datei_quelle(root, &sha, &aktueller_pfad);
     let ext = quelle
         .as_ref()
         .and_then(|p| p.extension().and_then(|e| e.to_str()))
@@ -179,15 +157,19 @@ pub fn sync(conn: &Connection, root: &Path, id: i64) -> anyhow::Result<bool> {
         })
         .unwrap_or_else(|| "bin".to_string());
 
-    let ziel = ziel_pfad(
-        root,
-        id,
-        &sha_anker(&sha),
-        &bereich,
-        typ.as_deref(),
-        &titel,
-        &ext,
-    );
+    let mut ziel = ziel_pfad(root, &bereich, typ.as_deref(), &titel, &ext);
+    // Kollision: der Zielort existiert schon und gehört einem anderen
+    // Dokument (anderer Inhalt) – dann ein -{id}-Suffix dahinter.
+    if ziel.exists()
+        && aktueller_pfad.as_deref().map(Path::new) != Some(&ziel)
+        && sha256_von(&ziel).as_deref() != Some(sha.as_str())
+    {
+        let mut sicher = ziel_pfad(root, &bereich, typ.as_deref(), &titel, &ext);
+        let stem = sicher.file_stem().and_then(|s| s.to_str()).unwrap_or("dokument");
+        let endung = sicher.extension().and_then(|e| e.to_str()).unwrap_or("");
+        sicher = sicher.with_file_name(format!("{stem}-{id}.{endung}"));
+        ziel = sicher;
+    }
     if ziel.exists() && aktueller_pfad.as_deref().map(Path::new) == Some(&ziel) {
         return Ok(false);
     }
@@ -225,8 +207,77 @@ pub fn sync(conn: &Connection, root: &Path, id: i64) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-/// Alle Dokumente durch die Struktur jagen (Start-Migration / Anlauf-Sync).
-/// Rückgabe: Anzahl tatsächlich umgezogener Dateien.
+/// Verwaiste Dateien (DB-Pfad fehlt) über den sha256-Inhalts-Abgleich wieder
+/// festnetzen: einmal den ganzen Baum hashen, dann zuordnen.
+fn verwaiste_wiederfinden(conn: &Connection, root: &Path) -> usize {
+    let fehlend: Vec<(i64, String)> = {
+        let Ok(mut stmt) = conn.prepare("SELECT id, sha256, archiv_pfad FROM dokument") else {
+            return 0;
+        };
+        let mut zeilen = Vec::new();
+        if let Ok(rows) = stmt.query_map(
+            [],
+            |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                ))
+            },
+        ) {
+            for (id, sha, pfad) in rows.filter_map(Result::ok) {
+                // Nur wirklich fehlende Pfade betrachten (leer oder weg).
+                let fehlt = pfad
+                    .as_deref()
+                    .map(|p| !Path::new(p).exists())
+                    .unwrap_or(true);
+                if fehlt {
+                    zeilen.push((id, sha));
+                }
+            }
+        }
+        zeilen
+    };
+    if fehlend.is_empty() {
+        return 0;
+    }
+    // Baum einmal hashen (nur so viele Dateien, wie im Baum liegen).
+    let mut index: Vec<(PathBuf, String)> = Vec::new();
+    let mut stapel = vec![root.to_path_buf()];
+    while let Some(ordner) = stapel.pop() {
+        let Ok(eintraege) = std::fs::read_dir(&ordner) else {
+            continue;
+        };
+        for eintrag in eintraege.filter_map(|e| e.ok()) {
+            let pfad = eintrag.path();
+            if pfad.is_dir() {
+                stapel.push(pfad);
+            } else if let Some(sha) = sha256_von(&pfad) {
+                index.push((pfad, sha));
+            }
+        }
+    }
+    let mut gefundene = 0usize;
+    for (id, sha) in fehlend {
+        if let Some((pfad, _)) = index.iter().find(|(_, s)| *s == sha) {
+            let pfad = pfad.clone();
+            if conn
+                .execute(
+                    "UPDATE dokument SET archiv_pfad = ?1 WHERE id = ?2",
+                    rusqlite::params![pfad.display().to_string(), id],
+                )
+                .is_ok()
+            {
+                gefundene += 1;
+            }
+        }
+    }
+    gefundene
+}
+
+/// Alle Dokumente durch die Struktur jagen (Start-Migration / Anlauf-Sync),
+/// danach Verwaistes über den Inhalts-Abgleich wiederfesten.
+/// Rückgabe: Anzahl tatsächlich umgezogener/wiederfundenter Dateien.
 pub fn sync_alle(conn: &Connection, root: &Path) -> usize {
     let mut ids = Vec::new();
     if let Ok(mut stmt) = conn.prepare("SELECT id FROM dokument") {
@@ -242,6 +293,7 @@ pub fn sync_alle(conn: &Connection, root: &Path) -> usize {
             Err(e) => eprintln!("Struktur-Sync für id {id} fehlgeschlagen: {e}"),
         }
     }
+    umgezogen += verwaiste_wiederfinden(conn, root);
     umgezogen
 }
 
@@ -259,25 +311,29 @@ mod tests {
     }
 
     #[test]
-    fn test_ziel_pfad_baut_bereich_typ_anker() {
+    fn test_ziel_pfad_klar_lesbar() {
         let p = ziel_pfad(
             Path::new("/root"),
-            7,
-            "abcd1234",
             "Bank",
             Some("Rechnung"),
             "HUK24 Rechnung",
             "pdf",
         );
-        assert_eq!(
-            p,
-            PathBuf::from("/root/Bank/Rechnung/7-abcd1234-HUK24 Rechnung.pdf")
-        );
+        assert_eq!(p, PathBuf::from("/root/Bank/Rechnung/HUK24 Rechnung.pdf"));
     }
 
     #[test]
     fn test_ziel_pfad_ohne_typ_liegt_direkt_im_bereich() {
-        let p = ziel_pfad(Path::new("/root"), 8, "deadbeef", "Strom", None, "Rechnung", "pdf");
-        assert_eq!(p, PathBuf::from("/root/Strom/8-deadbeef-Rechnung.pdf"));
+        let p = ziel_pfad(Path::new("/root"), "Strom", None, "Rechnung", "pdf");
+        assert_eq!(p, PathBuf::from("/root/Strom/Rechnung.pdf"));
+    }
+
+    #[test]
+    fn test_ziel_pfad_ohne_endung_im_titel() {
+        let p = ziel_pfad(Path::new("/root"), "Strom", None, "Jahresabrechnung", "pdf");
+        assert_eq!(p, PathBuf::from("/root/Strom/Jahresabrechnung.pdf"));
+        // Titel mit gleicher Endung: keine doppelte Endung.
+        let p = ziel_pfad(Path::new("/root"), "Strom", None, "Auszug.PDF", "pdf");
+        assert_eq!(p, PathBuf::from("/root/Strom/Auszug.PDF"));
     }
 }

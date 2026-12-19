@@ -100,11 +100,18 @@ Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 ## Ordnerstruktur (Bereich/Typ)
 
 Die Dokument-Dateien leben im Strukturbaum
-`<root>/<Bereich>/<Typ>/<id>-<sha8>-<Titel>.<endung>` und wandern automatisch
-mit, wenn sich Bereich, Typ oder Titel ändern (auch per Annahme eines
-Vorschlags). Fehlt der Typ, liegt die Datei **direkt im Bereichs-Ordner**
-(kein Platzhalter-Unterordner); fehlt der Bereich, sammelt alles unter
-„Ohne Bereich“. Der sha256 bleibt in der Datenbank als Rückgrat für Duplikate und
+`<root>/<Bereich>/<Typ>/<Titel>.<endung>` – **klar lesbar, nur der Titel** –
+und wandern automatisch mit, wenn sich Bereich, Typ oder Titel ändern (auch
+per Annahme eines Vorschlags). Fehlt der Typ, liegt die Datei **direkt im
+Bereichs-Ordner** (kein Platzhalter-Unterordner); fehlt der Bereich, sammelt
+alles unter „Ohne Bereich“.
+
+Die Anker für Maschinerie und Sicherheit – Datenbank-ID und sha256 – liegen
+in den **Meta-Daten (Datenbank)**, nicht im Dateinamen; die Detail-Karte
+zeigt beides an. Fehlt eine Datei am gemerkten Platz (etwa weil manuell im
+Explorer verschoben), findet der Anlauf-Sync sie beim Start über einen
+sha256-Abgleich des Inhalts wieder. Namens-Kollisionen im selben Ordner
+bekommen ein `-{id}`-Suffix. Der sha256 bleibt in der Datenbank als Rückgrat für Duplikate und
 Integrität; der Dateiname trägt `<id>-<sha8>` als stabilen Anker, mit dem
 manual im Betriebssystem Verschiebbares beim Serverstart wieder festgenetzt
 wird (Anlauf-Sync). Leere Ordner räumt der Dienst beim Löschen selbst weg;
