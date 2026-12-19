@@ -87,7 +87,9 @@ h1{
 /* App-Rahmen: der Hauptbereich bleibt begrenzt und darf bei Bedarf
    nachrollen (über den unteren Bildrand geht es dann weiter); Liste,
    Detail und Sidebar haben je einen eigenen Scrollbalken. */
-.layout{display:flex;max-width:1560px;margin:0 auto;padding:20px 20px 24px;gap:22px;height:calc(100vh - 104px);overflow-y:auto;overflow-x:hidden}
+/* Rechts etwas luftigerer Rand: der Scrollbalken der Karten hat am
+   Fensterrand mehr Platz zum Anfassen. */
+.layout{display:flex;max-width:1560px;margin:0 auto;padding:20px 34px 24px 20px;gap:22px;height:calc(100vh - 104px);overflow-y:auto;overflow-x:hidden}
 
 aside{
   width:200px;
@@ -196,7 +198,7 @@ button.chip:hover{filter:brightness(1.15)}
 button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(--akzent)}
 .chip-zeile{margin-top:8px}
 
-.haupt{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}
+.haupt{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px;height:100%;min-height:0}
 .haupt > .karte{flex-shrink:0}
 /* Vorschläge: fünf Einträge sollen ohne Scrollen passen (Import-Fälle). */
 #vorschlaege-karte{max-height:clamp(240px, 46vh, 470px);overflow-y:auto}
@@ -206,16 +208,18 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
 /* Spalten wachsen mit der Fensterbreite mit: Liste so breit wie möglich,
    Vorschau zwischen 300 und 420 px – das Fenster bleibt gut gefüllt. */
 .dokbereich{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px, 30%, 420px);gap:18px;align-items:start}
-/* Dateiliste: bewusst lang (etwa doppelt so hoch wie der alte Kasten);
-   reicht sie über den Rand, rollt das Hauptfenster darüber hinweg. */
-#liste-karte{height:clamp(960px, calc(100vh + 200px), 1600px);overflow-y:auto}
+/* Dateiliste: endet an der Linie knapp vor dem unteren Rand; alles
+   Längere rollt in der Karte selbst, das Hauptfenster bleibt ruhig. */
+.dokbereich{flex:1;min-height:0}
+#liste-karte{height:100%;min-height:0;overflow-y:auto}
 /* Vorschaufenster: ruhige Säule, bleibt beim Rollen oben; endet mit einem
    wenig Luft unter den Buttons bzw. wird bei sehr hohem Inhalt begrenzt
    und rollt intern. */
 #detail-karte{position:sticky;top:12px;height:auto;max-height:calc(100vh - 140px);overflow-y:auto}
 @media(max-width:900px){
-  .dokbereich{grid-template-columns:1fr}
+  .dokbereich{grid-template-columns:1fr;flex:none}
   .layout{height:auto;overflow:visible}
+  .haupt{height:auto}
   #liste-karte,#detail-karte{height:auto;min-height:0;max-height:none}
   #detail-karte{position:static}
 }
@@ -445,8 +449,8 @@ select{
    Hausfarbe; Gold-Auswahl; Sichtbarer Fokusring für Tastatur-Nutzung. */
 button.mini{padding:5px 11px;font-size:11.5px;min-height:28px;border-radius:8px}
 .dok.waehlbar:hover{background:rgba(255,255,255,.045)}
-*{scrollbar-width:thin;scrollbar-color:rgba(217,184,120,.35) transparent}
-::-webkit-scrollbar{width:10px;height:10px}
+*{scrollbar-width:auto;scrollbar-color:rgba(217,184,120,.4) transparent}
+::-webkit-scrollbar{width:13px;height:13px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(217,184,120,.28);border-radius:8px;border:2px solid transparent;background-clip:content-box}
 ::-webkit-scrollbar-thumb:hover{background:rgba(217,184,120,.45);background-clip:content-box}
