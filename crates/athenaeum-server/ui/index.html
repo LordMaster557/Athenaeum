@@ -437,7 +437,9 @@ select{
       <h2>Hinzufügen</h2>
       <div class="zeile">
         <label class="datei-knopf" for="datei">Datei wählen</label>
-        <input id="datei" type="file" onchange="hochladen(this)">
+        <input id="datei" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" onchange="hochladen(this)">
+        <label class="datei-knopf" for="ordner" title="Ganzen Ordner – oder einen Speicher – durchblättern und übernehmen">Ordner wählen</label>
+        <input id="ordner" type="file" webkitdirectory multiple onchange="ordnerHochladen(this)">
       </div>
       <div id="dateiname" class="dateiname"></div>
       <div class="progress"><div id="balken"></div></div>
@@ -857,57 +859,100 @@ async function suchen(){
     : '<div class="leer">Keine Treffer.</div>';
 }
 
-function hochladen(input){
-  const f = input.files[0]; if(!f) return;
+// Ein File zum Upload senden; liefert Status + Server-Antwort als Promise.
+function ladeEinzelnHoch(name, f, onFortschritt){
+  return new Promise(resolve=>{
+    const fd = new FormData(); fd.append('datei', f, name);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/dokumente/upload');
+    // Stufe 1: Übertragung mit echtem Fortschritt.
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) onFortschritt(Math.round(e.loaded / e.total * 100));
+    };
+    // Stufe 3: Ergebnis (Stufe 2, das Verarbeiten am Server, liegt dazwischen).
+    xhr.onload = () => {
+      let r = {};
+      try { r = JSON.parse(xhr.responseText); } catch (e) {}
+      resolve({ status: xhr.status, r });
+    };
+    xhr.onerror = () => resolve({ status: 0, r: { fehler: 'Verbindungsfehler' } });
+    xhr.send(fd);
+  });
+}
+
+// Dateien (einzeln oder multiple Auswahl) übernehmen.
+async function hochladen(input){
+  const dateien = Array.from(input.files || []);
+  if (!dateien.length) return;
   const status = document.getElementById('status');
   const balken = document.getElementById('balken');
   const nameEl = document.getElementById('dateiname');
-  const mb = (f.size/1048576).toFixed(1).replace('.',',');
-  nameEl.textContent = f.name + ' · ' + mb + ' MB';
-  balken.style.width = '0%';
-  balken.classList.remove('pulse');
-  status.textContent = 'Lade hoch …';
-
-  const fd = new FormData(); fd.append('datei', f);
-  const xhr = new XMLHttpRequest();
-  xhr.open('POST', '/api/dokumente/upload');
-
-  // Stufe 1: Übertragung mit echtem Fortschritt.
-  xhr.upload.onprogress = e => {
-    if (e.lengthComputable) {
-      const p = Math.round(e.loaded / e.total * 100);
+  for (let i = 0; i < dateien.length; i++) {
+    const f = dateien[i];
+    const mb = (f.size / 1048576).toFixed(1).replace('.', ',');
+    nameEl.textContent = dateien.length > 1
+      ? 'Datei ' + (i + 1) + '/' + dateien.length + ': ' + f.name + ' · ' + mb + ' MB'
+      : f.name + ' · ' + mb + ' MB';
+    balken.style.width = '0%';
+    balken.classList.remove('pulse');
+    status.textContent = 'Lade hoch …';
+    const { r } = await ladeEinzelnHoch(f.name, f, p => {
       balken.style.width = p + ' %';
-      status.textContent = 'Lade hoch … ' + p + ' %';
-    }
-  };
-  // Stufe 2: Übertragung fertig – jetzt verarbeitet der Server (OCR, Index).
-  xhr.upload.onloadend = () => {
-    balken.style.width = '100 %';
-    balken.classList.add('pulse');
-    status.textContent = 'Dokument wird verarbeitet (OCR, Such-Index) …';
-  };
-  // Stufe 3: Ergebnis.
-  xhr.onload = () => {
+      if (p >= 100) {
+        balken.classList.add('pulse');
+        status.textContent = 'Dokument wird verarbeitet (OCR, Such-Index) …';
+      } else {
+        status.textContent = 'Lade hoch … ' + p + ' %';
+      }
+    });
     balken.classList.remove('pulse');
     balken.style.width = '0%';
-    let r = {};
-    try { r = JSON.parse(xhr.responseText); } catch (e) {}
     if (r.fehler) {
-      status.textContent = 'Fehler: ' + r.fehler;
+      status.textContent = 'Fehler bei ' + f.name + ': ' + r.fehler;
     } else if (r.duplikat) {
       status.textContent = 'Bereits vorhanden (id ' + r.id + ') – Duplikat erkannt, nichts geändert.';
     } else {
       status.textContent = 'Übernommen: ' + f.name + ' – ' + r.ocr_text_laenge + ' Zeichen Text indexiert.';
     }
-    input.value = ''; aktualisieren();
-  };
-  xhr.onerror = () => {
-    balken.classList.remove('pulse');
-    balken.style.width = '0%';
-    status.textContent = 'Verbindungsfehler beim Hochladen – bitte erneut versuchen.';
+  }
+  input.value = '';
+  aktualisieren();
+}
+
+// Ganzer Ordner (oder Speicher) via webkitdirectory: alle unterstützten Dateien
+// nacheinander übernehmen, mit gesammeltem Fortschritt über den ganzen Ordner.
+const GESTATTET = ['pdf', 'docx', 'txt', 'md', 'csv', 'png', 'jpg', 'jpeg', 'webp'];
+async function ordnerHochladen(input){
+  const alle = Array.from(input.files || []);
+  const liste = alle.filter(f => GESTATTET.includes((f.name.split('.').pop() || '').toLowerCase()));
+  const status = document.getElementById('status');
+  const balken = document.getElementById('balken');
+  const nameEl = document.getElementById('dateiname');
+  if (!liste.length) {
+    status.textContent = 'Ordner-Upload: keine der unterstützten Dateien (' +
+      GESTATTET.join(', ') + ') in ' + alle.length + ' Einträgen.';
     input.value = '';
-  };
-  xhr.send(fd);
+    return;
+  }
+  let uebernommen = 0, duplikate = 0, fehler = 0;
+  for (let i = 0; i < liste.length; i++) {
+    const f = liste[i];
+    const pfad = (f.webkitRelativePath || f.name).replaceAll('\\', '/');
+    nameEl.textContent = 'Ordner-Upload ' + (i + 1) + '/' + liste.length + ': ' + pfad;
+    status.textContent = 'Lade hoch …';
+    const { r } = await ladeEinzelnHoch(pfad, f, p => {
+      balken.style.width = Math.round(((i + p / 100) / liste.length) * 100) + ' %';
+      status.textContent = 'Lade hoch … ' + p + ' % (Ordner: ' + (i + 1) + '/' + liste.length + ')';
+    });
+    if (r.fehler) fehler++;
+    else if (r.duplikat) duplikate++;
+    else uebernommen++;
+  }
+  balken.style.width = '100 %';
+  status.textContent = 'Ordner-Upload fertig: ' + uebernommen + ' übernommen, ' + duplikate +
+    ' Duplikate, ' + fehler + ' Fehler, ' + (alle.length - liste.length) + ' übersprungen.';
+  input.value = '';
+  aktualisieren();
 }
 
 document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Enter') suchen(); });
