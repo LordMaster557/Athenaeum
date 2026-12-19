@@ -651,24 +651,30 @@ async function mailStatus(){
   if (k) k.hidden = !s.aktiv;
 }
 async function mailAbrufen(){
-  if (!mailStatusCache.passwort_vorhanden) {
-    const pass = await eingabeDialog(
-      'Mail-Passwort für ' + (mailStatusCache.benutzer || 'das Postfach') +
-      ' – bleibt nur im Speicher dieses Server-Laufs:', '', 'Übernehmen', 'password');
-    if (!pass) return;
-    const r = await fetch('/api/mail/passwort', {method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({passwort: pass})}).then(r=>r.json());
-    if (r.fehler) { document.getElementById('status').textContent = 'Fehler: ' + r.fehler; return; }
-  }
   const status = document.getElementById('status');
   status.textContent = 'Mails werden abgerufen …';
-  const r = await fetch('/api/mail/abrufen', {method:'POST'}).then(r=>r.json());
+  // Erst der Auftrag: der Server zieht selbst (IMAP) oder legt ihn in die
+  // Queue für einen Thunderbird-Runner. Das Passwort ist nur Ausweg, nie
+  // Voraussetzung – der Hauptweg läuft über den Runner.
+  let r = await fetch('/api/mail/abrufen', {method:'POST'}).then(r=>r.json());
+  if (!r.fehler && r.uebergeben && !r.runner_aktiv && r.imap_konfiguriert && !r.passwort_vorhanden) {
+    const pass = await eingabeDialog(
+      'Kein Thunderbird-Runner online und kein IMAP-Passwort gesetzt. ' +
+      'Jetzt ein IMAP-Passwort eingeben (der Server zieht dann selbst) – ' +
+      'oder abbrechen: der Auftrag wartet in der Queue auf den Runner ' +
+      '(Helper mit --helper starten).', '', 'Passwort setzen', 'password');
+    if (pass) {
+      await fetch('/api/mail/passwort', {method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({passwort: pass})});
+      r = await fetch('/api/mail/abrufen', {method:'POST'}).then(r=>r.json());
+    }
+  }
   status.textContent = r.fehler
     ? 'Fehler: ' + r.fehler
     : r.uebergeben
-      ? 'Auftrag an den Thunderbird-Runner übergeben' +
-        (r.runner_aktiv ? ' …' : ' … (Runner noch nicht online – der Auftrag wird beim nächsten Abruf ausgeführt)')
+      ? 'Auftrag in die Queue gelegt – der Thunderbird-Runner holt ihn ab' +
+        (r.runner_aktiv ? ' …' : ' (noch kein Runner online – Helper mit --helper starten; der Auftrag wartet)')
       : 'Mails abgerufen: ' + (r.ueberommen ?? 0) + ' Dokumente übernommen (' +
         (r.ungelesen ?? 0) + ' ungelesen, ' + (r.uebersprungen ?? 0) + ' übersprungen).';
   await aktualisieren();

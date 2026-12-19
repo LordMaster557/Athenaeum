@@ -1717,7 +1717,13 @@ async fn mail_abrufen(State(zustand): State<Geteilter>) -> Json<Value> {
         .unwrap_or(false);
     *zustand.mail_auftrag.lock().unwrap_or_else(|e| e.into_inner()) = true;
     println!("Mail-Auftrag an Runner übergeben (Thunderbird-Weg)");
-    Json(json!({ "ok": true, "uebergeben": true, "runner_aktiv": runner_aktiv }))
+    Json(json!({
+        "ok": true,
+        "uebergeben": true,
+        "runner_aktiv": runner_aktiv,
+        "imap_konfiguriert": !zustand.konfig.mail.imap_server.trim().is_empty(),
+        "passwort_vorhanden": false,
+    }))
 }
 
 /// Hintergrund-Poll: nur wenn [mail] aktiv ist; ohne Passwort einfach nichts tun.

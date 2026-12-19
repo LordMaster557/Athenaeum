@@ -127,6 +127,9 @@ die Übergabe an den Pi (App bzw. helper) ist der nächste Schritt.
 Der Knopf **„Mails abrufen"** ist bewusst ein *einziger* Auftrag – egal ob
 im Web-GUI oder (später) in der App. Wer ausführt, entscheidet der Stand:
 
+0. **Reihenfolge:** Der Knopf legt den Auftrag immer zuerst fest; ob und wer
+   ihn ausführt, entscheidet erst der Stand danach. Der Auftrag **wartet in
+   der Queue**, bis ein Runner ihn holt – auch wenn man die GUI erst schließt.
 1. **Kann der Server selbst (IMAP-Konfiguration plus Passwort)?** Dann zieht
    er die Mails direkt (Abschnitt 2) – Statusmeldung nennt die Zahlen.
 2. **Sonst geht der Auftrag an einen Runner** – einen Rechner mit
@@ -147,7 +150,9 @@ Der Runner merkt sich pro Ziel eine Merktliste
 ankommt; geschrieben wird ausschließlich dort – nie ins TB-Profil. Die
 Web-GUI-Statuszeile meldt nach dem Knopfdruck, ob der Server selbst zog
 oder der Auftrag an den Runner übergeben wurde (inklusive Hinweis, falls
-noch kein Runner online ist).
+noch kein Runner online ist). Ist kein Runner online und IMAP zwar
+konfiguriert aber ohne Passwort, bietet die GUI das Passwort als **Ausweg**
+an – abbrechen lässt den Auftrag trotzdem in der Queue liegen.
 
 **Datenschutz-Hinweis für beide Hände:** Der Runner überträgt nur die
 lokal gelesenen, bewusst freigegebenen Ordnerinhalte – ausschließlich an
