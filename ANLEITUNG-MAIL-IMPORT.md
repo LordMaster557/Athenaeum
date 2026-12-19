@@ -58,9 +58,16 @@ was der Nutzer nicht selbst freigibt. Deshalb:
 
 ## 4. Outlook und Thunderbird: wie kommen wir an die Daten?
 
-Kurzantwort: **Thunderbird liest sich ohne Passwort aus**, Outlook nur mit
-Hilfe der Laufzeitumgebung – und auf diesem Rechner ist ohnehin nur
-Thunderbird installiert (kein Outlook).
+**Unser Weg ist Thunderbird:** Import und Lesen laufen über die lokalen
+mbox-Dateien des eigenen Thunderbird-Profils – **ohne Konten und ohne
+Passwörter**, weil Thunderbird die Postfächer bereits synchron hält und
+die Daten als reine Dateien vorliegen hat. Das passt zum Grundgedanken:
+eigene Daten, eigene Hardware, keine fremden Konten im Spiel.
+
+**Outlook bleibt selbstredend möglich** – die Möglichkeit besteht und ist
+dokumentiert (unten) – ist auf diesem Rechner aber nicht installiert und
+wird daher auch nicht mitgenommen. Kurzantwort: **Thunderbird liest sich
+ohne Passwort aus**, Outlook nur mit Hilfe der Laufzeitumgebung.
 
 ### Thunderbird (auf diesem Rechner vorhanden)
 
@@ -91,8 +98,10 @@ Thunderbird installiert (kein Outlook).
 
 ### Für die App (geplant, nicht gebaut)
 
-- Quelle zuerst **Thunderbird-mbox** (passwortlos, lokal) und
-  **Outlook-COM** (nur klassisches Outlook, nur solange es läuft);
+- **Hauptquelle Thunderbird-mbox** (passwortlos, lokal, ohne Konten) – der
+  dokumentierte und gewünschte Weg;
+- **Outlook-COM** (nur klassisches Outlook, nur solange es läuft) bleibt als
+  selbstredende Möglichkeit verfügbar, ist hier aber nicht installiert;
 - **expliziter Opt-in pro Konto und Ordner** in den App-Optionen, mit
   deutlichem Datenschutz-Hinweis: es werden nur lokal gelesene, vom Nutzer
   freigegebene Ordner übertragen – und zwar ausschließlich an den eigenen
