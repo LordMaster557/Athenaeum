@@ -19,3 +19,12 @@ sha2 = "0.10"
 pdf-extract = "0.12.1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# Mail-Import (Phase 3): IMAP-Client und MIME-Parsing, beide ohne OpenSSL
+# (rustls), damit der Pi-Build ohne System-Header-Pakete auskommt.
+# Mail-Import (Phase 3): IMAP-Client und MIME-Parsing. TLS läuft über
+# tokio-rustls mit Web-of-Trust-Wurzeln – kein OpenSSL, sauberer Pi-Build.
+async-imap = { version = "0.12", default-features = false, features = ["runtime-tokio"] }
+mailparse = "0.15"
+tokio-rustls = "0.26"
+webpki-roots = "0.26"
+futures-util = "0.3"

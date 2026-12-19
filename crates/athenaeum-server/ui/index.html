@@ -521,6 +521,7 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
         <button onclick="bestandPruefen()">Bestand prüfen (Regeln + KI)</button>
         <button onclick="scanholen('ADF')" title="Blatt in den Dokumenteinzug legen und hier klicken">Vom Einzug holen</button>
         <button onclick="scanholen('Flatbed')" title="Seite auf das Scannerglas legen und hier klicken">Vom Glas einlesen</button>
+        <button id="mail-knopf" onclick="mailAbrufen()" hidden title="Ungelesene Mails als Dokumente übernehmen">Mails abrufen</button>
       </div>
     </section>
     <section class="karte" id="vorschlaege-karte" hidden>
@@ -640,6 +641,38 @@ function filterTag(tid){ aktuellerTag = tid; aktuellerTyp = null; aktualisieren(
 let libreofficeVorschau = false;
 fetch('/api/status').then(r=>r.json()).then(s=>{ libreofficeVorschau = !!s.libreoffice_vorschau; }).catch(()=>{});
 
+// Mail-Import: Knopf nur wenn [mail] aktiv; das Passwort bleibt im RAM des
+// Servers (nie auf der Platte) – Eingabe als Password-Feld.
+let mailStatusCache = { aktiv: false, passwort_vorhanden: false, benutzer: '' };
+async function mailStatus(){
+  const s = await fetch('/api/mail/status').then(r=>r.json()).catch(()=>({}));
+  mailStatusCache = s || {};
+  const k = document.getElementById('mail-knopf');
+  if (k) k.hidden = !s.aktiv;
+}
+async function mailAbrufen(){
+  if (!mailStatusCache.passwort_vorhanden) {
+    const pass = await eingabeDialog(
+      'Mail-Passwort für ' + (mailStatusCache.benutzer || 'das Postfach') +
+      ' – bleibt nur im Speicher dieses Server-Laufs:', '', 'Übernehmen', 'password');
+    if (!pass) return;
+    const r = await fetch('/api/mail/passwort', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({passwort: pass})}).then(r=>r.json());
+    if (r.fehler) { document.getElementById('status').textContent = 'Fehler: ' + r.fehler; return; }
+  }
+  const status = document.getElementById('status');
+  status.textContent = 'Mails werden abgerufen …';
+  const r = await fetch('/api/mail/abrufen', {method:'POST'}).then(r=>r.json());
+  status.textContent = r.fehler
+    ? 'Fehler: ' + r.fehler
+    : 'Mails abgerufen: ' + (r.ueberommen ?? 0) + ' Dokumente übernommen (' +
+      (r.ungelesen ?? 0) + ' ungelesen, ' + (r.uebersprungen ?? 0) + ' übersprungen).';
+  await aktualisieren();
+  mailStatus();
+}
+mailStatus();
+
 async function oeffnen(id){
   gewaehlteId = id;
   const d = await fetch('/api/dokumente/'+id).then(r=>r.json());
@@ -746,14 +779,14 @@ const toastPause = ms => new Promise(r=>setTimeout(r, ms));
 
 // Eingabekarte im Hauseslook: ersetzt die Browser-prompt-Fenster.
 // Enter bestätigt, Esc oder Klick daneben bricht ab.
-function eingabeDialog(titel, startwert, okText){
+function eingabeDialog(titel, startwert, okText, feldtyp){
   return new Promise(resolve=>{
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay';
     overlay.innerHTML =
       '<div class="dialog-karte" role="dialog" aria-modal="true">' +
       '<div class="dialog-titel">' + fluchter(titel) + '</div>' +
-      '<input type="text" class="dialog-feld" value="' + fluchter(startwert || '') + '">' +
+      '<input type="' + (feldtyp || 'text') + '" class="dialog-feld" value="' + fluchter(startwert || '') + '">' +
       '<div class="dialog-zeile">' +
       '<button class="dialog-ok">' + fluchter(okText || 'OK') + '</button>' +
       '<button class="dialog-abbrechen">Abbrechen</button>' +

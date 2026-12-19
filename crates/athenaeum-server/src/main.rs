@@ -4,6 +4,7 @@
 mod db;
 mod ingest;
 mod ki;
+mod mail;
 mod rules;
 mod struktur;
 
@@ -66,6 +67,8 @@ struct Zustand {
     regeln: Vec<rules::Regel>,
     /// Name des gefundenen LibreOffice-Binaries (None = Feature aus).
     libreoffice: Option<String>,
+    /// Mail-Passwort aus dem UI-Prompt – bewusst nur im RAM, nie auf der Platte.
+    mail_passwort: Mutex<Option<String>>,
 }
 
 type Geteilter = Arc<Zustand>;
@@ -157,6 +160,7 @@ async fn main() -> anyhow::Result<()> {
         gestartet: Instant::now(),
         regeln,
         libreoffice,
+        mail_passwort: Mutex::new(None),
     });
 
     // Ordnerstruktur: Wurzel anlegen und alles an seine Stelle bringen
@@ -174,6 +178,10 @@ async fn main() -> anyhow::Result<()> {
 
     // Watch-Ordner-Pipeline im Hintergrund mitlaufen lassen.
     tokio::spawn(watch_task(zustand.clone()));
+    // Mail-Import: Hintergrund-Poll nur, wenn in der Config aktiviert.
+    if zustand.konfig.mail.aktiv {
+        tokio::spawn(mail_task(zustand.clone()));
+    }
 
     let addr = SocketAddr::from((
         zustand.konfig.bind.parse::<std::net::IpAddr>()?,
@@ -196,6 +204,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/vorschlaege", get(vorschlaege_liste))
         .route("/api/vorschlaege/bestand", post(vorschlaege_bestand))
         .route("/api/scan", post(scan_holen))
+        .route("/api/mail/status", get(mail_status))
+        .route("/api/mail/abrufen", post(mail_abrufen))
+        .route("/api/mail/passwort", post(mail_passwort_setzen))
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
         .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))
@@ -237,6 +248,8 @@ async fn status(State(zustand): State<Geteilter>) -> Json<Value> {
         "ki_aktiv": zustand.konfig.ai.aktiv,
         "ocr_sprachen": zustand.konfig.ocr.sprachen,
         "libreoffice_vorschau": zustand.libreoffice.is_some(),
+        "mail_aktiv": zustand.konfig.mail.aktiv,
+        "mail_passwort_vorhanden": mail_passwort_holen(&zustand).is_some(),
     }))
 }
 
@@ -1445,6 +1458,158 @@ async fn loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json
         }
     }
     Json(json!({ "geloescht": entfernt }))
+}
+
+// ---------------------------------------------------------------------------
+// Mail-Import (IMAP): Passwort aus Umgebung oder RAM-Prompt, nie aus der Datei.
+// ---------------------------------------------------------------------------
+
+/// Passwort-Quelle in Priorität: Umgebungsvariable, dann der RAM-Prompt.
+fn mail_passwort_holen(zustand: &Geteilter) -> Option<String> {
+    if let Ok(p) = std::env::var("ATHENAEUM_MAIL_PASS") {
+        if !p.trim().is_empty() {
+            return Some(p);
+        }
+    }
+    zustand.mail_passwort.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// UI-Prompt: Passwort nur für diese Server-Laufzeit merken (RAM, nie Platte).
+async fn mail_passwort_setzen(State(zustand): State<Geteilter>, Json(koerper): Json<Value>) -> Json<Value> {
+    let pass = koerper
+        .get("passwort")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if pass.is_empty() {
+        return Json(json!({ "fehler": "Leeres Passwort abgelehnt" }));
+    }
+    *zustand.mail_passwort.lock().unwrap_or_else(|e| e.into_inner()) = Some(pass);
+    println!("Mail: Passwort aus der UI übernommen (nur im RAM gemerkt)");
+    Json(json!({ "ok": true }))
+}
+
+async fn mail_status(State(zustand): State<Geteilter>) -> Json<Value> {
+    Json(json!({
+        "aktiv": zustand.konfig.mail.aktiv,
+        "server": zustand.konfig.mail.imap_server,
+        "benutzer": zustand.konfig.mail.benutzer,
+        "ordner": zustand.konfig.mail.ordner,
+        "passwort_vorhanden": mail_passwort_holen(&zustand).is_some(),
+    }))
+}
+
+/// Ein kompletter Mail-Lauf: abrufen, ingesten, Merkliste pflegen.
+/// Wird vom Knopf und vom Hintergrund-Poll gemeinsam genutzt.
+async fn mail_lauf(zustand: Geteilter) -> Result<mail::Bericht, String> {
+    let Some(pass) = mail_passwort_holen(&zustand) else {
+        return Err("Kein Mail-Passwort: im UI hinterlegen (RAM) oder ATHENAEUM_MAIL_PASS setzen".into());
+    };
+    let cfg = zustand.konfig.mail.clone();
+    let (mut bericht, funde) = mail::abrufen(&cfg, &pass).await.map_err(|e| e.to_string())?;
+
+    // Schon behandelte Mails (Merkliste) aussortieren – schützt vor Doppel-
+    // ingestion, wenn der Server zwischen Abruf und Merkliste neu startet.
+    let funde: Vec<mail::MailFund> = {
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        funde
+            .into_iter()
+            .filter(|f| !mail::behandelt(&conn, &cfg.ordner, &f.quote))
+            .collect()
+    };
+
+    let mut pro_quote: HashMap<String, Vec<i64>> = HashMap::new();
+    for fund in funde {
+        let ergebnis = {
+            let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+            ingest::ingest(
+                &mut conn,
+                &zustand.konfig.data_dir,
+                &zustand.konfig.ocr.tesseract,
+                &zustand.konfig.ocr.sprachen,
+                &fund.name,
+                &fund.bytes,
+            )
+        };
+        match ergebnis {
+            Ok(e) => {
+                pro_quote.entry(fund.quote.clone()).or_default().push(e.id);
+                if !e.duplikat {
+                    // Mailtext als Volltext mitführen: Durchsuchbarkeit und
+                    // KI-Vorschläge sollen den Mail-Kontext kennen.
+                    if !fund.mailtext.is_empty() {
+                        let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                        let _ = conn.execute(
+                            "UPDATE dokument SET inhalt = ?1 WHERE id = ?2",
+                            rusqlite::params![
+                                format!("{}\n\n--- Mailtext ---\n{}", fund.mailtext, e.text),
+                                e.id
+                            ],
+                        );
+                    }
+                    let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    struktur_verschieben(&zustand, &conn, &[e.id]);
+                    vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
+                    if zustand.konfig.ai.aktiv {
+                        let z = zustand.clone();
+                        let inhalt = e.text.clone();
+                        let titel = e.titel.clone();
+                        let dokument_id = e.id;
+                        tokio::spawn(async move {
+                            ki_aufgabe(z, dokument_id, inhalt, titel).await;
+                        });
+                    }
+                }
+                bericht.ueberommen += 1;
+            }
+            Err(err) => {
+                eprintln!("Mail: '{}' fehlgeschlagen: {err}", fund.name);
+                bericht.uebersprungen += 1;
+            }
+        }
+    }
+    {
+        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        for (quote, ids) in &pro_quote {
+            let _ = mail::merke_dokumente(&conn, &cfg.ordner, quote, ids);
+        }
+    }
+    println!(
+        "Mail-Import: {} ungelesen, {} übernommen, {} übersprungen",
+        bericht.ungelesen, bericht.ueberommen, bericht.uebersprungen
+    );
+    Ok(bericht)
+}
+
+async fn mail_abrufen(State(zustand): State<Geteilter>) -> Json<Value> {
+    match mail_lauf(zustand).await {
+        Ok(b) => Json(json!({
+            "ok": true,
+            "ungelesen": b.ungelesen,
+            "ueberommen": b.ueberommen,
+            "uebersprungen": b.uebersprungen,
+        })),
+        Err(fehler) => Json(json!({ "fehler": fehler })),
+    }
+}
+
+/// Hintergrund-Poll: nur wenn [mail] aktiv ist; ohne Passwort einfach nichts tun.
+async fn mail_task(zustand: Geteilter) {
+    let mut erster = true;
+    loop {
+        if !erster {
+            tokio::time::sleep(Duration::from_secs(zustand.konfig.mail.abstand_sekunden.max(60))).await;
+        }
+        erster = false;
+        if !zustand.konfig.mail.aktiv {
+            continue;
+        }
+        if let Err(fehler) = mail_lauf(zustand.clone()).await {
+            // Kein Passwort oder Verbindung weg: still weiter im Takt.
+            println!("Mail-Poll: {fehler}");
+        }
+    }
 }
 
 /// Watch-Ordner-Pipeline: neue Dateien erscheinen → ingesten → nach „verarbeitet" verschieben.

@@ -163,12 +163,26 @@ impl Default for AiConfig {
     }
 }
 
+/// Mail-Import (IMAP): bewusst OHNE Geheimnisse in der Datei – Passwort kommt
+/// aus der Umgebung (`ATHENAEUM_MAIL_PASS`) oder aus dem In-Memory-Prompt der
+/// UI und verlässt nie den RAM. Hier stehen nur unkritische Fahrplandaten.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MailConfig {
+    /// Import aktivieren (Knopf + Hintergrund-Poll).
     pub aktiv: bool,
+    /// IMAP-Server, z. B. imap.gmail.com oder imap.eigene-domain.de.
     pub imap_server: String,
+    /// Port, Standard 993 (TLS).
+    pub port: u16,
+    /// "tls" (implizit, Port 993) oder "starttls" (Port 143).
+    pub sicher: String,
+    /// Postfach/Ordner, z. B. INBOX.
+    pub ordner: String,
+    /// Kontobuchstabe für IMAP-Login.
     pub benutzer: String,
+    /// Abstand der Hintergrund-Polls in Sekunden.
+    pub abstand_sekunden: u64,
 }
 
 impl Default for MailConfig {
@@ -176,7 +190,11 @@ impl Default for MailConfig {
         Self {
             aktiv: false,
             imap_server: String::new(),
+            port: 993,
+            sicher: "tls".into(),
+            ordner: "INBOX".into(),
             benutzer: String::new(),
+            abstand_sekunden: 900,
         }
     }
 }

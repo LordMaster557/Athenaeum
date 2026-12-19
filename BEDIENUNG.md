@@ -120,5 +120,31 @@ Diese Handbuch beschreibt, wie du mit der Oberfläche und den Ordnern arbeitest.
 - **Server nicht erreichbar:** `sudo systemctl status athenaeum`; Port 8420 im
   LAN; Firewall nur für LAN geöffnet.
 
+## 8. Mail-Import (IMAP)
+
+- **Aktivieren:** in `athenaeum.toml` den Abschnitt `[mail]` ausfüllen:
+  `aktiv = true`, `imap_server`, `port` (meist 993), `sicher = "tls"` (oder
+  `"starttls"` für Port 143), `ordner` (meist `INBOX`), `benutzer`,
+  `abstand_sekunden` (Hintergrund-Poll, Standard 900). Danach den Dienst
+  neu starten.
+- **Passwort – bewusst nie in der Datei:** zwei Quellen, die Umgebungs-
+  variable gewinnt:
+  die Umgebungsvariable `ATHENAEUM_MAIL_PASS` (auf dem Pi z. B. als
+  `EnvironmentFile` mit Rechten 600) oder der Knopf **„Mails abrufen"** in
+  der Oberfläche: fehlt das Passwort, fragt eine Glas-Karte danach (als
+  Password-Feld) und merkt es **nur im RAM** dieses Server-Laufs – bei
+  Neustart ist es weg und muss neu eingeben werden.
+- **Ablauf:** der Import holt alle ungelesenen Mails des Ordners; jede
+  Anhang-Datei wird als eigenes Dokument angelegt (OCR/Vorschau wie sonst
+  auch), der Mail-Text wandert als Volltext an das erste Dokument der Mail
+  (Durchsuchbarkeit und KI-Kontext). Reine Info-Mails ohne Anhang werden
+  zum Textdokument mit dem Betreff als Titel.
+- **Nach dem Import:** die Mails werden als gelesen markiert, bleiben aber
+  liegen (keine Verschiebung, kein Löschen). Eine Merkliste (Message-ID)
+  verhindert doppelte Übernahmen auch nach Server-Neustarts.
+- **Knopf und Status:** „Mails abrufen" erscheint nur, wenn `[mail]` aktiv
+  ist; die Statuszeile meldet danach Übernahme-, Ungelesen- und
+  Übersprungen-Zahl.
+
 *Stand 19.12.2026. Details und Architektur: README.md und KONZEPT.md im
 Projektordner.*
