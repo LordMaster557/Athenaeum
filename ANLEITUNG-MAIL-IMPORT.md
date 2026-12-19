@@ -108,7 +108,21 @@ ohne Passwort aus**, Outlook nur mit Hilfe der Laufzeitumgebung.
   Pi; keine Cloud, kein Drittanbieter; jederzeit widerruf- und löschbar;
 - der IMAP-Weg bleibt als Alternative für Server ohne lokale Clients.
 
-## 5. Erster Testgang (sobald ein Postfach frei ist)
+## 5. Bewiesener Lesetest im eigenen TB-Profil (19.12.)
+
+Mit `examples/tbtest.rs` (read-only, kein Schreibzugriff auf das Profil)
+wurde das eigene Thunderbird-Profil ausgelesen:
+
+    cargo run -p athenaeum-server --example tbtest
+    cargo run -p athenaeum-server --example tbtest -- --extrahieren <ordner>
+
+Ergebnis am eigenen Profil: **121 Mails und 106 Anhänge** über sieben
+Konten/Ordner gelesen (u. a. `imap.one.com/Sent` mit Überweisungen und
+OpenPGP-Blöcken als benannte Anhänge). Der Weg „Mails und Anhänge aus
+Thunderbird holen, ohne Konten und Passwörter" ist damit **bewiesen**;
+die Übergabe an den Pi (App bzw. helper) ist der nächste Schritt.
+
+## 6. Erster Testgang (sobald ein Postfach frei ist)
 
 1. `[mail]` setzen, Dienst neu starten;
 2. Knopf „Mails abrufen", Passwort im Dialog eingeben (RAM);
