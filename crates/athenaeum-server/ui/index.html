@@ -78,17 +78,19 @@ body{
    eigene Leiste darunter): größer als die Chips, mit Trenner rechts davon. */
 .mail-leiste .leiste-quelle{
   flex:none;align-self:center;
-  min-width:170px;justify-content:center;
+  min-width:200px;justify-content:center;
   display:inline-flex;align-items:center;gap:8px;
   padding:8px 18px;border-radius:999px;font-size:14px;font-weight:700;
   color:var(--akzent);border:1px solid rgba(217,184,120,.45);
   background:rgba(217,184,120,.08);
 }
-/* Optischer Trenner zwischen Quelle und Postfächern: über die volle
-   Höhe der Leiste, damit auch umgebrochene Zeilen rechts davon stehen. */
+/* Optischer Trenner zwischen Quelle und Postfächern: über die volle Höhe
+   der Leiste, damit auch umgebrochene Zeilen rechts davon stehen – und
+   sichtbar genug, um nicht mit der Hintergrundzeichnung zu verschmelzen
+   (2 px, golden, mit Luft nach beiden Seiten). */
 .mail-leiste .leiste-trenner{
-  flex:none;width:1px;align-self:stretch;min-height:38px;
-  background:rgba(255,255,255,.16);margin:0 14px;
+  flex:none;width:2px;align-self:stretch;min-height:44px;
+  background:rgba(217,184,120,.35);border-radius:2px;margin:0 18px;
 }
 /* Die Postfächer bleiben einzeln klickbar (Filter auf dieses Postfach);
    ihre Breite richtet sich nach dem Namen, nicht nach der Fensterbreite. */
