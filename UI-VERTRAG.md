@@ -49,7 +49,23 @@ grep nach `confirm(` liefert nur Kommentare).
 - **Greifzone:** rechts ein Rand von 34 px und Scrollbalken von 13 px Breite,
   damit sich die Karten mit der Maus gut erfassen lassen
 
-## 4. Für die Windows-App
+## 4. Ein-Knopf-Automatik (App-Akzeptanzkriterium)
+
+Der Mail-Weg muss sich im Betrieb wie ein einziger Knopf anfühlen:
+
+- **Ein Knopfdruck** („Mails abrufen") löst den kompletten Ablauf aus –
+  Auftrag, Thunderbird-Lesen, Lieferung, Einzug, Ergebnis-Meldung in der
+  App-Oberfläche. Kein Terminal, kein `cargo`, kein manuelles Starten des
+  Helpers; die App trägt den Runner in sich.
+- **Sichtbarer Fortschritt:** der Knopf zeigt, was gerade passiert (liest,
+  liefert, übernimmt), und meldet Zahlen am Ende – dieselbe Semantik wie
+  die Queue heute, nur ohne Zwischenhände.
+- **Fehlerfalls:** bleibt ein Schritt aus (Thunderbird zu, Ordner fehlt),
+  sagt die App klar warum – der Auftrag geht dabei nicht verloren (Queue).
+- Der today nötige Helper (`tbtest --helper`) ist ausdrücklich nur die
+  **Brücke bis zur App**; sobald die App den Runner trägt, tritt er zurück.
+
+## 5. Für die Windows-App
 
 - WebView-Variante: dieselbe `index.html` bzw. dieselben CSS-Variablen
   verwenden, damit Vertrag und Look garantiert synchron bleiben
