@@ -3,9 +3,14 @@
 # der Plan-Skript legt die Task-Planer-Aufträge aus diesen Werten neu an.
 #
 # zeit          = tägliche Laufzeit (24h-Format, "HH:mm")
+# taeglich      = true: diese Rechner ist der tägliche Runner. Auf Jellyfin
+#                 (Dauerläufer) true; auf diesem PC false, damit nur der
+#                 Logon-Trigger als Zusatzabsicherung läuft
 # bei_anmeldung = true: zusätzlich bei jeder Anmeldung laufen (fängt verpasste
-#                 tägliche Läufe ab, z. B. wenn der PC zu 07:30 aus war)
+#                 tägliche Läufe ab). Auf Jellyfin lieber false (Server
+#                 meldet sich nicht an)
 # ziel          = Spiegel-Ziel auf dem pCloud-Laufwerk
 zeit = "07:30"
+taeglich = false
 bei_anmeldung = true
 ziel = "P:\Athenaeum_Backup\daten"

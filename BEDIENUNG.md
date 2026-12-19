@@ -75,12 +75,20 @@ Diese Handbuch beschreibt, wie du mit der Oberfläche und den Ordnern arbeitest.
   `P:\Athenaeum_Backup` (pCloud-Mount): täglich sowie – wenn konfiguriert –
   bei Anmeldung; verpasste Läufe holt der Task-Planer nach.
 - **Zeitplan und Ziel sind config-gesteuert:** `scripts/backup.toml` mit
-  `zeit` (tägliche Laufzeit, 24h-Format), `bei_anmeldung` (true/false) und
-  `ziel` (Spiegel-Ziel auf dem pCloud-Lauf). Nach Änderungen einmalig
-  `scripts/backup-plan.ps1` ausführen – das legt die Task-Planer-Aufträge
+  `zeit` (tägliche Laufzeit, 24h-Format), `taeglich` (diese Maschine trägt
+  den Tageslauf), `bei_anmeldung` (true/false) und `ziel` (Spiegel-Ziel auf
+  dem pCloud-Lauf). Nach Änderungen einmalig `scripts/backup-plan.ps1`
+  ausführen – das legt bzw. entfernt die Task-Planer-Aufträge
   („Athenaeum-Backup" täglich, „Athenaeum-Backup-Bei-Anmeldung" optional)
-  aus der Config neu an; der Backup-Lauf selbst liest `ziel` ebenfalls aus
-  dieser Datei.
+  gemäß der Rolle dieser Maschine; der Backup-Lauf selbst liest `ziel`
+  ebenfalls aus dieser Datei.
+- **Rollen (seit 19.12.):** **Jellyfin** ist der tägliche Dauerläufer
+  (`taeglich = true`, `bei_anmeldung = false` – ein Server meldet sich nicht
+  an); **dieser PC** trägt nur den Logon-Trigger als Zusatzabsicherung
+  (`taeglich = false`, `bei_anmeldung = true`). Der Backup-Lauf holt die
+  Daten deshalb per SSH vom Server – beide Rechner spiegeln damit immer
+  denselben, konsistenten Stand; niemand überschreibt das Ziel mit
+  lokalen Restbeständen.
 - Später soll derselbe Plan auch über die **Windows-App** einstellbar sein
   (Vision-Abschnitt im Projekt-Dokument); bis dahin ist die Config-Datei die
   Stelle zum Ändern.
