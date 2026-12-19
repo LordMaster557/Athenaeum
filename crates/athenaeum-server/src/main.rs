@@ -1542,6 +1542,8 @@ struct UebernahmeAnhang {
 struct Uebernahme {
     quote: String,
     #[serde(default)]
+    betreff: Option<String>,
+    #[serde(default)]
     mailtext: Option<String>,
     #[serde(default)]
     anhaenge: Vec<UebernahmeAnhang>,
@@ -1550,6 +1552,39 @@ struct Uebernahme {
 async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebernahme>) -> Json<Value> {
     use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
     let mut ids: Vec<i64> = Vec::new();
+
+    // Reine Text-Mails ohne Anhang werden zum Textdokument (Betreff als
+    // Name, Mailtext als Inhalt) – sonst wäre der Runner-Weg für Info-Mails
+    // blind, wie der Probelauf gezeigt hat.
+    if u.anhaenge.is_empty() {
+        if let Some(text) = &u.mailtext {
+            if !text.trim().is_empty() {
+                let name = mail::dateiname_sicher(&format!(
+                    "{}.txt",
+                    u.betreff.as_deref().unwrap_or(&u.quote)
+                ));
+                let bytes = text.clone().into_bytes();
+                let ergebnis = {
+                    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+                    ingest::ingest(
+                        &mut conn,
+                        &zustand.konfig.data_dir,
+                        &zustand.konfig.ocr.tesseract,
+                        &zustand.konfig.ocr.sprachen,
+                        &name,
+                        &bytes,
+                    )
+                };
+                if let Ok(e) = ergebnis {
+                    ids.push(e.id);
+                    let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    struktur_verschieben(&zustand, &conn, &[e.id]);
+                    vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
+                }
+            }
+        }
+    }
+
     for anhang in &u.anhaenge {
         let bytes = match B64.decode(&anhang.daten) {
             Ok(b) => b,

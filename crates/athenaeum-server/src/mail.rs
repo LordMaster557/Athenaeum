@@ -165,11 +165,25 @@ fn anhaenge(parsed: &mailparse::ParsedMail) -> Vec<(String, Vec<u8>)> {
     funde
 }
 
-/// Dateinamen für alle Plattformen tauglich machen: Zeilentrenner und
-/// Reservationszeichen werden zu Unterstrichen (Betreffzeilen bringen gern
+/// UTF-8, das als Latin-1 gelesen wurde, wieder geradeziehen: sind alle
+/// Zeichen des Namens unter 0x100, sprechen die Bytes als UTF-8 – klappt
+/// das, war der Name moiriert ("kÃ¤mpft" wird zu "kämpft").
+pub fn zeichensatz_gerade_ziehen(name: &str) -> String {
+    if name.chars().all(|c| (c as u32) < 0x100) {
+        let bytes: Vec<u8> = name.chars().map(|c| c as u8).collect();
+        if let Ok(fix) = String::from_utf8(bytes) {
+            return fix;
+        }
+    }
+    name.to_string()
+}
+
+/// Dateinamen für alle Plattformen tauglich machen: erst Zeichensatz, dann
+/// Zeilentrenner und Reservationszeichen (Betreffzeilen bringen gern
 /// Doppelpunkte und Klammern mit).
 pub fn dateiname_sicher(name: &str) -> String {
-    name.chars()
+    zeichensatz_gerade_ziehen(name)
+        .chars()
         .map(|c| match c {
             '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
             other => other,

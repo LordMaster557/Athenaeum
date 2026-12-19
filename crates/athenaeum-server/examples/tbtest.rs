@@ -218,6 +218,7 @@ async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()
                     .collect();
                 let koerper = serde_json::json!({
                     "quote": fund.quote,
+                    "betreff": fund.betreff,
                     "mailtext": fund.mailtext,
                     "anhaenge": anhaenge,
                 });
@@ -233,14 +234,18 @@ async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()
                 {
                     Ok(antwort) => {
                         let r: serde_json::Value = antwort.json().await.unwrap_or_default();
-                        println!(
-                            "  geliefert: {} (Anhänge: {})",
-                            fund.betreff,
-                            fund.anhaenge.len()
-                        );
-                        let _ = r;
-                        neu += 1;
-                        gemerkt.push(fund.quote.clone());
+                        if let Some(f) = r["fehler"].as_str() {
+                            eprintln!("  Lieferung abgelehnt: {f}");
+                        } else {
+                            println!(
+                                "  geliefert: {} (Anhänge: {}, Dokumente: {})",
+                                fund.betreff,
+                                fund.anhaenge.len(),
+                                r["uebernommen"].as_u64().unwrap_or(0)
+                            );
+                            neu += 1;
+                            gemerkt.push(fund.quote.clone());
+                        }
                     }
                     Err(e) => eprintln!("  Lieferung fehlgeschlagen: {e}"),
                 }
