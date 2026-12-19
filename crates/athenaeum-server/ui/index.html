@@ -40,6 +40,9 @@
 }
 
 *{box-sizing:border-box}
+/* Das hidden-Attribut muss auch gegen Klassen-Displays gewinnen
+   (z. B. Verwalten-Knopf im Mail-Kontext verstecken). */
+[hidden]{display:none !important}
 
 body{
   margin:0;
@@ -521,11 +524,11 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
       <span>Alle Dokumente</span><span class="zahl" id="zahl-alle">0</span>
     </button>
     <div class="navkopf" style="display:flex;justify-content:space-between;align-items:center">
-      <span>Bereiche</span>
+      <span id="navkopf-bereiche">Bereiche</span>
       <button id="verwaltung-knopf" class="mini" onclick="verwaltungUmschalten()" title="Bereiche verwalten">Verwalten</button>
     </div>
     <div id="nav-bereiche"></div>
-    <div class="zeile" style="margin:6px 6px 0">
+    <div class="zeile" id="bereich-neu" style="margin:6px 6px 0">
       <input id="sidebar-bereich" type="text" placeholder="Neuer Bereich …"
         onkeydown="if(event.key==='Enter')bereichAnlegen()"
         style="min-width:0;flex:1;padding:7px 10px;font-size:12.5px">
@@ -614,17 +617,7 @@ async function aktualisieren(){
          <button class="mini" title="Umbenennen" onclick="typUmbenennen(${t.id})">✎</button>
          <button class="mini" title="Löschen" onclick="typLoeschen(${t.id})">✕</button>
        </span>` : ''}</div>`).join('');
-  document.getElementById('nav-bereiche').innerHTML = tagsCache.length ? tagsCache.map(t =>
-    `<div class="navitem ${t.id===aktuellerTag?'aktiv':''}" onclick="filterTag(${t.id})">
-       <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltet ? `
-       <span class="verwaltung" onclick="event.stopPropagation()">
-         <button class="mini" title="Umbenennen" onclick="bereichUmbenennen(${t.id})">✎</button>
-         <button class="mini" title="Zusammenlegen" onclick="bereichMergen(${t.id})">⇆</button>
-         <button class="mini" title="Löschen" onclick="bereichLoeschen(${t.id})">✕</button>
-       </span>` : ''}</div>`).join('')
-    : '<div class="leer">Noch keine Bereiche.</div>';
-  // Mail-Leiste: die Postfächer von links nach rechts; ein Klick schaltet
-  // die Liste auf dieses Postfach (erneuter Klick: alle Dokumente).
+  // Mail-Daten für Leiste und kontextabhängige Sidebar.
   const mails = (dok.dokumente||[]).filter(d=>d.herkunft==='mail');
   // Konten aus der Tabelle (auch ohne Dokumente) mit den aus den Mails
   // vereinigen; die Adresse bevorzugt aus der Tabelle, notfalls aus dem
@@ -637,6 +630,39 @@ async function aktualisieren(){
     if (!addyMap.get(k) && d.mail_addy) addyMap.set(k, d.mail_addy);
   }
   const konten = [...addyMap.keys()].sort();
+
+  // Sidebar im Mail-Kontext: die „Bereiche" werden zu den Ordnern dieses
+  // Kontos (inklusive Anhänge); Verwalten/Neuanlage entfallen dort, weil
+  // sie die echten Bereiche betreffen würden.
+  const kopfBereiche = document.getElementById('navkopf-bereiche');
+  const verwaltungKnopf = document.getElementById('verwaltung-knopf');
+  const bereichNeu = document.getElementById('bereich-neu');
+  if (mailKontoFilter !== null) {
+    const dieses = mails.filter(d=>(d.mail_konto||'thunderbird')===mailKontoFilter);
+    kopfBereiche.textContent = 'Ordner · ' + (addyMap.get(mailKontoFilter) || mailKontoFilter);
+    verwaltungKnopf.hidden = true;
+    bereichNeu.hidden = true;
+    const ordner = [...new Set(dieses.map(d=>d.mail_ordner||'(ohne Ordner)'))].sort();
+    document.getElementById('nav-bereiche').innerHTML =
+      `<div class="navitem ${mailOrdnerFilter===null?'aktiv':''}" onclick="filterOrdner(null)"><span>Alle Ordner</span><span class="zahl">${dieses.length}</span></div>` +
+      (ordner.length ? ordner.map(o => {
+        const n = dieses.filter(d=>(d.mail_ordner||'(ohne Ordner)')===o).length;
+        return `<div class="navitem ${mailOrdnerFilter===o?'aktiv':''}" onclick="filterOrdner('${o.replace(/'/g,'')}')"><span>${fluchter(o)}</span><span class="zahl">${n}</span></div>`;
+      }).join('') : '<div class="leer">Keine Ordner mit Dokumenten.</div>');
+  } else {
+    kopfBereiche.textContent = 'Bereiche';
+    verwaltungKnopf.hidden = false;
+    bereichNeu.hidden = false;
+    document.getElementById('nav-bereiche').innerHTML = tagsCache.length ? tagsCache.map(t =>
+      `<div class="navitem ${t.id===aktuellerTag?'aktiv':''}" onclick="filterTag(${t.id})">
+         <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltet ? `
+         <span class="verwaltung" onclick="event.stopPropagation()">
+           <button class="mini" title="Umbenennen" onclick="bereichUmbenennen(${t.id})">✎</button>
+           <button class="mini" title="Zusammenlegen" onclick="bereichMergen(${t.id})">⇆</button>
+           <button class="mini" title="Löschen" onclick="bereichLoeschen(${t.id})">✕</button>
+         </span>` : ''}</div>`).join('')
+      : '<div class="leer">Noch keine Bereiche.</div>';
+  }
   const leiste = document.getElementById('mail-leiste');
   leiste.hidden = konten.length === 0;
   leiste.innerHTML = konten.length
@@ -653,15 +679,25 @@ async function aktualisieren(){
   const list = (dok.dokumente||[]).filter(d =>
     (aktuellerTyp===null || d.typ_id===aktuellerTyp) &&
     (tagName===null || (d.tags||'').split(',').includes(tagName)) &&
-    (mailKontoFilter===null || (d.herkunft==='mail' && (d.mail_konto||'thunderbird')===mailKontoFilter)));
-  document.getElementById('liste').innerHTML = list.length ? list.map(d => `
+    (mailKontoFilter===null || (d.herkunft==='mail' && (d.mail_konto||'thunderbird')===mailKontoFilter)) &&
+    (mailOrdnerFilter===null || (d.mail_ordner||'(ohne Ordner)')===mailOrdnerFilter));
+  const zeile = d => `
     <div class="dok waehlbar ${d.id===gewaehlteId?'aktiv':''}" onclick="oeffnen(${d.id})">
       <div><div class="t">${fluchter(d.titel)}</div>
         <div class="m">${fluchter(d.angelegt)} · ${d.text_laenge} Zeichen${d.typ?' · '+fluchter(d.typ):''}</div>
-        ${((d.tags||'').split(',').filter(Boolean).length || d.herkunft==='mail') ? '<div class="chip-zeile">'+(d.herkunft==='mail'?`<span class="chip" title="Aus dem Mail-Import${d.mail_konto?' · '+fluchter(d.mail_konto):''}">✉ Mail</span>`:'')+(d.tags||'').split(',').filter(Boolean).map(n=>`<span class="chip">${fluchter(n)}</span>`).join('')+'</div>' : ''}</div>
+        ${((d.tags||'').split(',').filter(Boolean).length || d.herkunft==='mail') ? '<div class="chip-zeile">'+(d.herkunft==='mail'?`<span class="chip" title="Aus dem Mail-Import${d.mail_konto?' · '+fluchter(d.mail_konto):''}${d.mail_ordner?' · '+fluchter(d.mail_ordner):''}">✉ Mail</span>`:'')+(d.tags||'').split(',').filter(Boolean).map(n=>`<span class="chip">${fluchter(n)}</span>`).join('')+'</div>' : ''}</div>
       <div class="m">${d.sha256.slice(0,8)}…</div>
-    </div>`).join('')
-    : '<div class="leer">Keine Dokumente in dieser Ansicht. 📄</div>';
+    </div>`;
+  // Im Mail-Kontext gruppiert die Liste nach den Ordnern des Kontos
+  // (Anhänge inklusive), alphabetisch und mit Zählern – Ordnung vor Chaos.
+  document.getElementById('liste').innerHTML = !list.length
+    ? '<div class="leer">Keine Dokumente in dieser Ansicht. 📄</div>'
+    : mailKontoFilter===null
+      ? list.map(zeile).join('')
+      : [...new Set(list.map(d=>d.mail_ordner||'(ohne Ordner)'))].sort().map(o =>
+          `<div class="navkopf" style="margin:12px 6px 6px">${fluchter(o)} · ${list.filter(d=>(d.mail_ordner||'(ohne Ordner)')===o).length}</div>` +
+          list.filter(d=>(d.mail_ordner||'(ohne Ordner)')===o).map(zeile).join('')
+        ).join('');
 
   // Vorschläge der Auto-Regeln: Karte ein/aus, Buttons zum Annehmen/Ablehnen.
   // Bewusst ohne inneren Scrollbalken: höchstens vier Vorschläge stehen
@@ -717,7 +753,14 @@ async function vorschlagAblehnen(id){
   aktualisieren();
 }
 
-function filtern(tid){ aktuellerTyp = tid; aktuellerTag = null; aktualisieren(); }
+function filtern(tid){
+  aktuellerTyp = tid;
+  aktuellerTag = null;
+  // „Alle Dokumente" ist der vollständige Reset – inklusive Mail-Filtern.
+  mailKontoFilter = null;
+  mailOrdnerFilter = null;
+  aktualisieren();
+}
 function filterTag(tid){ aktuellerTag = tid; aktuellerTyp = null; aktualisieren(); }
 
 // Dokument in der Vorschau öffnen.
@@ -729,8 +772,15 @@ fetch('/api/status').then(r=>r.json()).then(s=>{ libreofficeVorschau = !!s.libre
 let mailStatusCache = { aktiv: false, passwort_vorhanden: false, benutzer: '' };
 // Kontofilter der Mails-Navigation (null = alle Dokumente wie üblich).
 let mailKontoFilter = null;
+let mailOrdnerFilter = null;
 function filterMail(konto){
   mailKontoFilter = (mailKontoFilter===konto ? null : konto);
+  // Neuer Konto-Kontext: der Ordnerfilter gehört zum alten Konto und fällt.
+  mailOrdnerFilter = null;
+  aktualisieren();
+}
+function filterOrdner(name){
+  mailOrdnerFilter = (name!==null && mailOrdnerFilter===name) ? null : name;
   aktualisieren();
 }
 async function mailStatus(){
