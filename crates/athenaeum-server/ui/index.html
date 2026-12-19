@@ -198,17 +198,21 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
 
 .haupt{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}
 .haupt > .karte{flex-shrink:0}
-#vorschlaege-karte{max-height:26vh;overflow-y:auto}
+/* Vorschläge: fünf Einträge sollen ohne Scrollen passen (Import-Fälle). */
+#vorschlaege-karte{max-height:clamp(240px, 46vh, 470px);overflow-y:auto}
 /* Liste und Detail-Karte: feste, generous Höhe mit eigenem Scrollbalken –
    die Liste doppelt so lang wie beim ersten Versuch; die Detail-Karte
    endet mit ihrem Inhalt bzw. bei ihrer Obergrenze und rollt intern. */
 .dokbereich{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 #liste-karte{height:clamp(480px, calc(100vh - 520px), 780px);overflow-y:auto}
-#detail-karte{max-height:clamp(320px, calc(100vh - 520px), 780px);overflow-y:auto}
+/* Vorschaufenster: ruhige Säule von oben bis knapp unter den Bildschirmrand,
+   bleibt beim Rollen der Hauptfläche oben und rollt intern nach unten. */
+#detail-karte{position:sticky;top:12px;height:calc(100vh - 150px);overflow-y:auto}
 @media(max-width:900px){
   .dokbereich{grid-template-columns:1fr}
   .layout{height:auto;overflow:visible}
   #liste-karte,#detail-karte{height:auto;min-height:0;max-height:none}
+  #detail-karte{position:static}
 }
 
 /* Karten mit feinem Glas-Registerrand */
