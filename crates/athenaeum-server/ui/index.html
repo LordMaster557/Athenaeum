@@ -584,7 +584,7 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
         <button onclick="bestandPruefen()">Bestand prüfen (Regeln + KI)</button>
         <button onclick="scanholen('ADF')" title="Blatt in den Dokumenteinzug legen und hier klicken">Vom Einzug holen</button>
         <button onclick="scanholen('Flatbed')" title="Seite auf das Scannerglas legen und hier klicken">Vom Glas einlesen</button>
-        <button id="mail-knopf" onclick="mailAbrufen()" hidden title="Ungelesene Mails als Dokumente übernehmen">Mails abrufen</button>
+        <button id="mail-knopf" onclick="mailAbrufen()" title="Ungelesene Mails als Dokumente übernehmen – der Server zieht selbst (IMAP) oder legt den Auftrag in die Queue für den Thunderbird-Runner">Mails abrufen</button>
       </div>
     </section>
     <section class="karte" id="vorschlaege-karte" hidden>
@@ -806,8 +806,10 @@ function filterOrdner(name){
 async function mailStatus(){
   const s = await fetch('/api/mail/status').then(r=>r.json()).catch(()=>({}));
   mailStatusCache = s || {};
+  // Der Knopf bleibt immer sichtbar: mit dem Runner ist er der Queue-
+  // Auslöser und braucht keine direkte IMAP-Konfiguration.
   const k = document.getElementById('mail-knopf');
-  if (k) k.hidden = !s.aktiv;
+  if (k) k.hidden = false;
 }
 async function mailAbrufen(){
   const status = document.getElementById('status');
