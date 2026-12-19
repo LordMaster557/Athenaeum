@@ -72,8 +72,18 @@ Diese Handbuch beschreibt, wie du mit der Oberfläche und den Ordnern arbeitest.
 ## 5. Backup und Sicherung
 
 - Der Backup-Lauf holt `daten/` vom Server und spiegelt es nach
-  `P:\Athenaeum_Backup` (pCloud-Mount): täglich 07:30 sowie – wenn eingerichtet
-  – bei Anmeldung; verpasste Läufe holt der Task-Planer nach.
+  `P:\Athenaeum_Backup` (pCloud-Mount): täglich sowie – wenn konfiguriert –
+  bei Anmeldung; verpasste Läufe holt der Task-Planer nach.
+- **Zeitplan und Ziel sind config-gesteuert:** `scripts/backup.toml` mit
+  `zeit` (tägliche Laufzeit, 24h-Format), `bei_anmeldung` (true/false) und
+  `ziel` (Spiegel-Ziel auf dem pCloud-Lauf). Nach Änderungen einmalig
+  `scripts/backup-plan.ps1` ausführen – das legt die Task-Planer-Aufträge
+  („Athenaeum-Backup" täglich, „Athenaeum-Backup-Bei-Anmeldung" optional)
+  aus der Config neu an; der Backup-Lauf selbst liest `ziel` ebenfalls aus
+  dieser Datei.
+- Später soll derselbe Plan auch über die **Windows-App** einstellbar sein
+  (Vision-Abschnitt im Projekt-Dokument); bis dahin ist die Config-Datei die
+  Stelle zum Ändern.
 - Zusätzlich liegen Git-Bundle und DB-Kopie als Sicherheitsnetz im
   Projektordner.
 - **Achtung:** liegt `bibliothek_pfad` ausserhalb von `daten/`, muss der

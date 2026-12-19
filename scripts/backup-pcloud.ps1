@@ -13,10 +13,19 @@
 $ErrorActionPreference = "Stop"
 $pi        = "user@192.0.2.10"
 $schluessel = "$env:USERPROFILE\.ssh\athenaeum_pi"
-$ziel      = "P:\Athenaeum_Backup\daten"
+# Ziel und Log kommen aus backup.toml (Plan-Skript setzt die Zeitpläne);
+# ohne Config gelten die bisherigen Standards.
+$hier        = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ziel        = "P:\Athenaeum_Backup\daten"
+$konfig_pfad = Join-Path $hier "backup.toml"
+if (Test-Path $konfig_pfad) {
+    if ((Get-Content $konfig_pfad -Raw) -match '(?m)^\s*ziel\s*=\s*"?(.+?)"?\s*$') {
+        $ziel = $Matches[1].Trim()
+    }
+}
 $stempel   = Get-Date -Format "yyyyMMdd-HHmmss"
 $temp      = Join-Path $env:TEMP "athenaeum-backup-$stempel"
-$log       = "P:\Athenaeum_Backup\backup.log"
+$log       = Join-Path (Split-Path -Parent $ziel) "backup.log"
 
 function Eintrag([string]$text) {
     Add-Content -Path $log -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $text" -ErrorAction SilentlyContinue

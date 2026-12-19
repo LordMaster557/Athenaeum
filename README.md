@@ -80,9 +80,11 @@ Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 - UI: Design „Gold & Plume", sticky Sidebar mit ruhenden Segmenten,
   Verwalten-Modus für Bereiche und Typen, Meldungskarte mit Live-Schritten
   statt Browser-Dialoge, no-cache-Auslieferung der Seite.
-- Backup: täglich 07:30 + bei Anmeldung holt dieser PC `daten/` und spiegelt
-  nach `P:\Athenaeum_Backup` (pCloud-Mount, Mobile sieht den Stand über die
-  pCloud-App); dazu Git-Bundle + DB-Kopie als Sicherheitsnetz.
+- Backup: Zeitplan und Ziel config-gesteuert (`scripts/backup.toml`: `zeit`,
+  `bei_anmeldung`, `ziel`; `scripts/backup-plan.ps1` setzt die Task-Planer-
+  Aufträge daraus); täglich + bei Anmeldung holt dieser PC `daten/` und
+  spiegelt nach `P:\Athenaeum_Backup` (pCloud-Mount, Mobile sieht den Stand
+  über die pCloud-App); dazu Git-Bundle + DB-Kopie als Sicherheitsnetz.
 - Trademark & Schriftbild: Master-Icon „Eule auf Säule" als PNG fest in der
   Binary; EB Garamond + Inter eingebettet (OFL); Gold-Akzent auf „100 % lokal".
 - Deploy-Weg: Archiv → `scp` → `cargo build --release` auf dem Pi →

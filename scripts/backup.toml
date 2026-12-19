@@ -1,0 +1,11 @@
+# Athenaeum-Backup-Plan (PC-Seite).
+# Änderungen greifen, sobald du einmalig scripts\backup-plan.ps1 ausführst –
+# der Plan-Skript legt die Task-Planer-Aufträge aus diesen Werten neu an.
+#
+# zeit          = tägliche Laufzeit (24h-Format, "HH:mm")
+# bei_anmeldung = true: zusätzlich bei jeder Anmeldung laufen (fängt verpasste
+#                 tägliche Läufe ab, z. B. wenn der PC zu 07:30 aus war)
+# ziel          = Spiegel-Ziel auf dem pCloud-Laufwerk
+zeit = "07:30"
+bei_anmeldung = true
+ziel = "P:\Athenaeum_Backup\daten"
