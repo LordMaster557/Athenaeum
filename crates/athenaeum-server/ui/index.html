@@ -199,6 +199,8 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
 
 /* Karten mit feinem Glas-Registerrand */
 .karte{
+  position:relative;
+  overflow:hidden;
   background:
     radial-gradient(120% 70% at 16% -12%, rgba(255,255,255,.06), transparent 60%),
     linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 46%),
@@ -209,6 +211,21 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
   padding:18px 20px;
   box-shadow:0 14px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.10);
 }
+/* Lebendiges Glas: beim Hovern zieht einmalig ein sehr dezenter Lichtschimmer
+   quer über die Karte – wie Licht, das über eine Glasplatte streift. */
+.karte::after{
+  content:"";
+  position:absolute;
+  top:-40%;
+  bottom:-40%;
+  left:-60%;
+  width:38%;
+  background:linear-gradient(105deg, transparent, rgba(255,255,255,.045), transparent);
+  transform:skewX(-12deg);
+  pointer-events:none;
+}
+.karte:hover::after{animation:glas-lauf 1.1s ease}
+@keyframes glas-lauf{from{left:-60%}to{left:130%}}
 h2{
   font-size:12.5px;
   margin:0 0 12px;
@@ -388,7 +405,7 @@ select{
 .dok-aktionen{display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap}
 .dok .t{font-weight:600;letter-spacing:-.1px}
 .dok .m{color:var(--sekundaer);font-size:12.5px;margin-top:2px}
-.auszug{color:var(--sekundaer);font-size:13px;margin-top:4px}
+.auszug{color:var(--sekundaer);font-size:13px;margin-top:4px;line-height:1.5}
 .leer{color:var(--sekundaer);text-align:center;padding:14px}
 .status{font-size:13px;color:var(--sekundaer);min-height:18px;margin-top:8px}
 .dateiname{font-size:12.5px;color:var(--sekundaer);margin-top:10px;word-break:break-all}
@@ -398,7 +415,7 @@ select{
 @keyframes puls{0%,100%{opacity:1}50%{opacity:.35}}
 .meta{font-size:12.5px;color:var(--sekundaer);margin-top:2px}
 .trenn{height:1px;background:var(--hairline);margin:12px 0}
-.vorschau{white-space:pre-wrap;font-size:12.5px;color:var(--sekundaer);max-height:240px;overflow:auto;margin-top:10px}
+.vorschau{white-space:pre-wrap;font-size:12.5px;color:var(--sekundaer);max-height:240px;overflow:auto;margin-top:10px;line-height:1.55}
 
 /* Feinschliff 19.12.: Mini-Chips (Icon-Knöpfe, „Verwalten“) als sekundäres
    Glas, aber mit anständiger Tap-Fläche; Zeilen-Hover; Schmal-Scrollbars in
