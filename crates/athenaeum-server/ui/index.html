@@ -60,13 +60,25 @@ body{
    Klick schaltet die Ansicht auf dieses Postfach (erneuter Klick hebt auf). */
 .mail-leiste{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  justify-content:space-between;
   width:100%;max-width:1560px;margin:0 auto;
   padding:10px 34px 0 20px;flex:none;
 }
 .mail-leiste[hidden]{display:none}
-.mail-leiste .leiste-label{
-  font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--sekundaer);margin-right:4px;
+/* Quellen-Label (Thunderbird; künftige Quellen wie Outlook bekommen je eine
+   eigene Leiste darunter). */
+.mail-leiste .leiste-quelle{
+  flex:none;display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;
+  color:var(--akzent);border:1px solid rgba(217,184,120,.45);
+  background:rgba(217,184,120,.08);
+}
+/* Die Postfächer verteilen sich über die Fensterbreite und bleiben
+   einzeln klickbar (Filter auf dieses Postfach). */
+.mail-leiste .konto-chip{
+  flex:1 1 0;min-width:130px;max-width:340px;
+  justify-content:center;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 
 /* Frosted-Toolbar */
@@ -473,7 +485,9 @@ select{
    Hausfarbe; Gold-Auswahl; Sichtbarer Fokusring für Tastatur-Nutzung. */
 button.mini{padding:5px 11px;font-size:11.5px;min-height:28px;border-radius:8px}
 .dok.waehlbar:hover{background:rgba(255,255,255,.045)}
-*{scrollbar-width:auto;scrollbar-color:rgba(217,184,120,.4) transparent}
+/* thin (nicht auto): erzwingt den klassischen, stabilen Balken – kein
+   Overlay-Balken, der beim Hovern aufpoppt und wieder verschwindet. */
+*{scrollbar-width:thin;scrollbar-color:rgba(217,184,120,.4) transparent}
 ::-webkit-scrollbar{width:13px;height:13px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(217,184,120,.28);border-radius:8px;border:2px solid transparent;background-clip:content-box}
@@ -606,9 +620,9 @@ async function aktualisieren(){
   const leiste = document.getElementById('mail-leiste');
   leiste.hidden = konten.length === 0;
   leiste.innerHTML = konten.length
-    ? '<span class="leiste-label">Postfächer</span>' + konten.map(k => {
+    ? '<span class="leiste-quelle">✉ Thunderbird</span>' + konten.map(k => {
         const anzahl = mails.filter(d=>(d.mail_konto||'thunderbird')===k).length;
-        return `<button class="chip ${mailKontoFilter===k?'aktiv':''}" title="Ansicht auf ${fluchter(k)} begrenzen – erneuter Klick zeigt alle Dokumente" onclick="filterMail('${k.replace(/'/g,'')}')">✉ ${fluchter(k)} · ${anzahl}</button>`;
+        return `<button class="chip konto-chip ${mailKontoFilter===k?'aktiv':''}" title="Ansicht auf ${fluchter(k)} begrenzen – erneuter Klick zeigt alle Dokumente" onclick="filterMail('${k.replace(/'/g,'')}')">✉ ${fluchter(k)} · ${anzahl}</button>`;
       }).join('')
     : '';
   document.getElementById('nav-alle').classList.toggle('aktiv',
