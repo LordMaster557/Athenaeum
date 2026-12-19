@@ -280,7 +280,10 @@ fn verwaiste_wiederfinden(conn: &Connection, root: &Path) -> usize {
 /// Rückgabe: Anzahl tatsächlich umgezogener/wiederfundenter Dateien.
 pub fn sync_alle(conn: &Connection, root: &Path) -> usize {
     let mut ids = Vec::new();
-    if let Ok(mut stmt) = conn.prepare("SELECT id FROM dokument") {
+    // Mail-Dokumente gehören in die Mail-Ablage (mail_pfad/<Konto>/<Ordner>)
+    // und nicht in die Bibliotheks-Struktur: die Routine würde sie bei jedem
+    // Start zurück in die Bücherei zerren und die Ablage leerziehen.
+    if let Ok(mut stmt) = conn.prepare("SELECT id FROM dokument WHERE herkunft <> 'mail'") {
         if let Ok(rows) = stmt.query_map([], |r| r.get::<_, i64>(0)) {
             ids = rows.filter_map(Result::ok).collect();
         }
