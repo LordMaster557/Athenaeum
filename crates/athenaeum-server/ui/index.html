@@ -72,12 +72,12 @@ body{
   color:var(--akzent);border:1px solid rgba(217,184,120,.45);
   background:rgba(217,184,120,.08);
 }
-/* Die Postfächer verteilen sich über die Fensterbreite und bleiben
-   einzeln klickbar (Filter auf dieses Postfach). */
+/* Die Postfächer bleiben einzeln klickbar (Filter auf dieses Postfach);
+   ihre Breite richtet sich nach dem Namen, nicht nach der Fensterbreite. */
 .mail-leiste .konto-chip{
-  flex:1 1 0;min-width:130px;max-width:340px;
+  flex:0 0 auto;
   justify-content:center;text-align:center;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px;
 }
 
 /* Frosted-Toolbar */

@@ -225,6 +225,7 @@ async fn main() -> anyhow::Result<()> {
             "/api/mail/uebernehmen",
             post(mail_uebernehmen).layer(DefaultBodyLimit::max(100 * 1024 * 1024)),
         )
+        .route("/api/mail/addy", post(mail_addy_setzen))
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
         .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))
@@ -1596,6 +1597,24 @@ struct Uebernahme {
     addy: Option<String>,
 }
 
+/// Adress-Nachtrag des Runners: füllt alle Dokumente eines Kontos, deren
+/// Adresse noch leer ist (Bestand aus der Zeit ohne Adress-Ermittlung).
+async fn mail_addy_setzen(State(zustand): State<Geteilter>, Json(felder): Json<Value>) -> Json<Value> {
+    let konto = felder.get("konto").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let addy = felder.get("addy").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if konto.is_empty() || addy.is_empty() {
+        return Json(json!({ "fehler": "konto und addy werden gebraucht" }));
+    }
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let aktualisiert = conn
+        .execute(
+            "UPDATE dokument SET mail_addy = ?1 WHERE mail_konto = ?2 AND mail_addy = ''",
+            rusqlite::params![addy, konto],
+        )
+        .unwrap_or(0);
+    Json(json!({ "ok": true, "aktualisiert": aktualisiert }))
+}
+
 async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebernahme>) -> Json<Value> {
     use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
     let mut ids: Vec<i64> = Vec::new();
@@ -1610,6 +1629,15 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
             rusqlite::params![konto_wert, ordner_wert, u.quote, addy_wert, id],
         );
     };
+    // Geschwister-Dokumente desselben Kontos mitziehen, solange leer: die
+    // Adress-Nachlage gilt dem Konto, nicht der einzelnen Mail.
+    if !addy_wert.is_empty() {
+        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = conn.execute(
+            "UPDATE dokument SET mail_addy = ?1 WHERE mail_konto = ?2 AND mail_addy = ''",
+            rusqlite::params![addy_wert, konto_wert],
+        );
+    }
 
     // Reine Text-Mails ohne Anhang werden zum Textdokument (Betreff als
     // Name, Mailtext als Inhalt) – sonst wäre der Runner-Weg für Info-Mails
