@@ -61,24 +61,33 @@ body{
 
 /* Mail-Leiste unter dem Kopf: die Postfächer von links nach rechts; ein
    Klick schaltet die Ansicht auf dieses Postfach (erneuter Klick hebt auf). */
+/* Zweispalter-Layout: Quelle links, Trennlinie, dahinter die Postfächer
+   als umbruchfähige Spalte – so bleiben auch umgebrochene Zeilen rechts
+   der Trennlinie. */
 .mail-leiste{
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  display:flex;align-items:stretch;gap:0;
   width:100%;max-width:1560px;margin:0 auto;
   padding:10px 34px 0 20px;flex:none;
 }
 .mail-leiste[hidden]{display:none}
+.mail-leiste .leiste-chips{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  flex:1;min-width:0;padding:4px 0;
+}
 /* Quellen-Label (Thunderbird; künftige Quellen wie Outlook bekommen je eine
    eigene Leiste darunter): größer als die Chips, mit Trenner rechts davon. */
 .mail-leiste .leiste-quelle{
-  flex:none;display:inline-flex;align-items:center;gap:8px;
+  flex:none;align-self:center;
+  display:inline-flex;align-items:center;gap:8px;
   padding:8px 18px;border-radius:999px;font-size:14px;font-weight:700;
   color:var(--akzent);border:1px solid rgba(217,184,120,.45);
   background:rgba(217,184,120,.08);
 }
-/* Optischer Trenner zwischen Quelle und Postfächern. */
+/* Optischer Trenner zwischen Quelle und Postfächern: über die volle
+   Höhe der Leiste, damit auch umgebrochene Zeilen rechts davon stehen. */
 .mail-leiste .leiste-trenner{
-  flex:none;width:1px;height:30px;
-  background:rgba(255,255,255,.16);margin:0 12px;
+  flex:none;width:1px;align-self:stretch;min-height:38px;
+  background:rgba(255,255,255,.16);margin:0 14px;
 }
 /* Die Postfächer bleiben einzeln klickbar (Filter auf dieses Postfach);
    ihre Breite richtet sich nach dem Namen, nicht nach der Fensterbreite. */
@@ -674,11 +683,11 @@ async function aktualisieren(){
   const leiste = document.getElementById('mail-leiste');
   leiste.hidden = konten.length === 0;
   leiste.innerHTML = konten.length
-    ? '<span class="leiste-quelle">✉ Thunderbird</span><span class="leiste-trenner"></span>' + konten.map(k => {
+    ? '<span class="leiste-quelle">✉ Thunderbird</span><span class="leiste-trenner"></span><div class="leiste-chips">' + konten.map(k => {
         const anzahl = mails.filter(d=>(d.mail_konto||'thunderbird')===k).length;
         const addy = addyMap.get(k) || k;
         return `<button class="chip konto-chip ${mailKontoFilter===k?'aktiv':''}" title="${fluchter(addy)} (${fluchter(k)}) – Ansicht begrenzen, erneuter Klick zeigt alle Dokumente" onclick="filterMail('${k.replace(/'/g,'')}')">✉ ${fluchter(addy)} · ${anzahl}</button>`;
-      }).join('')
+      }).join('') + '</div>'
     : '';
   document.getElementById('nav-alle').classList.toggle('aktiv',
     aktuellerTyp===null && aktuellerTag===null && mailKontoFilter===null);

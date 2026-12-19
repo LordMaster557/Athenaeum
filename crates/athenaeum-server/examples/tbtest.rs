@@ -331,6 +331,27 @@ async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()
         .ok_or_else(|| anyhow::anyhow!("Thunderbird-ImapMail-Ordner nicht gefunden"))?;
     println!("Runner läuft für {url} – Profil: {}", imap_wurzel.display());
 
+    // Die Ordnerstruktur jedes Kontos melden (auch vor dem ersten Import),
+    // damit die Sidebar jederzeit die komplette Thunderbird-Struktur zeigt.
+    for konto in std::fs::read_dir(&imap_wurzel)? {
+        let konto = konto?;
+        if !konto.path().is_dir() {
+            continue;
+        }
+        let name = konto.file_name().to_string_lossy().to_string();
+        let ordner: Vec<String> = std::fs::read_dir(&konto.path())?
+            .filter_map(|e| e.ok())
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| !n.ends_with(".msf") && !n.ends_with(".sbd") && !n.starts_with("msgFilterRules"))
+            .collect();
+        let _ = client
+            .post(format!("{url}/api/mail/ordner"))
+            .json(&serde_json::json!({ "konto": name, "ordner": ordner }))
+            .send()
+            .await;
+    }
+    println!("Ordnerstruktur gemeldet.");
+
     loop {
         let frage: serde_json::Value = client
             .get(format!("{url}/api/mail/auftrag/holen"))
