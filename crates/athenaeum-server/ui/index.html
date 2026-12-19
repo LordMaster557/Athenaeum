@@ -229,7 +229,8 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
 .haupt{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}
 .haupt > .karte{flex-shrink:0}
 /* Vorschläge: fünf Einträge sollen ohne Scrollen passen (Import-Fälle). */
-#vorschlaege-karte{max-height:clamp(240px, 46vh, 470px);overflow-y:auto}
+/* Die Vorschläge-Karte wächst mit dem Inhalt (Knopf klappt aus); kein
+   innerer Scrollbalken, der beim Hovern auf- und verschwinden könnte. */
 /* Liste und Detail-Karte: feste, generous Höhe mit eigenem Scrollbalken –
    die Liste doppelt so lang wie beim ersten Versuch; die Detail-Karte
    endet mit ihrem Inhalt bzw. bei ihrer Obergrenze und rollt intern. */
@@ -648,9 +649,13 @@ async function aktualisieren(){
     : '<div class="leer">Keine Dokumente in dieser Ansicht. 📄</div>';
 
   // Vorschläge der Auto-Regeln: Karte ein/aus, Buttons zum Annehmen/Ablehnen.
+  // Bewusst ohne inneren Scrollbalken: höchstens vier Vorschläge stehen
+  // inline, der Rest wartet hinter einem Knopf (die Seite scrollt wie üblich
+  // weiter – kein aufpopfender Balken mehr in diesem Bereich).
   const vorsch = vorschlaege.vorschlaege || [];
   document.getElementById('vorschlaege-karte').hidden = vorsch.length === 0;
-  document.getElementById('vorschlaege-liste').innerHTML = vorsch.map(s => {
+  const zeigt = vorschAlle ? vorsch : vorsch.slice(0, 4);
+  document.getElementById('vorschlaege-liste').innerHTML = zeigt.map(s => {
     const typName = s.typ_id ? (typenCache.find(t=>t.id===s.typ_id)||{}).name : null;
     const bNamen = (s.tag_ids||'').split(',').filter(Boolean)
       .map(id=>(tagsCache.find(t=>t.id===Number(id))||{}).name).filter(Boolean);
@@ -663,7 +668,18 @@ async function aktualisieren(){
       <button onclick="vorschlagAnnehmen(${s.id})">Annehmen</button>
       <button class="sekundaer" onclick="vorschlagAblehnen(${s.id})">Ablehnen</button>
     </div></div>`;
-  }).join('');
+  }).join('') + (vorsch.length > zeigt.length
+    ? `<div class="zeile" style="margin-top:10px"><button class="ghost" onclick="vorschZeigeAlle(true)">Alle ${vorsch.length} Vorschläge zeigen</button></div>`
+    : (vorschAlle && vorsch.length > 4
+        ? `<div class="zeile" style="margin-top:10px"><button class="ghost" onclick="vorschZeigeAlle(false)">Weniger zeigen</button></div>`
+        : ''));
+}
+
+// Vorschläge komplett auf- oder wieder einklappen (ohne inneren Balken).
+let vorschAlle = false;
+function vorschZeigeAlle(wahr){
+  vorschAlle = wahr;
+  aktualisieren();
 }
 
 async function bestandPruefen(){

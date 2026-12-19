@@ -1606,7 +1606,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
     let kennzeichnen = |conn: &rusqlite::Connection, id: i64| {
         let _ = conn.execute(
             "UPDATE dokument SET herkunft = 'mail', mail_konto = ?1, mail_ordner = ?2, mail_quote = ?3, mail_addy = ?4
-             WHERE id = ?5",
+             WHERE id = ?5 AND mail_addy = ''",
             rusqlite::params![konto_wert, ordner_wert, u.quote, addy_wert, id],
         );
     };
@@ -1635,11 +1635,12 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                 };
                 if let Ok(e) = ergebnis {
                     ids.push(e.id);
-                    // Kennzeichnung nur für frische Dokumente: ein Duplikat
-                    // darf das Konto des Erstlings nicht überschreiben.
+                    // Kennzeichnung auch bei Duplikaten, aber nur solange die
+                    // Adresse leer ist: Altimporte dürfen später nachziehen,
+                    // eine gepflegte Zuordnung wird nie überschrieben.
+                    let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    kennzeichnen(&conn, e.id);
                     if !e.duplikat {
-                        let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
-                        kennzeichnen(&conn, e.id);
                         struktur_verschieben(&zustand, &conn, &[e.id]);
                         vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                     }
@@ -1668,10 +1669,13 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
         match ergebnis {
             Ok(e) => {
                 ids.push(e.id);
+                // Ein Lock für alle Updates unten; Kennzeichnung greift auch
+                // bei Duplikaten, aber nur wenn die Adresse noch leer ist.
+                let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                kennzeichnen(&conn, e.id);
                 if !e.duplikat {
                     if let Some(text) = &u.mailtext {
                         if !text.is_empty() {
-                            let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                             let _ = conn.execute(
                                 "UPDATE dokument SET inhalt = ?1 WHERE id = ?2",
                                 rusqlite::params![
@@ -1681,8 +1685,6 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                             );
                         }
                     }
-                    let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
-                    kennzeichnen(&conn, e.id);
                     struktur_verschieben(&zustand, &conn, &[e.id]);
                     vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                     if zustand.konfig.ai.aktiv {
