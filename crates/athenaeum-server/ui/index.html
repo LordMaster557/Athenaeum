@@ -217,10 +217,11 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
    Inhalt kürzer, rutschen die Buttons (Original öffnen / Löschen / Schließen)
    per Flex nach unten ans Ende – genau bis zum unteren Bild. Bei sehr hohem
    Inhalt begrenzt die Säule und rollt intern. */
-#detail-karte{position:sticky;top:12px;height:calc(100vh - 150px);display:flex;flex-direction:column}
-#detail-inhalt{flex:1;min-height:0;overflow-y:auto}
-/* Knopfzeile sitzt fest am Fuß der Säule – immer unten im Bild. */
-#detail-fuss{flex:none;padding-top:12px}
+/* Vorschaufenster wächst mit dem Inhalt: lange Dokumente bekommen ein
+   entsprechend hohes Fenster (mehrere Bildschirmlängen), das Hauptfenster
+   rollt darüber hinweg; die Knöpfe schließen direkt an den Inhalt an. */
+#detail-karte{display:flex;flex-direction:column}
+#detail-fuss{padding-top:12px}
 @media(max-width:900px){
   .dokbereich{grid-template-columns:1fr;flex:none}
   .layout{height:auto;overflow:visible}
@@ -642,6 +643,8 @@ async function oeffnen(id){
   if (d.fehler) return;
   letztesDetail = d;
   document.getElementById('detail-karte').hidden = false;
+  // Das Hauptfenster zur Karte rollen, damit die Vorschau sofort sichtbar ist.
+  document.getElementById('detail-karte').scrollIntoView({behavior:'smooth', block:'start'});
   document.getElementById('detail-titel').innerHTML = 'Vorschau: ' + fluchter(d.titel)
     + ' <button class="chip" style="margin-left:8px" title="Dokument umbenennen" onclick="dokumentUmbenennen(' + id + ')">✎</button>';
   const optionen = ['<option value="">— kein Typ —</option>'].concat(
