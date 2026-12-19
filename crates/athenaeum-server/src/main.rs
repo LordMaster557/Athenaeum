@@ -129,6 +129,12 @@ async fn main() -> anyhow::Result<()> {
 
     let db_pfad = konfig.data_dir.join("athenaeum.db");
     let conn = db::oeffnen_und_schema(&db_pfad)?;
+    // Alte Mail-Importe (vor der Herkunfts-Spalte) über die Merkliste
+    // nachtragen, damit sie in der Mails-Navigation auftauchen.
+    let nachgetragen = mail_herkunft_nachtragen(&conn);
+    if nachgetragen > 0 {
+        println!("Mail-Herkunft: {nachgetragen} alte Importe nachgetragen");
+    }
     println!("Athenaeum-Datenbank: {}", db_pfad.display());
 
     // Regeln: aus der Config, wenn befüllt – sonst die eingebauten Standards.
@@ -270,7 +276,7 @@ async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
     let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let mut stmt = match conn.prepare(
         "SELECT d.id, d.titel, d.angelegt, d.sha256, length(coalesce(d.inhalt,'')), d.typ_id, t.name,
-                GROUP_CONCAT(tg.name, ',')
+                GROUP_CONCAT(tg.name, ','), d.herkunft, d.mail_konto, d.mail_ordner
          FROM dokument d LEFT JOIN dokument_typ t ON t.id = d.typ_id
          LEFT JOIN dokument_tag dt ON dt.dokument_id = d.id
          LEFT JOIN tag tg ON tg.id = dt.tag_id
@@ -290,6 +296,9 @@ async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
                 "typ_id": r.get::<_, Option<i64>>(5)?,
                 "typ": r.get::<_, Option<String>>(6)?,
                 "tags": r.get::<_, Option<String>>(7)?,
+                "herkunft": r.get::<_, String>(8)?,
+                "mail_konto": r.get::<_, String>(9)?,
+                "mail_ordner": r.get::<_, String>(10)?,
             }))
         })
         .map(|rows| rows.filter_map(Result::ok).collect())
@@ -1530,6 +1539,35 @@ async fn mail_auftrag_holen(State(zustand): State<Geteilter>) -> Json<Value> {
     Json(json!({ "auftrag": offen }))
 }
 
+/// Alte Mail-Importe über die Merkliste kennzeichnen (Herkunft/Konto),
+/// damit die Mails-Navigation auch Bestand aus der Zeit vor den Spalten
+/// sauber sortieren kann.
+fn mail_herkunft_nachtragen(conn: &rusqlite::Connection) -> usize {
+    let mut nachgetragen = 0;
+    let zeilen: Vec<(String, String)> = conn
+        .prepare("SELECT ordner, dokument_ids FROM mail_import")
+        .and_then(|mut s| {
+            s.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                .map(|rows| rows.filter_map(Result::ok).collect())
+        })
+        .unwrap_or_default();
+    for (ordner, ids) in zeilen {
+        for id in ids.split(',').filter(|s| !s.is_empty()).filter_map(|s| s.parse::<i64>().ok()) {
+            let geaendert = conn
+                .execute(
+                    "UPDATE dokument SET herkunft = 'mail',
+                            mail_ordner = ?1,
+                            mail_konto = CASE WHEN mail_konto = '' THEN 'thunderbird' ELSE mail_konto END
+                     WHERE id = ?2 AND herkunft = 'datei'",
+                    rusqlite::params![ordner, id],
+                )
+                .unwrap_or(0);
+            nachgetragen += geaendert;
+        }
+    }
+    nachgetragen
+}
+
 /// Runner-Lieferung: Anhänge (base64) plus Mailtext einer Mail annehmen
 /// und über die bekannte ingest-Pipeline einziehen lassen.
 #[derive(serde::Deserialize)]
@@ -1547,11 +1585,26 @@ struct Uebernahme {
     mailtext: Option<String>,
     #[serde(default)]
     anhaenge: Vec<UebernahmeAnhang>,
+    /// Konto (TB-Kontoverzeichnis) und Ordner, aus denen der Runner liefert.
+    #[serde(default)]
+    konto: Option<String>,
+    #[serde(default)]
+    ordner: Option<String>,
 }
 
 async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebernahme>) -> Json<Value> {
     use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
     let mut ids: Vec<i64> = Vec::new();
+    let konto_wert = u.konto.clone().unwrap_or_else(|| "thunderbird".to_string());
+    let ordner_wert = u.ordner.clone().unwrap_or_default();
+    // Herkunfts-Kennzeichnung für die Mails-Navigation (nach je ingest).
+    let kennzeichnen = |conn: &rusqlite::Connection, id: i64| {
+        let _ = conn.execute(
+            "UPDATE dokument SET herkunft = 'mail', mail_konto = ?1, mail_ordner = ?2, mail_quote = ?3
+             WHERE id = ?4",
+            rusqlite::params![konto_wert, ordner_wert, u.quote, id],
+        );
+    };
 
     // Reine Text-Mails ohne Anhang werden zum Textdokument (Betreff als
     // Name, Mailtext als Inhalt) – sonst wäre der Runner-Weg für Info-Mails
@@ -1578,6 +1631,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                 if let Ok(e) = ergebnis {
                     ids.push(e.id);
                     let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    kennzeichnen(&conn, e.id);
                     struktur_verschieben(&zustand, &conn, &[e.id]);
                     vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                 }
@@ -1619,6 +1673,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                         }
                     }
                     let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    kennzeichnen(&conn, e.id);
                     struktur_verschieben(&zustand, &conn, &[e.id]);
                     vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                     if zustand.konfig.ai.aktiv {
@@ -1692,6 +1747,12 @@ async fn mail_lauf(zustand: Geteilter) -> Result<mail::Bericht, String> {
                         );
                     }
                     let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    // Herkunft und Konto fürs Nachsortieren in der Navigation.
+                    let _ = conn.execute(
+                        "UPDATE dokument SET herkunft = 'mail', mail_konto = ?1, mail_ordner = ?2, mail_quote = ?3
+                         WHERE id = ?4",
+                        rusqlite::params![cfg.imap_server, cfg.ordner, fund.quote, e.id],
+                    );
                     struktur_verschieben(&zustand, &conn, &[e.id]);
                     vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                     if zustand.konfig.ai.aktiv {

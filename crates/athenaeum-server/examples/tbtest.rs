@@ -125,12 +125,15 @@ fn profil_finden() -> Option<PathBuf> {
     None
 }
 
-/// Eine Mail-Zeile für den Runner: Quote, Betreff, Text, Anhänge.
+/// Eine Mail-Zeile für den Runner: Quote, Betreff, Text, Anhänge – plus
+/// Konto und Ordner, damit der Server sie in der Navigation sortieren kann.
 struct RunnerFund {
     quote: String,
     betreff: String,
     mailtext: String,
     anhaenge: Vec<(String, Vec<u8>)>,
+    konto: String,
+    ordner: String,
 }
 
 fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
@@ -166,7 +169,14 @@ fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
                 if an.is_empty() && text.trim().is_empty() {
                     continue;
                 }
-                funde.push(RunnerFund { quote, betreff, mailtext: text, anhaenge: an });
+                funde.push(RunnerFund {
+                    quote,
+                    betreff,
+                    mailtext: text,
+                    anhaenge: an,
+                    konto: konto.file_name().to_string_lossy().to_string(),
+                    ordner: name.clone(),
+                });
             }
         }
     }
@@ -221,6 +231,8 @@ async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()
                     "betreff": fund.betreff,
                     "mailtext": fund.mailtext,
                     "anhaenge": anhaenge,
+                    "konto": fund.konto,
+                    "ordner": fund.ordner,
                 });
                 if limit > 0 && neu >= limit {
                     println!("  Limit erreicht ({limit}) – Rest bleibt für den nächsten Lauf");

@@ -91,5 +91,29 @@ pub fn oeffnen_und_schema(db_pfad: &std::path::Path) -> anyhow::Result<Connectio
         )
         .context("Spalte stichworte konnte nicht angelegt werden")?;
     }
+    // Migration: imported Mails tragen Herkunft und Konto in eigenen Spalten,
+    // damit die Navigation sie nach Konten sortieren kann.
+    for (spalte, def) in [
+        ("herkunft", "TEXT NOT NULL DEFAULT 'datei'"),
+        ("mail_konto", "TEXT NOT NULL DEFAULT ''"),
+        ("mail_ordner", "TEXT NOT NULL DEFAULT ''"),
+        ("mail_quote", "TEXT NOT NULL DEFAULT ''"),
+    ] {
+        let vorhanden: bool = conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('dokument') WHERE name = ?1",
+                [spalte],
+                |r| r.get::<_, i64>(0),
+            )
+            .map(|n| n > 0)
+            .unwrap_or(false);
+        if !vorhanden {
+            conn.execute(
+                &format!("ALTER TABLE dokument ADD COLUMN {spalte} {def}"),
+                [],
+            )
+            .with_context(|| format!("Spalte {spalte} konnte nicht angelegt werden"))?;
+        }
+    }
     Ok(conn)
 }

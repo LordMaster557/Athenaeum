@@ -496,6 +496,8 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
         style="min-width:0;flex:1;padding:7px 10px;font-size:12.5px">
       <button onclick="typAnlegen()" title="Typ anlegen" style="padding:7px 14px">+</button>
     </div>
+    <div class="navkopf">Mails</div>
+    <div id="nav-mails"></div>
   </aside>
   <div class="haupt">
     <section class="karte">
@@ -580,17 +582,27 @@ async function aktualisieren(){
          <button class="mini" title="Löschen" onclick="bereichLoeschen(${t.id})">✕</button>
        </span>` : ''}</div>`).join('')
     : '<div class="leer">Noch keine Bereiche.</div>';
-  document.getElementById('nav-alle').classList.toggle('aktiv', aktuellerTyp===null && aktuellerTag===null);
+  // Mails nach Konten sortiert in die Navigation: jeder Import-Kontointrag
+  // filtert die Liste auf seine Mail-Dokumente (erneuter Klick hebt auf).
+  const mails = (dok.dokumente||[]).filter(d=>d.herkunft==='mail');
+  const konten = [...new Set(mails.map(d=>d.mail_konto||'thunderbird'))].sort();
+  document.getElementById('nav-mails').innerHTML = konten.length ? konten.map(k => {
+    const anzahl = mails.filter(d=>(d.mail_konto||'thunderbird')===k).length;
+    return `<div class="navitem ${mailKontoFilter===k?'aktiv':''}" onclick="filterMail('${k.replace(/'/g,'')}')"><span>${fluchter(k)}</span><span class="zahl">${anzahl}</span></div>`;
+  }).join('') : '<div class="leer">Noch keine Mail-Importe.</div>';
+  document.getElementById('nav-alle').classList.toggle('aktiv',
+    aktuellerTyp===null && aktuellerTag===null && mailKontoFilter===null);
 
   const tagName = aktuellerTag===null ? null : (tagsCache.find(t=>t.id===aktuellerTag)||{}).name;
   const list = (dok.dokumente||[]).filter(d =>
     (aktuellerTyp===null || d.typ_id===aktuellerTyp) &&
-    (tagName===null || (d.tags||'').split(',').includes(tagName)));
+    (tagName===null || (d.tags||'').split(',').includes(tagName)) &&
+    (mailKontoFilter===null || (d.herkunft==='mail' && (d.mail_konto||'thunderbird')===mailKontoFilter)));
   document.getElementById('liste').innerHTML = list.length ? list.map(d => `
     <div class="dok waehlbar ${d.id===gewaehlteId?'aktiv':''}" onclick="oeffnen(${d.id})">
       <div><div class="t">${fluchter(d.titel)}</div>
         <div class="m">${fluchter(d.angelegt)} · ${d.text_laenge} Zeichen${d.typ?' · '+fluchter(d.typ):''}</div>
-        ${(d.tags||'').split(',').filter(Boolean).length ? '<div class="chip-zeile">'+(d.tags||'').split(',').filter(Boolean).map(n=>`<span class="chip">${fluchter(n)}</span>`).join('')+'</div>' : ''}</div>
+        ${((d.tags||'').split(',').filter(Boolean).length || d.herkunft==='mail') ? '<div class="chip-zeile">'+(d.herkunft==='mail'?`<span class="chip" title="Aus dem Mail-Import${d.mail_konto?' · '+fluchter(d.mail_konto):''}">✉ Mail</span>`:'')+(d.tags||'').split(',').filter(Boolean).map(n=>`<span class="chip">${fluchter(n)}</span>`).join('')+'</div>' : ''}</div>
       <div class="m">${d.sha256.slice(0,8)}…</div>
     </div>`).join('')
     : '<div class="leer">Keine Dokumente in dieser Ansicht. 📄</div>';
@@ -644,6 +656,12 @@ fetch('/api/status').then(r=>r.json()).then(s=>{ libreofficeVorschau = !!s.libre
 // Mail-Import: Knopf nur wenn [mail] aktiv; das Passwort bleibt im RAM des
 // Servers (nie auf der Platte) – Eingabe als Password-Feld.
 let mailStatusCache = { aktiv: false, passwort_vorhanden: false, benutzer: '' };
+// Kontofilter der Mails-Navigation (null = alle Dokumente wie üblich).
+let mailKontoFilter = null;
+function filterMail(konto){
+  mailKontoFilter = (mailKontoFilter===konto ? null : konto);
+  aktualisieren();
+}
 async function mailStatus(){
   const s = await fetch('/api/mail/status').then(r=>r.json()).catch(()=>({}));
   mailStatusCache = s || {};
