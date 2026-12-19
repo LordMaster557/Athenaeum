@@ -490,10 +490,18 @@ button.mini{padding:5px 11px;font-size:11.5px;min-height:28px;border-radius:8px}
    nutzt den OS-Balken – der auf Windows als Overlay aufpoppt und
    verschwindet. Die eigenen Webkit-Regeln geben dagegen einen stabilen,
    klassischen Balken, der nur erscheint, wenn überhaupt scrollbar ist. */
-::-webkit-scrollbar{width:13px;height:13px}
+::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:rgba(217,184,120,.28);border-radius:8px;border:2px solid transparent;background-clip:content-box}
-::-webkit-scrollbar-thumb:hover{background:rgba(217,184,120,.45);background-clip:content-box}
+/* Schlanke goldene Pille: 10 px Spalte, ~6 px sichtbarer Strich, runde
+   Enden, sanfter Übergang beim Hovern. */
+::-webkit-scrollbar-thumb{
+  background:rgba(217,184,120,.20);
+  border-radius:999px;
+  border:2px solid transparent;
+  background-clip:content-box;
+  transition:background .2s ease;
+}
+::-webkit-scrollbar-thumb:hover{background:rgba(217,184,120,.42);background-clip:content-box}
 ::selection{background:rgba(217,184,120,.35);color:#fff}
 button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid rgba(217,184,120,.65);outline-offset:2px}
 </style>
