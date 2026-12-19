@@ -1,0 +1,58 @@
+# UI-Vertrag von Athenaeum
+
+Dieser Vertrag hält fest, wie die Weboberfläche aussieht und funktioniert –
+**die Windows-App muss dieselbe Designsprache und dieselben Antworten auf
+Bedienung bieten** (WebView oder native Umsetzung nach diesem Bild).
+Verabschiedet am 19.12.2026 nach mehreren Gestaltungs- und Layout-Runden.
+
+## 1. Designsprache
+
+- Glas-Karten auf dunklem Grund (Plum-Nacht), Akzent in Gold (`--akzent`),
+  Haarlinien-Ränder, dezenter Licht-Sweep (`glas-lauf`) auf Karten und Kopf
+- Sekundäre Aktionen als Mini-Chips/Icon-Knöpfe (`button.mini`), destructive
+  Aktionen als `gefahr`-Knöpfe, ruhige Aktionen als `sekundaer`
+- Sichtbarer Fokus (`:focus-visible`), Auswahl Hervorhebung (`::selection`),
+  schmale, gold angedeutete Scrollbalken
+- Keine rein dekorativen Sprünge: Typografie bleibt Inter/System, Zeilenhöhen
+  ruhig und lesbar
+
+## 2. Dialoge und Rückfragen – keine Browser-Popups
+
+| Anlass | Lösung |
+|---|---|
+| Freitext-Eingabe (Umbenennen, Zusammenlegen …) | `eingabeDialog()` – Glas-Karte, Enter bestätigt, Esc/Klick daneben bricht ab |
+| Rückfrage vor löschartigen Schritten | `bestaetigung()` – Glas-Karte mit Frage, „Löschen"- und „Abbrechen"-Knopf |
+| Hinweise und Fehlermeldungen | `hinweis()` – Haus-Toast unten rechts, mit Schließen-Kreuz |
+
+`confirm()`, `prompt()` und `alert()` sind im Code verboten (Lint-Gedanke:
+grep nach `confirm(` liefert nur Kommentare).
+
+## 3. Layout-Vertrag
+
+- **App-Rahmen:** der Hauptbereich ist begrenzt und rollt nur, wenn Inhalt
+  über den Rand laufen würde; die Seite selbst bleibt ruhig
+- **Sidebar (Bereiche/Typen):** bleibt oben verankert (sticky), bekommt einen
+  eigenen Scrollbalken, sobald die Liste länger als der Raum ist;
+  Verwalten-Modus mit Mini-Icon-Köpfen (✎  ⇆ ✕)
+- **Vorschläge-Karte:** so hoch, dass **fünf Vorschläge ohne Scrollen**
+  sichtbar sind (clamp 240–470 px) – Import-Fälle zeigen eine volle Reihe
+- **Dokumentenliste:** bewusst lang (clamp 960–1600 px je nach Fensterhöhe),
+  eigener Scrollbalken für die Zeilen; die Scroll-Länge des Hauptfensters
+  richtet sich nach dieser Liste bzw. der Bereichsliste
+- **Vorschaufenster (Detail):** wächst mit dem Inhalt – keine Viewport-Kappe,
+  kein internes Scrollfenster; die Knöpfe „Original öffnen / Löschen /
+  Schließen" schließen direkt an den Inhalt an; beim Öffnen rollt das
+  Hauptfenster sanft zur Karte (`scrollIntoView`)
+- **Responsive:** Spalten wachsen mit der Fensterbreite (Rahmen bis 1560 px,
+  Vorschauspalte clamp 300–420 px); unter 900 px stapelt sich alles und die
+  Seite rollt natürlich
+- **Greifzone:** rechts ein Rand von 34 px und Scrollbalken von 13 px Breite,
+  damit sich die Karten mit der Maus gut erfassen lassen
+
+## 4. Für die Windows-App
+
+- WebView-Variante: dieselbe `index.html` bzw. dieselben CSS-Variablen
+  verwenden, damit Vertrag und Look garantiert synchron bleiben
+- Native Variante: diese Punkte als Akzeptanzkriterien führen (Dialogkarte,
+  Toast, fünf Vorschläge, lange Liste, Inhaltswachstum der Vorschau,
+  Responsive-Verhalten)
