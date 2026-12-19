@@ -150,7 +150,12 @@ Der Runner merkt sich pro Ziel eine Merktliste
 ankommt; geschrieben wird ausschließlich dort – nie ins TB-Profil. Die
 Web-GUI-Statuszeile meldt nach dem Knopfdruck, ob der Server selbst zog
 oder der Auftrag an den Runner übergeben wurde (inklusive Hinweis, falls
-noch kein Runner online ist). Ist kein Runner online und IMAP zwar
+noch kein Runner online ist). Importierte Mails bekommen außerdem eine
+eigene **Mail-Leiste unter dem Kopf**: die Postfächer stehen dort als
+Chips von links nach rechts; ein Klick schaltet die gesamte Ansicht auf
+dieses Postfach (die linke „Alle Dokumente" hebt wieder auf, und der
+erneute Klick auf den Chip tut es ebenso). In der Dokumentenliste tragen
+die imported Mails den Chip „✉ Mail" mit Konto und Ordner als Hinweis. Ist kein Runner online und IMAP zwar
 konfiguriert aber ohne Passwort, bietet die GUI das Passwort als **Ausweg**
 an – abbrechen lässt den Auftrag trotzdem in der Queue liegen.
 
