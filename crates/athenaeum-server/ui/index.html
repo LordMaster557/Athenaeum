@@ -60,7 +60,6 @@ body{
    Klick schaltet die Ansicht auf dieses Postfach (erneuter Klick hebt auf). */
 .mail-leiste{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  justify-content:space-between;
   width:100%;max-width:1560px;margin:0 auto;
   padding:10px 34px 0 20px;flex:none;
 }
@@ -485,9 +484,11 @@ select{
    Hausfarbe; Gold-Auswahl; Sichtbarer Fokusring für Tastatur-Nutzung. */
 button.mini{padding:5px 11px;font-size:11.5px;min-height:28px;border-radius:8px}
 .dok.waehlbar:hover{background:rgba(255,255,255,.045)}
-/* thin (nicht auto): erzwingt den klassischen, stabilen Balken – kein
-   Overlay-Balken, der beim Hovern aufpoppt und wieder verschwindet. */
-*{scrollbar-width:thin;scrollbar-color:rgba(217,184,120,.4) transparent}
+/* Wichtig: keine scrollbar-width/-color-Property! Sobald Chrome die
+   Standard-Property sieht, ignoriert es die ::-webkit-Regeln unten und
+   nutzt den OS-Balken – der auf Windows als Overlay aufpoppt und
+   verschwindet. Die eigenen Webkit-Regeln geben dagegen einen stabilen,
+   klassischen Balken, der nur erscheint, wenn überhaupt scrollbar ist. */
 ::-webkit-scrollbar{width:13px;height:13px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(217,184,120,.28);border-radius:8px;border:2px solid transparent;background-clip:content-box}
