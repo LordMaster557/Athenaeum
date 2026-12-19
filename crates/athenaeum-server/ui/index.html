@@ -288,6 +288,7 @@ button:active,
 }
 
 /* Stufe 2: Sekundaer / Frostiges Pflaume-Glas */
+button.mini,
 .datei-knopf,
 .sekundaer,
 .ghost{
@@ -302,6 +303,7 @@ button:active,
     0 5px 14px rgba(0,0,0,.34);
 }
 
+button.mini:hover,
 .datei-knopf:hover,
 .sekundaer:hover,
 .ghost:hover{
@@ -388,6 +390,19 @@ select{
 .meta{font-size:12.5px;color:var(--sekundaer);margin-top:2px}
 .trenn{height:1px;background:var(--hairline);margin:12px 0}
 .vorschau{white-space:pre-wrap;font-size:12.5px;color:var(--sekundaer);max-height:240px;overflow:auto;margin-top:10px}
+
+/* Feinschliff 19.12.: Mini-Chips (Icon-Knöpfe, „Verwalten“) als sekundäres
+   Glas, aber mit anständiger Tap-Fläche; Zeilen-Hover; Schmal-Scrollbars in
+   Hausfarbe; Gold-Auswahl; Sichtbarer Fokusring für Tastatur-Nutzung. */
+button.mini{padding:5px 11px;font-size:11.5px;min-height:28px;border-radius:8px}
+.dok.waehlbar:hover{background:rgba(255,255,255,.045)}
+*{scrollbar-width:thin;scrollbar-color:rgba(217,184,120,.35) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(217,184,120,.28);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(217,184,120,.45);background-clip:content-box}
+::selection{background:rgba(217,184,120,.35);color:#fff}
+button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid rgba(217,184,120,.65);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -405,8 +420,7 @@ select{
     </button>
     <div class="navkopf" style="display:flex;justify-content:space-between;align-items:center">
       <span>Bereiche</span>
-      <button id="verwaltung-knopf" onclick="verwaltungUmschalten()" title="Bereiche verwalten"
-        style="padding:2px 10px;font-size:11px;background:rgba(255,255,255,.08);color:var(--sekundaer);box-shadow:none;border:none">Verwalten</button>
+      <button id="verwaltung-knopf" class="mini" onclick="verwaltungUmschalten()" title="Bereiche verwalten">Verwalten</button>
     </div>
     <div id="nav-bereiche"></div>
     <div class="zeile" style="margin:6px 6px 0">
@@ -493,16 +507,16 @@ async function aktualisieren(){
     `<div class="navitem ${t.id===aktuellerTyp?'aktiv':''}" onclick="filtern(${t.id})">
        <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltet ? `
        <span class="verwaltung" onclick="event.stopPropagation()">
-         <button title="Umbenennen" onclick="typUmbenennen(${t.id})">✎</button>
-         <button title="Löschen" onclick="typLoeschen(${t.id})">✕</button>
+         <button class="mini" title="Umbenennen" onclick="typUmbenennen(${t.id})">✎</button>
+         <button class="mini" title="Löschen" onclick="typLoeschen(${t.id})">✕</button>
        </span>` : ''}</div>`).join('');
   document.getElementById('nav-bereiche').innerHTML = tagsCache.length ? tagsCache.map(t =>
     `<div class="navitem ${t.id===aktuellerTag?'aktiv':''}" onclick="filterTag(${t.id})">
        <span>${fluchter(t.name)}</span><span class="zahl">${t.anzahl}</span>${verwaltet ? `
        <span class="verwaltung" onclick="event.stopPropagation()">
-         <button title="Umbenennen" onclick="bereichUmbenennen(${t.id})">✎</button>
-         <button title="Zusammenlegen" onclick="bereichMergen(${t.id})">⇆</button>
-         <button title="Löschen" onclick="bereichLoeschen(${t.id})">✕</button>
+         <button class="mini" title="Umbenennen" onclick="bereichUmbenennen(${t.id})">✎</button>
+         <button class="mini" title="Zusammenlegen" onclick="bereichMergen(${t.id})">⇆</button>
+         <button class="mini" title="Löschen" onclick="bereichLoeschen(${t.id})">✕</button>
        </span>` : ''}</div>`).join('')
     : '<div class="leer">Noch keine Bereiche.</div>';
   document.getElementById('nav-alle').classList.toggle('aktiv', aktuellerTyp===null && aktuellerTag===null);
@@ -534,7 +548,7 @@ async function aktualisieren(){
     </div>
     <div class="dok-aktionen">
       <button onclick="vorschlagAnnehmen(${s.id})">Annehmen</button>
-      <button onclick="vorschlagAblehnen(${s.id})">Ablehnen</button>
+      <button class="sekundaer" onclick="vorschlagAblehnen(${s.id})">Ablehnen</button>
     </div></div>`;
   }).join('');
 }
@@ -598,7 +612,7 @@ async function oeffnen(id){
     </div>
     <img src="/api/dokumente/${id}/vorschau" alt="Seitenvorschau"
       onerror="this.remove()"
-      style="width:100%;border-radius:10px;margin-top:10px;border:1px solid var(--hairline)">
+      style="width:100%;border-radius:10px;margin-top:10px;border:1px solid var(--hairline);box-shadow:0 8px 24px rgba(0,0,0,.35)">
     ${d.titel.toLowerCase().endsWith('.docx') && !libreofficeVorschau ? '<div class="meta" style="margin-top:8px">Seitenvorschau für Word-Dateien benötigt LibreOffice-headless auf dem Server (optional, siehe README). Ohne das Tool steht oben der volle Text zur Verfügung.</div>' : ''}
     <div class="vorschau">${fluchter(inhalt.slice(0,600))}${inhalt.length>600?' …':''}</div>
     <div class="trenn"></div>
