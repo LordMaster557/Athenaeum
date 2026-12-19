@@ -561,28 +561,87 @@ fn vorschlag_schreiben(
     true
 }
 
-/// Regeln über den Bestand laufen lassen: Vorschläge für Dokumente ohne Bereich und Typ.
+/// Regeln und KI über den Bestand laufen lassen: Vorschläge für Dokumente
+/// ohne Typ und ohne Bereich. Zuerst fragt die KI-Ebene (Ollama, Haupt- und
+/// Fallback-Adresse aus der Config); liefert sie nichts Verwertbares – oder
+/// ist sie garnicht erreichbar – greifen die schnellen Offline-Regeln.
+/// Beides legt nur Vorschläge an; angewendet wird weiterhin nie ohne Ja im UI.
 async fn vorschlaege_bestand(State(zustand): State<Geteilter>) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
-    let mut stmt = match conn.prepare(
-        "SELECT d.id, d.titel, d.inhalt FROM dokument d
-         WHERE d.typ_id IS NULL
-           AND NOT EXISTS (SELECT 1 FROM dokument_tag dt WHERE dt.dokument_id = d.id)",
-    ) {
-        Ok(s) => s,
-        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    let cfg = zustand.konfig.ai.clone();
+    let (typ_namen, bereich_namen): (Vec<String>, Vec<String>) = {
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let hole = |sql: &str, conn: &rusqlite::Connection| -> Vec<String> {
+            conn.prepare(sql)
+                .map(|mut s| {
+                    s.query_map([], |r| r.get::<_, String>(0))
+                        .map(|rows| rows.filter_map(Result::ok).collect())
+                        .unwrap_or_default()
+                })
+                .unwrap_or_default()
+        };
+        (
+            hole("SELECT name FROM dokument_typ ORDER BY name", &conn),
+            hole("SELECT name FROM tag ORDER BY name", &conn),
+        )
     };
-    let zeilen: Vec<(i64, String, Option<String>)> = stmt
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-        .map(|rows| rows.filter_map(Result::ok).collect())
-        .unwrap_or_default();
-    let mut erzeugt = 0;
+    let zeilen: Vec<(i64, String, Option<String>)> = {
+        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let mut stmt = match conn.prepare(
+            "SELECT d.id, d.titel, d.inhalt FROM dokument d
+             WHERE d.typ_id IS NULL
+               AND NOT EXISTS (SELECT 1 FROM dokument_tag dt WHERE dt.dokument_id = d.id)",
+        ) {
+            Ok(s) => s,
+            Err(e) => return Json(json!({ "fehler": e.to_string() })),
+        };
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .map(|rows| rows.filter_map(Result::ok).collect())
+            .unwrap_or_default()
+    };
+    let mut erzeugt_regeln = 0;
+    let mut erzeugt_ki = 0;
     for (id, titel, inhalt) in zeilen {
-        if vorschlag_anlegen(&conn, &zustand.regeln, id, &inhalt.unwrap_or_default(), &titel) {
-            erzeugt += 1;
+        let inhalt = inhalt.unwrap_or_default();
+        let ki_antwort =
+            ki::erkennung(&titel, &inhalt, &cfg, &typ_namen, &bereich_namen).await;
+        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        match ki_antwort {
+            Some(antwort) => {
+                let grund = if antwort.stichworte.is_empty() {
+                    "KI-Vorschlag (Bestand)".to_string()
+                } else {
+                    format!("KI: {}", antwort.stichworte.join(", "))
+                };
+                if vorschlag_schreiben(
+                    &conn,
+                    id,
+                    antwort.typ,
+                    antwort.bereiche,
+                    antwort.stichworte,
+                    grund,
+                ) {
+                    erzeugt_ki += 1;
+                }
+            }
+            None => {
+                if vorschlag_anlegen(&conn, &zustand.regeln, id, &inhalt, &titel) {
+                    erzeugt_regeln += 1;
+                }
+            }
         }
     }
-    Json(json!({ "ok": true, "erzeugt": erzeugt }))
+    println!(
+        "Bestand-Lauf: {} Vorschläge ({} KI, {} Regeln)",
+        erzeugt_regeln + erzeugt_ki,
+        erzeugt_ki,
+        erzeugt_regeln
+    );
+    Json(json!({
+        "ok": true,
+        "erzeugt": erzeugt_regeln + erzeugt_ki,
+        "ki": erzeugt_ki,
+        "regeln": erzeugt_regeln,
+    }))
 }
 
 /// Offene Vorschläge samt Dokumenttitel (für die Vorschlags-Karte).

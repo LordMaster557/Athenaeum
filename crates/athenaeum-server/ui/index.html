@@ -518,7 +518,7 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
       <div class="progress"><div id="balken"></div></div>
       <div class="status" id="status"></div>
       <div class="zeile" style="margin-top:10px">
-        <button onclick="bestandPruefen()">Bestand nach Regeln durchsuchen</button>
+        <button onclick="bestandPruefen()">Bestand prüfen (Regeln + KI)</button>
         <button onclick="scanholen('ADF')" title="Blatt in den Dokumenteinzug legen und hier klicken">Vom Einzug holen</button>
         <button onclick="scanholen('Flatbed')" title="Seite auf das Scannerglas legen und hier klicken">Vom Glas einlesen</button>
       </div>
@@ -614,10 +614,13 @@ async function aktualisieren(){
 }
 
 async function bestandPruefen(){
+  const status = document.getElementById('status');
+  status.textContent = 'Bestand wird geprüft (Regeln + KI) … das kann je nach Bestand einen Moment dauern.';
   const r = await fetch('/api/vorschlaege/bestand', {method:'POST'}).then(r=>r.json());
-  document.getElementById('status').textContent = r.fehler
+  status.textContent = r.fehler
     ? 'Fehler: ' + r.fehler
-    : 'Regeln über den Bestand geprüft: ' + (r.erzeugt ?? 0) + ' neue Vorschläge.';
+    : 'Bestand geprüft: ' + (r.erzeugt ?? 0) + ' neue Vorschläge (' +
+      (r.ki ?? 0) + ' von der KI, ' + (r.regeln ?? 0) + ' von den Regeln).';
   aktualisieren();
 }
 
