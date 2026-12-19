@@ -621,8 +621,12 @@ async function aktualisieren(){
   leiste.hidden = konten.length === 0;
   leiste.innerHTML = konten.length
     ? '<span class="leiste-quelle">✉ Thunderbird</span>' + konten.map(k => {
-        const anzahl = mails.filter(d=>(d.mail_konto||'thunderbird')===k).length;
-        return `<button class="chip konto-chip ${mailKontoFilter===k?'aktiv':''}" title="Ansicht auf ${fluchter(k)} begrenzen – erneuter Klick zeigt alle Dokumente" onclick="filterMail('${k.replace(/'/g,'')}')">✉ ${fluchter(k)} · ${anzahl}</button>`;
+        const dieses = mails.filter(d=>(d.mail_konto||'thunderbird')===k);
+        const anzahl = dieses.length;
+        // Anzeige: die Adresse des Kontos, falls der Runner sie kennt –
+        // sonst der Kontename als Notnagel.
+        const addy = (dieses.find(d=>d.mail_addy)||{}).mail_addy || k;
+        return `<button class="chip konto-chip ${mailKontoFilter===k?'aktiv':''}" title="${fluchter(addy)} (${fluchter(k)}) – Ansicht begrenzen, erneuter Klick zeigt alle Dokumente" onclick="filterMail('${k.replace(/'/g,'')}')">✉ ${fluchter(addy)} · ${anzahl}</button>`;
       }).join('')
     : '';
   document.getElementById('nav-alle').classList.toggle('aktiv',

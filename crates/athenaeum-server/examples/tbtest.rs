@@ -134,6 +134,70 @@ struct RunnerFund {
     anhaenge: Vec<(String, Vec<u8>)>,
     konto: String,
     ordner: String,
+    /// Die Adresse des Kontos (für die Mail-Leiste), wenn ermittelbar.
+    addy: String,
+}
+
+/// Erste Mail-Adresse in einem Header-Wert (ohne Regex-Kram).
+fn eroute_adresse(wert: &str) -> Option<String> {
+    let zeichen: Vec<char> = wert.chars().collect();
+    let i = zeichen.iter().position(|c| *c == '@')?;
+    let ok_lokal = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '%' | '+' | '-');
+    let ok_dom = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-');
+    let mut anfang = i;
+    while anfang > 0 && ok_lokal(zeichen[anfang - 1]) {
+        anfang -= 1;
+    }
+    let mut ende = i + 1;
+    while ende < zeichen.len() && ok_dom(zeichen[ende]) {
+        ende += 1;
+    }
+    let addy: String = zeichen[anfang..ende].iter().collect();
+    if addy.contains('.') {
+        Some(addy)
+    } else {
+        None
+    }
+}
+
+/// Die Adresse eines Kontos: das `To:` der neuesten INBOX-Mail ist bei
+/// Privatpostfächern die eigene Adresse; sonst greift `From:` zurück.
+fn addy_aus_inbox(konto_pfad: &Path) -> anyhow::Result<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let inbox = std::fs::read_dir(konto_pfad)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| {
+            p.is_file()
+                && p.file_name()
+                    .map(|n| n.to_string_lossy().starts_with("INBOX") && !n.to_string_lossy().ends_with(".msf"))
+                    .unwrap_or(false)
+        });
+    let Some(inbox) = inbox else {
+        return Ok(String::new());
+    };
+    let mut datei = std::fs::File::open(&inbox)?;
+    let laenge = datei.metadata()?.len();
+    datei.seek(SeekFrom::Start(laenge.saturating_sub(256 * 1024)))?;
+    let mut buf = Vec::new();
+    datei.read_to_end(&mut buf)?;
+    let text = String::from_utf8_lossy(&buf);
+    let zeilen: Vec<&str> = text.lines().collect();
+    // Letzter mbox-Trenner: dahinter steht eine komplette Mail.
+    let Some(start) = zeilen.iter().rposition(|z| z.starts_with("From ")) else {
+        return Ok(String::new());
+    };
+    let mail_roh = zeilen[start..].join("\n");
+    let Ok(parsed) = mailparse::parse_mail(mail_roh.as_bytes()) else {
+        return Ok(String::new());
+    };
+    for feld in ["to", "from"] {
+        let wert = header(&parsed, feld);
+        if let Some(addy) = eroute_adresse(&wert) {
+            return Ok(addy);
+        }
+    }
+    Ok(String::new())
 }
 
 fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
@@ -143,6 +207,7 @@ fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
         if !konto.path().is_dir() {
             continue;
         }
+        let addy = addy_aus_inbox(&konto.path()).unwrap_or_default();
         for ordner in std::fs::read_dir(konto.path())? {
             let ordner = ordner?;
             let pfad = ordner.path();
@@ -176,6 +241,7 @@ fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
                     anhaenge: an,
                     konto: konto.file_name().to_string_lossy().to_string(),
                     ordner: name.clone(),
+                    addy: addy.clone(),
                 });
             }
         }
@@ -233,6 +299,7 @@ async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()
                     "anhaenge": anhaenge,
                     "konto": fund.konto,
                     "ordner": fund.ordner,
+                    "addy": fund.addy,
                 });
                 if limit > 0 && neu >= limit {
                     println!("  Limit erreicht ({limit}) – Rest bleibt für den nächsten Lauf");
@@ -281,17 +348,35 @@ async fn main() -> anyhow::Result<()> {
     let mut helper_url: Option<String> = None;
     let mut einmal = false;
     let mut limit = 0usize;
+    let mut addy_test = false;
     while let Some(a) = argumente.next() {
         match a.as_str() {
             "--extrahieren" => extrahieren = argumente.next().map(PathBuf::from),
             "--helper" => helper_url = argumente.next(),
             "--einmal" => einmal = true,
             "--limit" => limit = argumente.next().and_then(|z| z.parse().ok()).unwrap_or(0),
+            "--addy-test" => addy_test = true,
             anderes => pfad_argument = Some(PathBuf::from(anderes)),
         }
     }
     if let Some(url) = helper_url {
         return helper_loop(&url, einmal, limit).await;
+    }
+    // Reiner Sichttest: zeigt je Konto die ermittelte Adresse, ohne zu liefern.
+    if addy_test {
+        let wurzel = match pfad_argument {
+            Some(p) if p.is_dir() => p,
+            _ => profil_finden().ok_or_else(|| anyhow::anyhow!("Thunderbird-ImapMail-Ordner nicht gefunden"))?,
+        };
+        for konto in std::fs::read_dir(&wurzel)? {
+            let konto = konto?;
+            if !konto.path().is_dir() {
+                continue;
+            }
+            let name = konto.file_name().to_string_lossy().to_string();
+            println!("{name} → {}", addy_aus_inbox(&konto.path()).unwrap_or_default());
+        }
+        return Ok(());
     }
 
     let imap_wurzel = match pfad_argument {

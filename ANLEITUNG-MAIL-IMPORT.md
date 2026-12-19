@@ -154,8 +154,11 @@ noch kein Runner online ist). Importierte Mails bekommen außerdem eine
 eigene **Mail-Leiste unter dem Kopf**: die Postfächer stehen dort als
 Chips von links nach rechts; ein Klick schaltet die gesamte Ansicht auf
 dieses Postfach (die linke „Alle Dokumente" hebt wieder auf, und der
-erneute Klick auf den Chip tut es ebenso). In der Dokumentenliste tragen
-die imported Mails den Chip „✉ Mail" mit Konto und Ordner als Hinweis. Ist kein Runner online und IMAP zwar
+erneute Klick auf den Chip tut es ebenso). Die Chips zeigen die
+**Mail-Adresse** des Kontos (der Helper ermittelt sie aus der neuesten
+INBOX-Mail des Kontos); wo sie nicht ermittelbar ist, steht der
+Kontename. In der Dokumentenliste tragen die importierten Mails den
+Chip „✉ Mail" mit Konto und Ordner als Hinweis. Ist kein Runner online und IMAP zwar
 konfiguriert aber ohne Passwort, bietet die GUI das Passwort als **Ausweg**
 an – abbrechen lässt den Auftrag trotzdem in der Queue liegen.
 

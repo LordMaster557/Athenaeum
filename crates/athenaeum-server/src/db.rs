@@ -98,6 +98,7 @@ pub fn oeffnen_und_schema(db_pfad: &std::path::Path) -> anyhow::Result<Connectio
         ("mail_konto", "TEXT NOT NULL DEFAULT ''"),
         ("mail_ordner", "TEXT NOT NULL DEFAULT ''"),
         ("mail_quote", "TEXT NOT NULL DEFAULT ''"),
+        ("mail_addy", "TEXT NOT NULL DEFAULT ''"),
     ] {
         let vorhanden: bool = conn
             .query_row(

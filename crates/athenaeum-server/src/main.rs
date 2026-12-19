@@ -276,7 +276,7 @@ async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
     let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let mut stmt = match conn.prepare(
         "SELECT d.id, d.titel, d.angelegt, d.sha256, length(coalesce(d.inhalt,'')), d.typ_id, t.name,
-                GROUP_CONCAT(tg.name, ','), d.herkunft, d.mail_konto, d.mail_ordner
+                GROUP_CONCAT(tg.name, ','), d.herkunft, d.mail_konto, d.mail_ordner, d.mail_addy
          FROM dokument d LEFT JOIN dokument_typ t ON t.id = d.typ_id
          LEFT JOIN dokument_tag dt ON dt.dokument_id = d.id
          LEFT JOIN tag tg ON tg.id = dt.tag_id
@@ -299,6 +299,7 @@ async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
                 "herkunft": r.get::<_, String>(8)?,
                 "mail_konto": r.get::<_, String>(9)?,
                 "mail_ordner": r.get::<_, String>(10)?,
+                "mail_addy": r.get::<_, String>(11)?,
             }))
         })
         .map(|rows| rows.filter_map(Result::ok).collect())
@@ -1590,6 +1591,9 @@ struct Uebernahme {
     konto: Option<String>,
     #[serde(default)]
     ordner: Option<String>,
+    /// Die Adresse des Kontos (für die Mail-Leiste), wenn der Runner sie kennt.
+    #[serde(default)]
+    addy: Option<String>,
 }
 
 async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebernahme>) -> Json<Value> {
@@ -1597,12 +1601,13 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
     let mut ids: Vec<i64> = Vec::new();
     let konto_wert = u.konto.clone().unwrap_or_else(|| "thunderbird".to_string());
     let ordner_wert = u.ordner.clone().unwrap_or_default();
+    let addy_wert = u.addy.clone().unwrap_or_default();
     // Herkunfts-Kennzeichnung für die Mails-Navigation (nach je ingest).
     let kennzeichnen = |conn: &rusqlite::Connection, id: i64| {
         let _ = conn.execute(
-            "UPDATE dokument SET herkunft = 'mail', mail_konto = ?1, mail_ordner = ?2, mail_quote = ?3
-             WHERE id = ?4",
-            rusqlite::params![konto_wert, ordner_wert, u.quote, id],
+            "UPDATE dokument SET herkunft = 'mail', mail_konto = ?1, mail_ordner = ?2, mail_quote = ?3, mail_addy = ?4
+             WHERE id = ?5",
+            rusqlite::params![konto_wert, ordner_wert, u.quote, addy_wert, id],
         );
     };
 
@@ -1753,7 +1758,7 @@ async fn mail_lauf(zustand: Geteilter) -> Result<mail::Bericht, String> {
                     let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                     // Herkunft und Konto fürs Nachsortieren in der Navigation.
                     let _ = conn.execute(
-                        "UPDATE dokument SET herkunft = 'mail', mail_konto = ?1, mail_ordner = ?2, mail_quote = ?3
+                        "UPDATE dokument SET herkunft = 'mail', mail_konto = ?1, mail_ordner = ?2, mail_quote = ?3, mail_addy = ''
                          WHERE id = ?4",
                         rusqlite::params![cfg.imap_server, cfg.ordner, fund.quote, e.id],
                     );
