@@ -122,7 +122,40 @@ OpenPGP-Blöcken als benannte Anhänge). Der Weg „Mails und Anhänge aus
 Thunderbird holen, ohne Konten und Passwörter" ist damit **bewiesen**;
 die Übergabe an den Pi (App bzw. helper) ist der nächste Schritt.
 
-## 6. Erster Testgang (sobald ein Postfach frei ist)
+## 6. Ein Knopf, zwei Hände: „Mails abrufen" im Web-GUI und in der App
+
+Der Knopf **„Mails abrufen"** ist bewusst ein *einziger* Auftrag – egal ob
+im Web-GUI oder (später) in der App. Wer ausführt, entscheidet der Stand:
+
+1. **Kann der Server selbst (IMAP-Konfiguration plus Passwort)?** Dann zieht
+   er die Mails direkt (Abschnitt 2) – Statusmeldung nennt die Zahlen.
+2. **Sonst geht der Auftrag an einen Runner** – einen Rechner mit
+   Thunderbird-Profil (helper oder später die App): der Knopf setzt den
+   Auftrag auf dem Server; der Runner holt ihn ab, liest die freigegebenen
+   mbox-Ordner und liefert Anhänge plus Mailtext an `/api/mail/uebernehmen`
+   zurück; der Server zieht sie über die bekannte ingest-Pipeline ein
+   (Struktur, Regeln, KI-Vorschläge wie bei jedem anderen Dokument auch).
+
+Runner starten (auf dem Rechner mit dem TB-Profil):
+
+    cargo run -p athenaeum-server --example tbtest -- --helper http://<pi>:8420
+    # gebremster Erstlauf:
+    cargo run -p athenaeum-server --example tbtest -- --helper http://<pi>:8420 --einmal --limit 2
+
+Der Runner merkt sich pro Ziel eine Merktliste
+(`%APPDATA%\Athenaeum\tbhelper\state-<ziel>.txt`), damit nichts doppelt
+ankommt; geschrieben wird ausschließlich dort – nie ins TB-Profil. Die
+Web-GUI-Statuszeile meldt nach dem Knopfdruck, ob der Server selbst zog
+oder der Auftrag an den Runner übergeben wurde (inklusive Hinweis, falls
+noch kein Runner online ist).
+
+**Datenschutz-Hinweis für beide Hände:** Der Runner überträgt nur die
+lokal gelesenen, bewusst freigegebenen Ordnerinhalte – ausschließlich an
+den eigenen Pi; keine Cloud, keine Drittanbieter; Widerruf und Löschen
+jederzeit möglich (Ordner in der Merktliste entfernen bzw. Dokumente im
+GUI löschen).
+
+## 7. Erster Testgang (sobald ein Postfach frei ist)
 
 1. `[mail]` setzen, Dienst neu starten;
 2. Knopf „Mails abrufen", Passwort im Dialog eingeben (RAM);

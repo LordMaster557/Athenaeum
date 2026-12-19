@@ -158,13 +158,23 @@ fn anhaenge(parsed: &mailparse::ParsedMail) -> Vec<(String, Vec<u8>)> {
             continue;
         }
         if let Ok(bytes) = part.get_body_raw() {
-            funde.push((
-                name.unwrap_or_else(|| format!("anhang-{}.bin", funde.len() + 1)),
-                bytes,
-            ));
+            let sicher = dateiname_sicher(&name.unwrap_or_else(|| format!("anhang-{}.bin", funde.len() + 1)));
+            funde.push((sicher, bytes));
         }
     }
     funde
+}
+
+/// Dateinamen für alle Plattformen tauglich machen: Zeilentrenner und
+/// Reservationszeichen werden zu Unterstrichen (Betreffzeilen bringen gern
+/// Doppelpunkte und Klammern mit).
+pub fn dateiname_sicher(name: &str) -> String {
+    name.chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+            other => other,
+        })
+        .collect()
 }
 
 /// Kurzer, stabler Schlägel ohne Message-ID: Betreff plus Sha256-Präfix.
@@ -272,17 +282,19 @@ pub async fn abrufen(
 
         let vorlaeufig = funde.len();
         let mut anonyme = 0;
-        for (mut name, bytes) in anhaenge(&parsed) {
-            if name.trim().is_empty() {
+        for (name, bytes) in anhaenge(&parsed) {
+            let name = if name.trim().is_empty() {
                 anonyme += 1;
-                name = format!("{betreff}-anhang-{anonyme}.bin");
-            }
-            funde.push(MailFund { name, bytes, mailtext: text.clone(), quote: quote.clone() });
+                format!("{betreff}-anhang-{anonyme}.bin")
+            } else {
+                name
+            };
+            funde.push(MailFund { name: dateiname_sicher(&name), bytes, mailtext: text.clone(), quote: quote.clone() });
         }
         // Reine Info-Mails ohne Anhang werden zum Textdokument.
         if funde.len() == vorlaeufig && !text.trim().is_empty() {
             funde.push(MailFund {
-                name: format!("{betreff}.txt"),
+                name: dateiname_sicher(&format!("{betreff}.txt")),
                 bytes: text.clone().into_bytes(),
                 mailtext: String::new(),
                 quote: quote.clone(),

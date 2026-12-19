@@ -131,6 +131,7 @@ dependencies = [
  "async-imap",
  "athenaeum-core",
  "axum",
+ "base64 0.22.1",
  "futures-util",
  "mailparse",
  "pdf-extract",

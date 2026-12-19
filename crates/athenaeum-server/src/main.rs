@@ -69,6 +69,11 @@ struct Zustand {
     libreoffice: Option<String>,
     /// Mail-Passwort aus dem UI-Prompt – bewusst nur im RAM, nie auf der Platte.
     mail_passwort: Mutex<Option<String>>,
+    /// Offener Mail-Auftrag für einen Runner (Thunderbird-seitig): der Knopf
+    /// „Mails abrufen" setzt ihn, wenn der Server selbst kein IMAP kann.
+    mail_auftrag: Mutex<bool>,
+    /// Wann ein Runner sich zuletzt geholt hat (für „Runner aktiv" im Status).
+    mail_runner_pol: Mutex<Option<Instant>>,
 }
 
 type Geteilter = Arc<Zustand>;
@@ -161,6 +166,8 @@ async fn main() -> anyhow::Result<()> {
         regeln,
         libreoffice,
         mail_passwort: Mutex::new(None),
+        mail_auftrag: Mutex::new(false),
+        mail_runner_pol: Mutex::new(None),
     });
 
     // Ordnerstruktur: Wurzel anlegen und alles an seine Stelle bringen
@@ -207,6 +214,11 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/mail/status", get(mail_status))
         .route("/api/mail/abrufen", post(mail_abrufen))
         .route("/api/mail/passwort", post(mail_passwort_setzen))
+        .route("/api/mail/auftrag/holen", get(mail_auftrag_holen))
+        .route(
+            "/api/mail/uebernehmen",
+            post(mail_uebernehmen).layer(DefaultBodyLimit::max(100 * 1024 * 1024)),
+        )
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
         .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))
@@ -1491,13 +1503,109 @@ async fn mail_passwort_setzen(State(zustand): State<Geteilter>, Json(koerper): J
 }
 
 async fn mail_status(State(zustand): State<Geteilter>) -> Json<Value> {
+    let runner_aktiv = zustand
+        .mail_runner_pol
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .map(|p| p.elapsed().as_secs() < 600)
+        .unwrap_or(false);
     Json(json!({
         "aktiv": zustand.konfig.mail.aktiv,
         "server": zustand.konfig.mail.imap_server,
         "benutzer": zustand.konfig.mail.benutzer,
         "ordner": zustand.konfig.mail.ordner,
         "passwort_vorhanden": mail_passwort_holen(&zustand).is_some(),
+        "auftrag_offen": *zustand.mail_auftrag.lock().unwrap_or_else(|e| e.into_inner()),
+        "runner_aktiv": runner_aktiv,
     }))
+}
+
+/// Runner (Thunderbird-seitig) holt offene Aufträge ab und meldet dabei
+/// sein Dasein (Status „runner_aktiv").
+async fn mail_auftrag_holen(State(zustand): State<Geteilter>) -> Json<Value> {
+    *zustand.mail_runner_pol.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+    let mut auftrag = zustand.mail_auftrag.lock().unwrap_or_else(|e| e.into_inner());
+    let offen = *auftrag;
+    *auftrag = false;
+    Json(json!({ "auftrag": offen }))
+}
+
+/// Runner-Lieferung: Anhänge (base64) plus Mailtext einer Mail annehmen
+/// und über die bekannte ingest-Pipeline einziehen lassen.
+#[derive(serde::Deserialize)]
+struct UebernahmeAnhang {
+    name: String,
+    daten: String,
+}
+
+#[derive(serde::Deserialize)]
+struct Uebernahme {
+    quote: String,
+    #[serde(default)]
+    mailtext: Option<String>,
+    #[serde(default)]
+    anhaenge: Vec<UebernahmeAnhang>,
+}
+
+async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebernahme>) -> Json<Value> {
+    use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
+    let mut ids: Vec<i64> = Vec::new();
+    for anhang in &u.anhaenge {
+        let bytes = match B64.decode(&anhang.daten) {
+            Ok(b) => b,
+            Err(e) => return Json(json!({ "fehler": format!("Anhang {}: {e}", anhang.name) })),
+        };
+        let sicher = mail::dateiname_sicher(&anhang.name);
+        let ergebnis = {
+            let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+            ingest::ingest(
+                &mut conn,
+                &zustand.konfig.data_dir,
+                &zustand.konfig.ocr.tesseract,
+                &zustand.konfig.ocr.sprachen,
+                &sicher,
+                &bytes,
+            )
+        };
+        match ergebnis {
+            Ok(e) => {
+                ids.push(e.id);
+                if !e.duplikat {
+                    if let Some(text) = &u.mailtext {
+                        if !text.is_empty() {
+                            let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                            let _ = conn.execute(
+                                "UPDATE dokument SET inhalt = ?1 WHERE id = ?2",
+                                rusqlite::params![
+                                    format!("{text}\n\n--- Mailtext ---\n{}", e.text),
+                                    e.id
+                                ],
+                            );
+                        }
+                    }
+                    let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    struktur_verschieben(&zustand, &conn, &[e.id]);
+                    vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
+                    if zustand.konfig.ai.aktiv {
+                        let z = zustand.clone();
+                        let inhalt = e.text.clone();
+                        let titel = e.titel.clone();
+                        let dokument_id = e.id;
+                        tokio::spawn(async move {
+                            ki_aufgabe(z, dokument_id, inhalt, titel).await;
+                        });
+                    }
+                }
+            }
+            Err(err) => eprintln!("Mail-Übernahme: '{}' fehlgeschlagen: {err}", anhang.name),
+        }
+    }
+    {
+        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = mail::merke_dokumente(&conn, "thunderbird", &u.quote, &ids);
+    }
+    println!("Mail-Übernahme (Thunderbird): Quote {} -> {} Dokumente", u.quote, ids.len());
+    Json(json!({ "ok": true, "uebernommen": ids.len() }))
 }
 
 /// Ein kompletter Mail-Lauf: abrufen, ingesten, Merkliste pflegen.
@@ -1583,15 +1691,33 @@ async fn mail_lauf(zustand: Geteilter) -> Result<mail::Bericht, String> {
 }
 
 async fn mail_abrufen(State(zustand): State<Geteilter>) -> Json<Value> {
-    match mail_lauf(zustand).await {
-        Ok(b) => Json(json!({
-            "ok": true,
-            "ungelesen": b.ungelesen,
-            "ueberommen": b.ueberommen,
-            "uebersprungen": b.uebersprungen,
-        })),
-        Err(fehler) => Json(json!({ "fehler": fehler })),
+    // Zieht der Server selbst (IMAP-Konfiguration plus Passwort)?
+    let imap_faehig = zustand.konfig.mail.aktiv
+        && !zustand.konfig.mail.imap_server.trim().is_empty()
+        && mail_passwort_holen(&zustand).is_some();
+    if imap_faehig {
+        return match mail_lauf(zustand).await {
+            Ok(b) => Json(json!({
+                "ok": true,
+                "quelle": "imap",
+                "ungelesen": b.ungelesen,
+                "ueberommen": b.ueberommen,
+                "uebersprungen": b.uebersprungen,
+            })),
+            Err(fehler) => Json(json!({ "fehler": fehler })),
+        };
     }
+    // Sonst geht der Auftrag an einen Runner (Thunderbird-Seite): der Knopf
+    // bleibt derselbe, nur die Hand arbeitet anders.
+    let runner_aktiv = zustand
+        .mail_runner_pol
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .map(|p| p.elapsed().as_secs() < 600)
+        .unwrap_or(false);
+    *zustand.mail_auftrag.lock().unwrap_or_else(|e| e.into_inner()) = true;
+    println!("Mail-Auftrag an Runner übergeben (Thunderbird-Weg)");
+    Json(json!({ "ok": true, "uebergeben": true, "runner_aktiv": runner_aktiv }))
 }
 
 /// Hintergrund-Poll: nur wenn [mail] aktiv ist; ohne Passwort einfach nichts tun.

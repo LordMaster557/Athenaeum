@@ -666,8 +666,11 @@ async function mailAbrufen(){
   const r = await fetch('/api/mail/abrufen', {method:'POST'}).then(r=>r.json());
   status.textContent = r.fehler
     ? 'Fehler: ' + r.fehler
-    : 'Mails abgerufen: ' + (r.ueberommen ?? 0) + ' Dokumente übernommen (' +
-      (r.ungelesen ?? 0) + ' ungelesen, ' + (r.uebersprungen ?? 0) + ' übersprungen).';
+    : r.uebergeben
+      ? 'Auftrag an den Thunderbird-Runner übergeben' +
+        (r.runner_aktiv ? ' …' : ' … (Runner noch nicht online – der Auftrag wird beim nächsten Abruf ausgeführt)')
+      : 'Mails abgerufen: ' + (r.ueberommen ?? 0) + ' Dokumente übernommen (' +
+        (r.ungelesen ?? 0) + ' ungelesen, ' + (r.uebersprungen ?? 0) + ' übersprungen).';
   await aktualisieren();
   mailStatus();
 }
