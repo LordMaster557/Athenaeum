@@ -63,8 +63,11 @@ body{
   top:0;
   backdrop-filter:blur(24px) saturate(180%);
   -webkit-backdrop-filter:blur(24px) saturate(180%);
-  background:rgba(22,16,29,.70);
-  border-bottom:1px solid var(--hairline);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 55%),
+    rgba(22,16,29,.70);
+  border-bottom:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.35);
   z-index:5;
 }
 .logo{width:68px;height:68px;display:block}
@@ -197,13 +200,14 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
 /* Karten mit feinem Glas-Registerrand */
 .karte{
   background:
-    linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 32%),
+    radial-gradient(120% 70% at 16% -12%, rgba(255,255,255,.06), transparent 60%),
+    linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 46%),
     var(--karte);
   border:1px solid var(--hairline);
-  border-top-color:rgba(217,184,120,.22);
+  border-top-color:rgba(217,184,120,.30);
   border-radius:16px;
   padding:18px 20px;
-  box-shadow:0 12px 32px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.06);
+  box-shadow:0 14px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.10);
 }
 h2{
   font-size:12.5px;
@@ -364,18 +368,23 @@ select{
   outline:none;
 }
 
+/* Dokumentenzeilen als leichte Glas-Kacheln: Abhebung vom Kartengrund. */
 .dok{
   display:flex;
   justify-content:space-between;
   align-items:center;
   gap:14px;
-  padding:12px 4px 12px 14px;
-  border-bottom:1px solid var(--hairline);
+  padding:11px 14px 11px 18px;
+  margin-bottom:6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:10px;
   position:relative;
 }
-.dok:last-child{border-bottom:none}
+.dok:last-child{margin-bottom:0}
 .dok.waehlbar{cursor:pointer}
-.dok.aktiv{background:rgba(220,184,119,.12);border-radius:10px}
+.dok.waehlbar:hover{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border-color:rgba(255,255,255,.10)}
+.dok.aktiv{background:rgba(220,184,119,.12);border-color:rgba(217,184,120,.35)}
 .dok-aktionen{display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap}
 .dok .t{font-weight:600;letter-spacing:-.1px}
 .dok .m{color:var(--sekundaer);font-size:12.5px;margin-top:2px}
