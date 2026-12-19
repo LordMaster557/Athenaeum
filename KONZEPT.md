@@ -172,3 +172,19 @@ explizitem Opt-in pro Konto/Ordner und deutlichem Datenschutzhinweis |
 - **Backup-Hinweis:** zeigt `bibliothek_pfad` ausserhalb von `daten/`, muss
   der Backup-Lauf diesen Pfad zusätzlich spiegeln; der Default liegt innerhalb
   von `daten/` und ist damit automatisch mit gesichert.
+## Stand 19.12.2026 (Feierabend)
+
+- Mail-Weg komplett: Queue-Knopf + Thunderbird-Runner, Voll-Import (Pi 116 /
+  lokal 121 Mails), sha256-Dedup ohne Dubletten; Ablage der Mails unter
+  `mail_pfad` getrennt von der Bibliothek; die Struktur-Routine ueberspringt
+  Mail-Dokumente bewusst.
+- Mails-Navigation: Konten-Leiste mit Adress-Chips und goldnem Trenner,
+  kontextabhaengige Ordner-Sidebar, nach Ordnern gruppierte Liste.
+- Adress-Ermittlung aus den Mbox-Inhalten dokumentiert
+  (ADRESSEN-ERMITTLUNG.md, inklusive Outlook-Wege fuer Nachbauer).
+- Entwicklungsphase: die lokalen Projektordner sind die Arbeitsablage
+  (Projekt-Dokumente fuer Dokumente, Projekt-Mailkonten fuer Mails), bis ein
+  Release ansteht.
+- Backlog: Mails gegengeprueft, Betreff-Platzhalter fuer Mails ohne Betreff,
+  verschachtelte Thunderbird-Unterordner, Windows-App (Tauri, Ein-Knopf),
+  Installer.

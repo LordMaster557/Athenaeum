@@ -34,8 +34,10 @@ grep nach `confirm(` liefert nur Kommentare).
 - **Sidebar (Bereiche/Typen):** bleibt oben verankert (sticky), bekommt einen
   eigenen Scrollbalken, sobald die Liste länger als der Raum ist;
   Verwalten-Modus mit Mini-Icon-Köpfen (✎  ⇆ ✕)
-- **Vorschläge-Karte:** so hoch, dass **fünf Vorschläge ohne Scrollen**
-  sichtbar sind (clamp 240–470 px) – Import-Fälle zeigen eine volle Reihe
+- **Vorschläge-Karte:** wächst mit dem Inhalt, **bewusst ohne inneren
+  Scrollbalken** (Fehlerhistorie 19.12.: aufpopfender/verschwindender Balken
+  beim Hovern); höchstens vier Vorschläge stehen inline, der Rest wartet
+  hinter „Alle … zeigen"/„Weniger zeigen" – die Seite rollt wie üblich
 - **Dokumentenliste:** bewusst lang (clamp 960–1600 px je nach Fensterhöhe),
   eigener Scrollbalken für die Zeilen; die Scroll-Länge des Hauptfensters
   richtet sich nach dieser Liste bzw. der Bereichsliste
@@ -46,8 +48,11 @@ grep nach `confirm(` liefert nur Kommentare).
 - **Responsive:** Spalten wachsen mit der Fensterbreite (Rahmen bis 1560 px,
   Vorschauspalte clamp 300–420 px); unter 900 px stapelt sich alles und die
   Seite rollt natürlich
-- **Greifzone:** rechts ein Rand von 34 px und Scrollbalken von 13 px Breite,
-  damit sich die Karten mit der Maus gut erfassen lassen
+- **Greifzone und Scrollbalken:** rechts ein Rand von 34 px; die Balken sind
+  schlanke goldene Pillen (10-px-Spalte, ~6 px sichtbar, runde Enden,
+  sanfter Hover-Übergang) als eigene Webkit-Regeln – die Standard-Property
+  `scrollbar-width` bleibt unbrennend weg, damit Chrome/Edge nicht auf den
+  auto-hide-Overlay des Betriebssystems wechseln (Fehlerhistorie 19.12.)
 
 ## 4. Ein-Knopf-Automatik (App-Akzeptanzkriterium)
 
@@ -65,7 +70,27 @@ Der Mail-Weg muss sich im Betrieb wie ein einziger Knopf anfühlen:
 - Der today nötige Helper (`tbtest --helper`) ist ausdrücklich nur die
   **Brücke bis zur App**; sobald die App den Runner trägt, tritt er zurück.
 
-## 5. Für die Windows-App
+## 5. Mail-Leiste und kontextabhängige Sidebar (Stand 19.12.)
+
+- **Zweispalter-Layout:** links das Quellen-Label („✉ Thunderbird", 200-px-
+  Spalte, größer und fetter als die Chips), dann ein goldener Trenner über
+  die volle Leistenhöhe, rechts die Postfächer-Chips in einer eigenen,
+  umbruchfähigen Spalte – umgebrochene Zeilen bleiben rechts der Trennlinie.
+- **Chips:** Breite richtet sich nach dem Namen (max. 420 px, Auslassung
+  bei sehr langen); Beschriftung die Konten-Adresse, notfalls der
+  Kontenname; Klick begrenzt die Ansicht auf das Konto, erneuter Klick hebt
+  auf. Der Knopf „Mails abrufen" bleibt immer sichtbar (Queue-Auslöser,
+  unabhängig von einer direkten IMAP-Konfiguration).
+- **Kontext-Sidebar:** Ist ein Konto gewählt, werden die „Bereiche" zu den
+  **Ordnern dieses Kontos** (Vereinigung aus Dokumenten und der vom Helper
+  gemeldeten Thunderbird-Struktur, Zähler inklusive; leere Ordner stehen mit
+  0 dabei). Verwalten/Neuanlage entfallen im Mail-Kontext. „Alle Dokumente"
+  setzt Konto- und Ordnerfilter zurück.
+- **Gruppen-Liste:** Im Mail-Kontext steht die Dokumentenliste alphabetisch
+  nach Ordnern gruppiert (Zähler in der Kopfzeile), Anhänge inklusive;
+  jeder Eintrag trägt den Chip „✉ Mail".
+
+## 6. Für die Windows-App
 
 - WebView-Variante: dieselbe `index.html` bzw. dieselben CSS-Variablen
   verwenden, damit Vertrag und Look garantiert synchron bleiben

@@ -40,13 +40,21 @@ wo es hingehört und wie es mit anderem zusammenhängt.
 
 - [x] Struktur: Bereiche, Typen, Vorschau-Panel, Upload-UX
 - [x] Bestand einlesen: Bank (115) + Privates Leben (89 Inhalte), hash-verifiziert
-- [ ] A: PDF-Seitenvorschau im UI (pdftoppm-Render, schon verfügbar)
-- [ ] B: Auto-Regeln (Schlüsselwörter → Bereich/Typ beim Upload)
-- [ ] C: LLM-Grundlage: Ollama lokal, Modellwahl, Erkennungs-Pipeline, Vorschlags-Queue
+- [x] A: PDF-Seitenvorschau im UI (pdftoppm-Render, schon verfügbar)
+- [x] B: Auto-Regeln (Schlüsselwörter → Bereich/Typ beim Upload)
+- [x] C: LLM-Grundlage: Ollama lokal, Modellwahl, Erkennungs-Pipeline, Vorschlags-Queue
 - [ ] D: Metadaten + Verknüpfungen (Beziehungstabelle Dokument↔Dokument)
-- [ ] E: Bereichsverwaltung (umbenennen, zusammenlegen, löschen – „Auto" ausmustern)
+- [x] E: Bereichsverwaltung (umbenennen, zusammenlegen, löschen – „Auto" ausmustern)
 - [ ] F: PDF-Werkzeuge (qpdf: sortieren/teilen/zusammenführen)
-- [ ] G: Backup nach pCloud (rclone, nur nach vorne)
+- [x] G: Backup nach pCloud (config-gesteuert via `scripts/backup.toml` +
+      Task-Planer; täglich + bei Anmeldung spiegelt dieser PC nach `P:\Athenaeum_Backup`)
+- [x] H: Mail-Import (19.12.): Queue-Knopf + Thunderbird-Runner, Voll-Import,
+      Adress-Struktur (`mail_pfad`), Mails-Navigation mit Konten-Leiste und
+      Ordner-Sidebar – Details in ANLEITUNG-MAIL-IMPORT.md
+- [ ] I: Windows-App (Tauri) mit Ein-Knopf-Prinzip (Runner in der App) und
+      Backup-Optionen; danach Installer
+- [ ] J: Betreff-Platzhalter für Mails ohne Betreff; verschachtelte
+      Thunderbird-Unterordner folgen mit Thunderbirds eigenem Download
 
 ## Festgelegte Grundsätze (18.12., User-Entscheidungen)
 

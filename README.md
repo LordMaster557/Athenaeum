@@ -61,6 +61,44 @@ Ohne Config gelten die eingebauten Standards in `crates/athenaeum-server/src/rul
 Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 (0 Beanstandungen, Stand 17.12.2026).
 
+## Status (19.12.2026, Feierabend)
+
+- **Mail-Weg komplett durchgearbeitet:** GUI-Knopf „Mails abrufen" legt einen
+  Auftrag in die Queue; der Thunderbird-Runner (`tbtest --helper <url>`, liest
+  die TB-Profile ohne Konten/Passwörter) holt ihn ab und liefert Mails samt
+  Anhängen an `/api/mail/uebernehmen`. Pi: 116 Mails im Voll-Import, lokal:
+  121 Mails – sha256-Vereinbarung hält Dubletten fern (0 Dubletten-Gruppen
+  in beiden DBs, geprüft).
+- **Mails-Navigation:** Leiste unter dem Kopf mit Quellen-Label („✉ Thunderbird",
+  200-px-Spalte), goldener Trenner über volle Höhe und den Konten-Chips
+  (Adressen, namengerecht breit, umbrechend in neue Zeilen). Klick filtert die
+  Ansicht; die Sidebar wird im Mail-Kontex zu den **Ordnern des Kontos**
+  (inkl. der von Thunderbird gemeldeten, noch leeren Ordner), die Liste
+  gruppiert nach Ordnern. Kennung „✉ Mail" in der Dokumentenliste.
+- **Ablage-Ordnung:** Mail-Dokumente liegen unter `mail_pfad`
+  (Pi: `/srv/athenaeum/mailkonten/<Adresse>/<Ordner>/`, lokal bis zum Release:
+  `D:\Download\Athenaeum\Projekt-Mailkonten\<Adresse>\<Ordner>/`) – getrennt
+  von der Dokumenten-Bibliothek (`bibliothek_pfad` bzw. `Projekt-Dokumente`).
+  Die Struktur-Routine überspringt Mail-Dokumente bewusst, damit die beiden
+  Ablagen sich bei jedem Start nicht in die Quere kommen.
+- **Adress-Ermittlung:** Der Helper ermittelt je Konto die Mail-Adresse aus
+  den Mbox-Inhalten (Mehrheitsentscheid über die letzten fünf Mails);
+  Rezept und Outlook-Wege in [ADRESSEN-ERMITTLUNG.md](ADRESSEN-ERMITTLUNG.md).
+- **Ein-Knopf-Akzeptanzkriterium (UI-Vertrag §4):** Ein Knopfdruck soll
+  künftig den ganzen Ablauf tragen; bis dahin ist der Helper die Brücke,
+  der Dauerlauf-Runner arbeitet jeden Auftrag automatisch ab.
+- Bestandsstand am Feierabend: Pi 362 Dokumente, lokale Test-Instanz 359 –
+  keine Dubletten, Integritäts-Check gelaufen.
+
+### Nächste Schritte (Backlog, Stand 19.12.)
+
+- Mails nochmals gegengeprüft durch den User (angekündigt für morgen)
+- Betreff-Platzhalter für Mails ohne Betreff (aus erster Textzeile)
+- Verschachtelte Thunderbird-Unterordner: folgen, sobald Thunderbird sie
+  lokal ablegt (Sidebar listet sie bereits)
+- Windows-App-Skelett (Tauri) mit Ein-Knopf-Prinzip und Backup-Optionen
+- Installer für den Einstieg fremder Systeme
+
 ## Status (18.12.2026, Abend)
 
 - Phase 0–2 erreicht, Phase 3 (Ollama) und 4 (Scanner) teilweise; live auf dem
