@@ -102,7 +102,9 @@ Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 Die Dokument-Dateien leben im Strukturbaum
 `<root>/<Bereich>/<Typ>/<id>-<sha8>-<Titel>.<endung>` und wandern automatisch
 mit, wenn sich Bereich, Typ oder Titel ändern (auch per Annahme eines
-Vorschlags). Der sha256 bleibt in der Datenbank als Rückgrat für Duplikate und
+Vorschlags). Fehlt der Typ, liegt die Datei **direkt im Bereichs-Ordner**
+(kein Platzhalter-Unterordner); fehlt der Bereich, sammelt alles unter
+„Ohne Bereich“. Der sha256 bleibt in der Datenbank als Rückgrat für Duplikate und
 Integrität; der Dateiname trägt `<id>-<sha8>` als stabilen Anker, mit dem
 manual im Betriebssystem Verschiebbares beim Serverstart wieder festgenetzt
 wird (Anlauf-Sync). Leere Ordner räumt der Dienst beim Löschen selbst weg;

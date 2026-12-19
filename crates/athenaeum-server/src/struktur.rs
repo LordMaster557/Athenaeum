@@ -11,9 +11,9 @@ use std::path::{Path, PathBuf};
 use anyhow::Context;
 use rusqlite::Connection;
 
-/// Ordnernamen, wenn etwas nicht gesetzt ist.
+/// Ordnername, wenn ein Bereich fehlt. Fehlt der Typ, gibt es keinen
+/// Unterordner: die Datei liegt dann direkt im Bereichs-Ordner.
 pub const OHNE_BEREICH: &str = "Ohne Bereich";
-pub const OHNE_TYP: &str = "Ohne Typ";
 
 /// Dateinamens-tauglich machen: Verzeichnis-Trenner und verbotene Zeichen
 /// durch Unterstrich ersetzen, Länge begrenzen, außen abschneiden.
@@ -36,7 +36,7 @@ pub fn ziel_pfad(
     id: i64,
     sha8: &str,
     bereich: &str,
-    typ: &str,
+    typ: Option<&str>,
     titel: &str,
     ext: &str,
 ) -> PathBuf {
@@ -50,7 +50,12 @@ pub fn ziel_pfad(
         datei.push('.');
         datei.push_str(ext);
     }
-    root.join(bereich).join(typ).join(format!("{id}-{sha8}-{datei}"))
+    // Ohne Typ gibt es keinen Unterordner – die Datei liegt direkt im Bereich.
+    let mut pfad = root.join(bereich);
+    if let Some(t) = typ {
+        pfad = pfad.join(t);
+    }
+    pfad.join(format!("{id}-{sha8}-{datei}"))
 }
 
 /// Erster zugewiesener Bereich (kleinste Tag-ID) oder None.
@@ -158,7 +163,7 @@ pub fn sync(conn: &Connection, root: &Path, id: i64) -> anyhow::Result<bool> {
         return Ok(false);
     };
     let bereich = erster_bereich(conn, id).unwrap_or_else(|| OHNE_BEREICH.to_string());
-    let typ = typ_name(conn, id).unwrap_or_else(|| OHNE_TYP.to_string());
+    let typ = typ_name(conn, id);
 
     // Extension aus der findbaren Datei ableiten, notfalls Alt-Pfad, sonst .bin.
     let quelle = datei_quelle(root, id, &sha, &aktueller_pfad);
@@ -174,7 +179,15 @@ pub fn sync(conn: &Connection, root: &Path, id: i64) -> anyhow::Result<bool> {
         })
         .unwrap_or_else(|| "bin".to_string());
 
-    let ziel = ziel_pfad(root, id, &sha_anker(&sha), &bereich, &typ, &titel, &ext);
+    let ziel = ziel_pfad(
+        root,
+        id,
+        &sha_anker(&sha),
+        &bereich,
+        typ.as_deref(),
+        &titel,
+        &ext,
+    );
     if ziel.exists() && aktueller_pfad.as_deref().map(Path::new) == Some(&ziel) {
         return Ok(false);
     }
@@ -252,7 +265,7 @@ mod tests {
             7,
             "abcd1234",
             "Bank",
-            "Rechnung",
+            Some("Rechnung"),
             "HUK24 Rechnung",
             "pdf",
         );
@@ -260,5 +273,11 @@ mod tests {
             p,
             PathBuf::from("/root/Bank/Rechnung/7-abcd1234-HUK24 Rechnung.pdf")
         );
+    }
+
+    #[test]
+    fn test_ziel_pfad_ohne_typ_liegt_direkt_im_bereich() {
+        let p = ziel_pfad(Path::new("/root"), 8, "deadbeef", "Strom", None, "Rechnung", "pdf");
+        assert_eq!(p, PathBuf::from("/root/Strom/8-deadbeef-Rechnung.pdf"));
     }
 }
