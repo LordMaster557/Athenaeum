@@ -25,19 +25,28 @@ $ziel = Wert "ziel"
 if (-not $ziel) { $ziel = "P:\Athenaeum_Backup\daten" }
 
 $skript = Join-Path $hier "backup-pcloud.ps1"
-# Der komplette Befehl inklusive Anführungszeichen bleibt ein einziges /TR-Argument.
-$tr_wert = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$skript`""
 
 # Gültigkeit der Zeitangabe prüfen, bevor der Planer damit konfrontiert wird.
 [datetime]::ParseExact($zeit, "HH:mm", $null) | Out-Null
 
-schtasks /Create /TN "Athenaeum-Backup" /TR $tr_wert /SC DAILY /ST $zeit /F | Out-Null
+# Beide Aufträge nativ anlegen: sauberere Argument-Übergabe und die
+# Einstellungen (Wecken, Nachholen, Batterie) lassen sich nur so setzen.
+$aktion = New-ScheduledTaskAction -Execute "powershell.exe" `
+    -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$skript`""
+
+# Täglich: weckt das Gerät bei Bedarf und holt verpasste Termine nach
+# (z. B. Schlafzustand zur gewählten Zeit); läuft auch im Batteriebetrieb.
+$ausloeser_tag = New-ScheduledTaskTrigger -Daily -At ([datetime]::Parse($zeit))
+$einstellungen_tag = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun `
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName "Athenaeum-Backup" `
+    -Action $aktion -Trigger $ausloeser_tag -Settings $einstellungen_tag -Force | Out-Null
+
 if ($anmeldung) {
-    # Anmelde-Trigger nativ: sauberere Argument-Übergabe als über schtasks.
-    $aktion = New-ScheduledTaskAction -Execute "powershell.exe" `
-        -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$skript`""
+    # Anmelde-Trigger: läuft direkt nach der Anmeldung dieses Kontos.
     $ausloeser = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-    $einstellungen = New-ScheduledTaskSettingsSet -StartWhenAvailable
+    $einstellungen = New-ScheduledTaskSettingsSet -StartWhenAvailable `
+        -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
     Register-ScheduledTask -TaskName "Athenaeum-Backup-Bei-Anmeldung" `
         -Action $aktion -Trigger $ausloeser -Settings $einstellungen -Force | Out-Null
 } else {
