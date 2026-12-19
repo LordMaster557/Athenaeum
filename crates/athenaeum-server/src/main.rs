@@ -135,7 +135,7 @@ async fn main() -> anyhow::Result<()> {
     if nachgetragen > 0 {
         println!("Mail-Herkunft: {nachgetragen} alte Importe nachgetragen");
     }
-    let umgezogen = mail_dateien_umziehen(&conn, &konfig.data_dir);
+    let umgezogen = mail_dateien_umziehen(&conn, &mail_wurzel(&konfig));
     if umgezogen > 0 {
         println!("Mail-Ablage: {umgezogen} Dateien in Mails/<Konto>/<Ordner> gezogen");
     }
@@ -1569,11 +1569,26 @@ async fn mail_auftrag_holen(State(zustand): State<Geteilter>) -> Json<Value> {
 /// Mail-Dokumente gehören in die Konto/Ordner-Struktur des Archivs:
 /// `Mails/<Konto>/<Ordner>/<id>_<Titel>`. Die Bereichs-Verschiebung bleibt
 /// den Datei-Dokumenten vorbehalten – Mail-Ordner sind keine Bereiche.
+/// Wurzel der Mail-Ablage: aus der Config (`mail_pfad`), sonst `daten/Mails`.
+fn mail_wurzel(konfig: &Config) -> std::path::PathBuf {
+    konfig.mail_pfad
+        .clone()
+        .unwrap_or_else(|| konfig.data_dir.join("Mails"))
+}
+
+/// Ordnername eines Kontos auf der Platte: die Adresse, wo sie bekannt ist
+/// (leserlich wie `kevin@perret.email`), notfalls der technische Kontoname.
+fn mail_ordner_wurzel(wurzel: &std::path::Path, addy: &str, konto: &str) -> std::path::PathBuf {
+    let name = if addy.is_empty() { konto } else { addy };
+    wurzel.join(mail::dateiname_sicher(name))
+}
+
 fn mail_datei_ablegen(
     conn: &rusqlite::Connection,
-    data_dir: &std::path::Path,
+    wurzel: &std::path::Path,
     id: i64,
     konto: &str,
+    addy: &str,
     ordner: &str,
     titel: &str,
 ) {
@@ -1588,10 +1603,7 @@ fn mail_datei_ablegen(
     if aktu.is_empty() || !alt.exists() {
         return;
     }
-    let ziel_ordner = data_dir
-        .join("Mails")
-        .join(mail::dateiname_sicher(konto))
-        .join(mail::dateiname_sicher(ordner));
+    let ziel_ordner = mail_ordner_wurzel(wurzel, addy, konto).join(mail::dateiname_sicher(ordner));
     let ziel = ziel_ordner.join(format!("{id}_{}", mail::dateiname_sicher(titel)));
     if ziel == alt {
         return;
@@ -1599,7 +1611,16 @@ fn mail_datei_ablegen(
     if std::fs::create_dir_all(&ziel_ordner).is_err() {
         return;
     }
-    if std::fs::rename(alt, &ziel).is_ok() {
+    // Umbenennen klappt nur im selben Volume; über Laufwerke hinweg wird
+    // kopiert und die Quelle entfernt (Pi: ein Volume, also echtes Rename).
+    let umgezogen = if std::fs::rename(alt, &ziel).is_ok() {
+        true
+    } else if std::fs::copy(alt, &ziel).is_ok() {
+        std::fs::remove_file(alt).is_ok()
+    } else {
+        false
+    };
+    if umgezogen {
         let _ = conn.execute(
             "UPDATE dokument SET archiv_pfad = ?1 WHERE id = ?2",
             rusqlite::params![ziel.display().to_string(), id],
@@ -1610,31 +1631,38 @@ fn mail_datei_ablegen(
 /// Altimporte (aus der Zeit vor der Mails-Ablage) in die Konto/Ordner-
 /// Struktur ziehen, damit der Dokumentenordner überall dieselbe Ordnung
 /// zeigt.
-fn mail_dateien_umziehen(conn: &rusqlite::Connection, data_dir: &std::path::Path) -> usize {
+fn mail_dateien_umziehen(conn: &rusqlite::Connection, wurzel: &std::path::Path) -> usize {
     let mut gezogen = 0;
-    let zeilen: Vec<(i64, String, String, String, String)> = conn
-        .prepare("SELECT id, archiv_pfad, mail_konto, mail_ordner, titel FROM dokument WHERE herkunft = 'mail'")
+    let zeilen: Vec<(i64, String, String, String, String, String)> = conn
+        .prepare("SELECT id, archiv_pfad, mail_konto, mail_addy, mail_ordner, titel FROM dokument WHERE herkunft = 'mail'")
         .and_then(|mut s| {
             s.query_map([], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
             })
             .map(|rows| rows.filter_map(Result::ok).collect())
         })
         .unwrap_or_default();
-    for (id, pfad, konto, ordner, titel) in zeilen {
+    for (id, pfad, konto, addy, ordner, titel) in zeilen {
         let alt = std::path::Path::new(&pfad);
         if !alt.exists() {
             continue;
         }
-        let ziel_ordner = data_dir
-            .join("Mails")
-            .join(mail::dateiname_sicher(&konto))
-            .join(mail::dateiname_sicher(&ordner));
+        let ziel_ordner = mail_ordner_wurzel(wurzel, &addy, &konto).join(mail::dateiname_sicher(&ordner));
         let ziel = ziel_ordner.join(format!("{id}_{}", mail::dateiname_sicher(&titel)));
         if ziel == alt {
             continue;
         }
-        if std::fs::create_dir_all(&ziel_ordner).is_ok() && std::fs::rename(alt, &ziel).is_ok() {
+        // Wie bei mail_datei_ablegen: Rename im selben Volume, sonst copy+remove.
+        let umgezogen_eine = if std::fs::create_dir_all(&ziel_ordner).is_err() {
+            false
+        } else if std::fs::rename(alt, &ziel).is_ok() {
+            true
+        } else if std::fs::copy(alt, &ziel).is_ok() {
+            std::fs::remove_file(alt).is_ok()
+        } else {
+            false
+        };
+        if umgezogen_eine {
             let _ = conn.execute(
                 "UPDATE dokument SET archiv_pfad = ?1 WHERE id = ?2",
                 rusqlite::params![ziel.display().to_string(), id],
@@ -1814,7 +1842,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                     let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                     kennzeichnen(&conn, e.id);
                     if !e.duplikat {
-                        mail_datei_ablegen(&conn, &zustand.konfig.data_dir, e.id, &konto_wert, &ordner_wert, &e.titel);
+                        mail_datei_ablegen(&conn, &mail_wurzel(&zustand.konfig), e.id, &konto_wert, &addy_wert, &ordner_wert, &e.titel);
                         vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                     }
                 }
@@ -1858,7 +1886,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                             );
                         }
                     }
-                    mail_datei_ablegen(&conn, &zustand.konfig.data_dir, e.id, &konto_wert, &ordner_wert, &e.titel);
+                    mail_datei_ablegen(&conn, &mail_wurzel(&zustand.konfig), e.id, &konto_wert, &addy_wert, &ordner_wert, &e.titel);
                     vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                     if zustand.konfig.ai.aktiv {
                         let z = zustand.clone();
@@ -1937,7 +1965,7 @@ async fn mail_lauf(zustand: Geteilter) -> Result<mail::Bericht, String> {
                          WHERE id = ?4",
                         rusqlite::params![cfg.imap_server, cfg.ordner, fund.quote, e.id],
                     );
-                    mail_datei_ablegen(&conn, &zustand.konfig.data_dir, e.id, &cfg.imap_server, &cfg.ordner, &e.titel);
+                    mail_datei_ablegen(&conn, &mail_wurzel(&zustand.konfig), e.id, &cfg.imap_server, "", &cfg.ordner, &e.titel);
                     vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                     if zustand.konfig.ai.aktiv {
                         let z = zustand.clone();

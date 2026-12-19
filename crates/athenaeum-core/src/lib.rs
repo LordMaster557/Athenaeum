@@ -18,6 +18,12 @@ pub struct Config {
     /// beim Start alle Dokumente um (Migration).
     #[serde(default)]
     pub bibliothek_pfad: Option<PathBuf>,
+    /// Wurzel der Mail-Ablage: Mails liegen unter
+    /// `<mail_pfad>/<Adresse oder Konto>/<Ordner>/…`. None = `data_dir/Mails`.
+    /// Wie bei `bibliothek_pfad`: Wechselt der Pfad, zieht der Dienst beim
+    /// Start alle Mails um (Migration).
+    #[serde(default)]
+    pub mail_pfad: Option<PathBuf>,
     /// Watch-Ordner, deren neue Dateien automatisch ingestet werden.
     pub watch_dirs: Vec<PathBuf>,
     /// OCR-Einstellungen.
@@ -43,6 +49,7 @@ impl Default for Config {
             bind: "0.0.0.0".into(),
             data_dir: PathBuf::from("daten"),
             bibliothek_pfad: None,
+            mail_pfad: None,
             watch_dirs: vec![PathBuf::from("eingang")],
             ocr: OcrConfig::default(),
             ai: AiConfig::default(),
