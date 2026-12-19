@@ -68,12 +68,17 @@ body{
 }
 .mail-leiste[hidden]{display:none}
 /* Quellen-Label (Thunderbird; künftige Quellen wie Outlook bekommen je eine
-   eigene Leiste darunter). */
+   eigene Leiste darunter): größer als die Chips, mit Trenner rechts davon. */
 .mail-leiste .leiste-quelle{
-  flex:none;display:inline-flex;align-items:center;gap:6px;
-  padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;
+  flex:none;display:inline-flex;align-items:center;gap:8px;
+  padding:8px 18px;border-radius:999px;font-size:14px;font-weight:700;
   color:var(--akzent);border:1px solid rgba(217,184,120,.45);
   background:rgba(217,184,120,.08);
+}
+/* Optischer Trenner zwischen Quelle und Postfächern. */
+.mail-leiste .leiste-trenner{
+  flex:none;width:1px;height:30px;
+  background:rgba(255,255,255,.16);margin:0 12px;
 }
 /* Die Postfächer bleiben einzeln klickbar (Filter auf dieses Postfach);
    ihre Breite richtet sich nach dem Namen, nicht nach der Fensterbreite. */
@@ -642,7 +647,10 @@ async function aktualisieren(){
     kopfBereiche.textContent = 'Ordner · ' + (addyMap.get(mailKontoFilter) || mailKontoFilter);
     verwaltungKnopf.hidden = true;
     bereichNeu.hidden = true;
-    const ordner = [...new Set(dieses.map(d=>d.mail_ordner||'(ohne Ordner)'))].sort();
+    // Ordner aus den Dokumenten plus die vom Runner gemeldete Struktur –
+    // so zeigt das Konto auch vor dem ersten Import seine Ordner.
+    const gemeldet = (dok.mail_ordner||[]).filter(o=>o.konto===mailKontoFilter).map(o=>o.ordner);
+    const ordner = [...new Set([...dieses.map(d=>d.mail_ordner||'(ohne Ordner)'), ...gemeldet])].sort();
     document.getElementById('nav-bereiche').innerHTML =
       `<div class="navitem ${mailOrdnerFilter===null?'aktiv':''}" onclick="filterOrdner(null)"><span>Alle Ordner</span><span class="zahl">${dieses.length}</span></div>` +
       (ordner.length ? ordner.map(o => {
@@ -666,7 +674,7 @@ async function aktualisieren(){
   const leiste = document.getElementById('mail-leiste');
   leiste.hidden = konten.length === 0;
   leiste.innerHTML = konten.length
-    ? '<span class="leiste-quelle">✉ Thunderbird</span>' + konten.map(k => {
+    ? '<span class="leiste-quelle">✉ Thunderbird</span><span class="leiste-trenner"></span>' + konten.map(k => {
         const anzahl = mails.filter(d=>(d.mail_konto||'thunderbird')===k).length;
         const addy = addyMap.get(k) || k;
         return `<button class="chip konto-chip ${mailKontoFilter===k?'aktiv':''}" title="${fluchter(addy)} (${fluchter(k)}) – Ansicht begrenzen, erneuter Klick zeigt alle Dokumente" onclick="filterMail('${k.replace(/'/g,'')}')">✉ ${fluchter(addy)} · ${anzahl}</button>`;

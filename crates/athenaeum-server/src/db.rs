@@ -75,6 +75,14 @@ CREATE TABLE IF NOT EXISTS mail_konten (
     konto TEXT PRIMARY KEY,
     addy  TEXT NOT NULL DEFAULT ''
 );
+
+-- Die Ordnerstruktur je Konto (vom Runner gemeldet), damit die Sidebar
+-- auch Konten mit noch nicht importierten Mails vollständig zeigt.
+CREATE TABLE IF NOT EXISTS mail_ordner (
+    konto  TEXT NOT NULL,
+    ordner TEXT NOT NULL,
+    PRIMARY KEY (konto, ordner)
+);
 "#;
 
 pub fn oeffnen_und_schema(db_pfad: &std::path::Path) -> anyhow::Result<Connection> {

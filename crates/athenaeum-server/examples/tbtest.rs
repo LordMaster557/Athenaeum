@@ -438,6 +438,21 @@ async fn main() -> anyhow::Result<()> {
                 continue;
             }
             let name = konto.file_name().to_string_lossy().to_string();
+            // Die Ordnerstruktur des Kontos melden (auch ohne Importe).
+            let ordner: Vec<String> = std::fs::read_dir(&konto.path())?
+                .filter_map(|e| e.ok())
+                .map(|e| e.file_name().to_string_lossy().to_string())
+                .filter(|n| !n.ends_with(".msf") && !n.ends_with(".sbd") && !n.starts_with("msgFilterRules"))
+                .collect();
+            let r_ordner: serde_json::Value = client
+                .post(format!("{url}/api/mail/ordner"))
+                .json(&serde_json::json!({ "konto": name, "ordner": ordner }))
+                .send()
+                .await?
+                .json()
+                .await
+                .unwrap_or_default();
+            println!("{name} → Ordner gemeldet: {}", r_ordner["ordner"].as_u64().unwrap_or(0));
             let addy = addy_aus_konto(&konto.path()).unwrap_or_default();
             if addy.is_empty() {
                 println!("{name} → keine Adresse ermittelbar");

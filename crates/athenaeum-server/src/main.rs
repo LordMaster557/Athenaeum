@@ -226,6 +226,7 @@ async fn main() -> anyhow::Result<()> {
             post(mail_uebernehmen).layer(DefaultBodyLimit::max(100 * 1024 * 1024)),
         )
         .route("/api/mail/addy", post(mail_addy_setzen))
+        .route("/api/mail/ordner", post(mail_ordner_setzen))
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
         .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))
@@ -315,7 +316,17 @@ async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
             .map(|rows| rows.filter_map(Result::ok).collect())
         })
         .unwrap_or_default();
-    Json(json!({ "dokumente": zeilen, "mail_konten": konten }))
+    // Die gemeldete Ordnerstruktur je Konto (Sidebar auch ohne Importe).
+    let ordner: Vec<Value> = conn
+        .prepare("SELECT konto, ordner FROM mail_ordner ORDER BY konto, ordner")
+        .and_then(|mut s| {
+            s.query_map([], |r| {
+                Ok(json!({ "konto": r.get::<_, String>(0)?, "ordner": r.get::<_, String>(1)? }))
+            })
+            .map(|rows| rows.filter_map(Result::ok).collect())
+        })
+        .unwrap_or_default();
+    Json(json!({ "dokumente": zeilen, "mail_konten": konten, "mail_ordner": ordner }))
 }
 
 /// Volltextsuche über FTS5: /api/suche?q=...
@@ -1605,6 +1616,30 @@ struct Uebernahme {
     /// Die Adresse des Kontos (für die Mail-Leiste), wenn der Runner sie kennt.
     #[serde(default)]
     addy: Option<String>,
+}
+
+/// Ordnerstruktur eines Kontos vom Runner übernehmen: ersetzt die bisherige
+/// Liste für dieses Konto, damit die Sidebar Konten mit noch leeren
+/// Importen vollständig zeigt.
+async fn mail_ordner_setzen(State(zustand): State<Geteilter>, Json(felder): Json<Value>) -> Json<Value> {
+    let konto = felder.get("konto").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let ordner: Vec<String> = felder
+        .get("ordner")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|v| v.as_str()).map(|s| s.to_string()).collect())
+        .unwrap_or_default();
+    if konto.is_empty() {
+        return Json(json!({ "fehler": "konto fehlt" }));
+    }
+    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let _ = conn.execute("DELETE FROM mail_ordner WHERE konto = ?1", rusqlite::params![konto]);
+    for o in &ordner {
+        let _ = conn.execute(
+            "INSERT OR IGNORE INTO mail_ordner (konto, ordner) VALUES (?1, ?2)",
+            rusqlite::params![konto, o],
+        );
+    }
+    Json(json!({ "ok": true, "ordner": ordner.len() }))
 }
 
 /// Adress-Nachtrag des Runners: füllt alle Dokumente eines Kontos, deren
