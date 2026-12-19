@@ -212,10 +212,13 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
    rollt das Hauptfenster darüber hinweg – die Scroll-Länge richtet sich
    nach dieser Liste bzw. der Bereichsliste. */
 #liste-karte{height:clamp(960px, calc(100vh + 200px), 1600px);overflow-y:auto}
-/* Vorschaufenster: ruhige Säule, bleibt beim Rollen oben; endet mit einem
-   wenig Luft unter den Buttons bzw. wird bei sehr hohem Inhalt begrenzt
-   und rollt intern. */
-#detail-karte{position:sticky;top:12px;height:auto;max-height:calc(100vh - 140px);overflow-y:auto}
+/* Vorschaufenster: ruhige Säule bis knapp unter den Bildschirmrand; ist der
+   Inhalt kürzer, rutschen die Buttons (Original öffnen / Löschen / Schließen)
+   per Flex nach unten ans Ende – genau bis zum unteren Bild. Bei sehr hohem
+   Inhalt begrenzt die Säule und rollt intern. */
+#detail-karte{position:sticky;top:12px;height:calc(100vh - 150px);overflow-y:auto;display:flex;flex-direction:column}
+#detail-inhalt{flex:1;display:flex;flex-direction:column;min-height:0}
+#detail-inhalt > div:last-child{margin-top:auto;padding-top:12px}
 @media(max-width:900px){
   .dokbereich{grid-template-columns:1fr;flex:none}
   .layout{height:auto;overflow:visible}
