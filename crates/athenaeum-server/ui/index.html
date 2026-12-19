@@ -198,7 +198,7 @@ button.chip:hover{filter:brightness(1.15)}
 button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(--akzent)}
 .chip-zeile{margin-top:8px}
 
-.haupt{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px;height:100%;min-height:0}
+.haupt{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}
 .haupt > .karte{flex-shrink:0}
 /* Vorschläge: fünf Einträge sollen ohne Scrollen passen (Import-Fälle). */
 #vorschlaege-karte{max-height:clamp(240px, 46vh, 470px);overflow-y:auto}
@@ -208,10 +208,10 @@ button.chip.aktiv{background:var(--akzent);color:var(--tinte);border-color:var(-
 /* Spalten wachsen mit der Fensterbreite mit: Liste so breit wie möglich,
    Vorschau zwischen 300 und 420 px – das Fenster bleibt gut gefüllt. */
 .dokbereich{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px, 30%, 420px);gap:18px;align-items:start}
-/* Dateiliste: endet an der Linie knapp vor dem unteren Rand; alles
-   Längere rollt in der Karte selbst, das Hauptfenster bleibt ruhig. */
-.dokbereich{flex:1;min-height:0}
-#liste-karte{height:100%;min-height:0;overflow-y:auto}
+/* Dateiliste: bewusst lang (ca. doppelter Kasten); reicht sie über den Rand,
+   rollt das Hauptfenster darüber hinweg – die Scroll-Länge richtet sich
+   nach dieser Liste bzw. der Bereichsliste. */
+#liste-karte{height:clamp(960px, calc(100vh + 200px), 1600px);overflow-y:auto}
 /* Vorschaufenster: ruhige Säule, bleibt beim Rollen oben; endet mit einem
    wenig Luft unter den Buttons bzw. wird bei sehr hohem Inhalt begrenzt
    und rollt intern. */
