@@ -68,6 +68,13 @@ CREATE TRIGGER IF NOT EXISTS dokument_lo AFTER DELETE ON dokument BEGIN
 END;
 
 INSERT OR IGNORE INTO dokument_typ (name) VALUES ('Rechnung'), ('Vertrag'), ('Bank'), ('Versicherung'), ('Sonstiges');
+
+-- Bekannte Mail-Konten (Name + ermittelte Adresse), unabhängig davon, ob
+-- schon Dokumente vorliegen: die Mail-Leiste zeigt jedes bekannte Konto.
+CREATE TABLE IF NOT EXISTS mail_konten (
+    konto TEXT PRIMARY KEY,
+    addy  TEXT NOT NULL DEFAULT ''
+);
 "#;
 
 pub fn oeffnen_und_schema(db_pfad: &std::path::Path) -> anyhow::Result<Connection> {

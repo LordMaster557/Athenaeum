@@ -626,16 +626,23 @@ async function aktualisieren(){
   // Mail-Leiste: die Postfächer von links nach rechts; ein Klick schaltet
   // die Liste auf dieses Postfach (erneuter Klick: alle Dokumente).
   const mails = (dok.dokumente||[]).filter(d=>d.herkunft==='mail');
-  const konten = [...new Set(mails.map(d=>d.mail_konto||'thunderbird'))].sort();
+  // Konten aus der Tabelle (auch ohne Dokumente) mit den aus den Mails
+  // vereinigen; die Adresse bevorzugt aus der Tabelle, notfalls aus dem
+  // Dokument, notfalls der Kontename.
+  const addyMap = new Map();
+  for (const k of dok.mail_konten || []) addyMap.set(k.konto, k.addy || '');
+  for (const d of mails) {
+    const k = d.mail_konto || 'thunderbird';
+    if (!addyMap.has(k)) addyMap.set(k, '');
+    if (!addyMap.get(k) && d.mail_addy) addyMap.set(k, d.mail_addy);
+  }
+  const konten = [...addyMap.keys()].sort();
   const leiste = document.getElementById('mail-leiste');
   leiste.hidden = konten.length === 0;
   leiste.innerHTML = konten.length
     ? '<span class="leiste-quelle">✉ Thunderbird</span>' + konten.map(k => {
-        const dieses = mails.filter(d=>(d.mail_konto||'thunderbird')===k);
-        const anzahl = dieses.length;
-        // Anzeige: die Adresse des Kontos, falls der Runner sie kennt –
-        // sonst der Kontename als Notnagel.
-        const addy = (dieses.find(d=>d.mail_addy)||{}).mail_addy || k;
+        const anzahl = mails.filter(d=>(d.mail_konto||'thunderbird')===k).length;
+        const addy = addyMap.get(k) || k;
         return `<button class="chip konto-chip ${mailKontoFilter===k?'aktiv':''}" title="${fluchter(addy)} (${fluchter(k)}) – Ansicht begrenzen, erneuter Klick zeigt alle Dokumente" onclick="filterMail('${k.replace(/'/g,'')}')">✉ ${fluchter(addy)} · ${anzahl}</button>`;
       }).join('')
     : '';

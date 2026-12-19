@@ -305,7 +305,17 @@ async fn liste(State(zustand): State<Geteilter>) -> Json<Value> {
         })
         .map(|rows| rows.filter_map(Result::ok).collect())
         .unwrap_or_default();
-    Json(json!({ "dokumente": zeilen }))
+    // Bekannte Konten für die Mail-Leiste – auch ohne Dokumente.
+    let konten: Vec<Value> = conn
+        .prepare("SELECT konto, addy FROM mail_konten ORDER BY konto")
+        .and_then(|mut s| {
+            s.query_map([], |r| {
+                Ok(json!({ "konto": r.get::<_, String>(0)?, "addy": r.get::<_, String>(1)? }))
+            })
+            .map(|rows| rows.filter_map(Result::ok).collect())
+        })
+        .unwrap_or_default();
+    Json(json!({ "dokumente": zeilen, "mail_konten": konten }))
 }
 
 /// Volltextsuche über FTS5: /api/suche?q=...
@@ -1612,6 +1622,14 @@ async fn mail_addy_setzen(State(zustand): State<Geteilter>, Json(felder): Json<V
             rusqlite::params![addy, konto],
         )
         .unwrap_or(0);
+    // Das Konto bleibt der Leiste bekannt, auch wenn noch keine Dokumente
+    // dazu gehören; eine gepflegte Adresse wird nie überschrieben.
+    let _ = conn.execute(
+        "INSERT INTO mail_konten (konto, addy) VALUES (?1, ?2)
+         ON CONFLICT(konto) DO UPDATE SET addy =
+           CASE WHEN excluded.addy <> '' THEN excluded.addy ELSE mail_konten.addy END",
+        rusqlite::params![konto, addy],
+    );
     Json(json!({ "ok": true, "aktualisiert": aktualisiert }))
 }
 
@@ -1631,11 +1649,20 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
     };
     // Geschwister-Dokumente desselben Kontos mitziehen, solange leer: die
     // Adress-Nachlage gilt dem Konto, nicht der einzelnen Mail.
-    if !addy_wert.is_empty() {
+    {
         let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        if !addy_wert.is_empty() {
+            let _ = conn.execute(
+                "UPDATE dokument SET mail_addy = ?1 WHERE mail_konto = ?2 AND mail_addy = ''",
+                rusqlite::params![addy_wert, konto_wert],
+            );
+        }
+        // Konto der Leiste bekannt machen (Adresse darf leer sein).
         let _ = conn.execute(
-            "UPDATE dokument SET mail_addy = ?1 WHERE mail_konto = ?2 AND mail_addy = ''",
-            rusqlite::params![addy_wert, konto_wert],
+            "INSERT INTO mail_konten (konto, addy) VALUES (?1, ?2)
+             ON CONFLICT(konto) DO UPDATE SET addy =
+               CASE WHEN excluded.addy <> '' THEN excluded.addy ELSE mail_konten.addy END",
+            rusqlite::params![konto_wert, addy_wert],
         );
     }
 
