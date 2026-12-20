@@ -269,6 +269,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/config/master/status", get(config_master_status))
         .route("/api/config/master/setzen", post(config_master_setzen))
         .route("/api/config/master/entsperren", post(config_master_entsperren))
+        .route("/api/config/master/aendern", post(config_master_aendern))
         .route("/api/config/pfade", get(config_pfade_holen).post(config_pfade_speichern))
         .route("/api/config/ordner", get(config_ordner_listen))
         .route("/api/backup/archiv", get(backup_archiv_stream))
@@ -2481,6 +2482,72 @@ async fn config_master_entsperren(
     };
     *zustand.master.lock().unwrap() = Some(klar);
     Json(json!({ "ok": true }))
+}
+
+/// Liest Salt/IV/Blob/MAC aus der [master]-Tafel.
+fn master_blob_lese(data_dir: &std::path::Path) -> Option<(Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>)> {
+    let tafel = master_tafel(data_dir)?;
+    let salt = unhex_bytes(tafel.get("salt")?.as_str()?)?;
+    let iv = unhex_bytes(tafel.get("iv")?.as_str()?)?;
+    let ct = unhex_bytes(tafel.get("blob")?.as_str()?)?;
+    let mac = unhex_bytes(tafel.get("mac")?.as_str()?)?;
+    Some((salt, iv, ct, mac))
+}
+
+/// Master-Passwort aendern: das aktuelle Passwort prueft den Blob, danach
+/// wird dasselbe Geheimnis mit dem neuen Material neu verschluesselt.
+async fn config_master_aendern(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let aktuell = felder.get("aktuell").and_then(|v| v.as_str()).unwrap_or("");
+    let neu = felder.get("neu").and_then(|v| v.as_str()).unwrap_or("");
+    if neu.chars().count() < 8 {
+        return Json(json!({ "fehler": "Neues Master-Passwort mindestens 8 Zeichen" }));
+    }
+    let Some((salt_alt, iv_alt, ct, gespeicherter_mac)) =
+        master_blob_lese(&zustand.konfig.data_dir)
+    else {
+        return Json(json!({ "fehler": "Kein Master-Passwort gesetzt" }));
+    };
+    let mut iv_feld = [0u8; 16];
+    if iv_alt.len() != 16 {
+        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
+    }
+    iv_feld.copy_from_slice(&iv_alt);
+    let (schluessel_alt, mac_schluessel_alt) = master_material(aktuell, salt_alt.as_slice());
+    let gerechnet = master_mac(&mac_schluessel_alt, &iv_feld, &ct);
+    if gerechnet.as_slice() != gespeicherter_mac.as_slice() {
+        return Json(json!({ "fehler": "Aktuelles Master-Passwort falsch" }));
+    }
+    let Some(klar) = cbc_entschluesseln(&schluessel_alt, &iv_feld, &ct) else {
+        return Json(json!({ "fehler": "Blob konnte nicht entschuesselt werden" }));
+    };
+    let mut rng = rand::thread_rng();
+    let mut salt_neu = [0u8; 16];
+    let mut iv_neu = [0u8; 16];
+    use rand::RngCore;
+    rng.fill_bytes(&mut salt_neu);
+    rng.fill_bytes(&mut iv_neu);
+    let (schluessel_neu, mac_schluessel_neu) = master_material(neu, &salt_neu);
+    let ct_neu = cbc_verschluesseln(&schluessel_neu, &iv_neu, &klar);
+    let mac_neu = master_mac(&mac_schluessel_neu, &iv_neu, &ct_neu);
+    if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
+        if let Some(tabelle) = wert.as_table_mut() {
+            let mut master_tafel = toml::Table::new();
+            master_tafel.insert("salt".to_string(), toml::Value::String(hex_bytes(&salt_neu)));
+            master_tafel.insert("iv".to_string(), toml::Value::String(hex_bytes(&iv_neu)));
+            master_tafel.insert("blob".to_string(), toml::Value::String(hex_bytes(&ct_neu)));
+            master_tafel.insert("mac".to_string(), toml::Value::String(hex_bytes(&mac_neu)));
+            tabelle.insert("master".to_string(), toml::Value::Table(master_tafel));
+        }
+    }) {
+        return Json(json!({ "fehler": e.to_string() }));
+    }
+    Json(json!({
+        "ok": true,
+        "hinweis": "Das neue Master-Passwort auf jedem Rechner neu hinterlegen.",
+    }))
 }
 
 /// Die Konfigurations-Seiten der App: gleiche Origin wie die API, damit

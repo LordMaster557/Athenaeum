@@ -79,6 +79,30 @@
     <div class="status" id="status-setzen"></div>
   </div>
 
+  <div class="karte" id="karte-aendern">
+    <h2>Master-Passwort ändern</h2>
+    <p class="hinweis">Wechselt das Master-Passwort: das Geheimnis bleibt dasselbe, nur der Blob
+    wird mit dem neuen Material neu verschlüsselt. Danach das neue Master-Passwort auf jedem
+    Rechner neu hinterlegen – der alte Eintrag im Anmeldespeicher passt dann nicht mehr.</p>
+    <label>Aktuelles Master-Passwort</label>
+    <div class="zeile-pass">
+      <input type="password" id="master-aktuell" maxlength="64">
+      <button class="auge" id="auge-aktuell" title="Passwort ein-/ausblenden">👁</button>
+    </div>
+    <label>Neues Master-Passwort (mindestens 8 Zeichen)</label>
+    <div class="zeile-pass">
+      <input type="password" id="master-neu" maxlength="64">
+      <button class="auge" id="auge-neu" title="Passwort ein-/ausblenden">👁</button>
+    </div>
+    <label>Neues Master-Passwort wiederholen</label>
+    <div class="zeile-pass">
+      <input type="password" id="master-neu-wiederholen" maxlength="64">
+      <button class="auge" id="auge-neu-wiederholen" title="Passwort ein-/ausblenden">👁</button>
+    </div>
+    <button id="aendern">Master-Passwort ändern</button>
+    <div class="status" id="status-aendern"></div>
+  </div>
+
   <div class="karte">
     <h2>Auf diesem Rechner hinterlegen</h2>
     <p class="hinweis">Legt das Master-Passwort im Windows-Anmeldespeicher dieses Benutzers ab
@@ -126,6 +150,9 @@ function auge_binden(input_id, knopf_id) {
 auge_binden('master-setzen', 'auge-setzen');
 auge_binden('master-wiederholen', 'auge-wiederholen');
 auge_binden('master-hinterlegen', 'auge-hinterlegen');
+auge_binden('master-aktuell', 'auge-aktuell');
+auge_binden('master-neu', 'auge-neu');
+auge_binden('master-neu-wiederholen', 'auge-neu-wiederholen');
 feld('setzen').onclick = async () => {
   const master = feld('master-setzen').value;
   const wiederholung = feld('master-wiederholen').value;
@@ -140,6 +167,24 @@ feld('setzen').onclick = async () => {
     : (r.ok ? 'Gesetzt – die Klartext-Felder auf dem Server wurden geleert.' : 'Keine Antwort vom Server.');
   feld('master-setzen').value = '';
   feld('master-wiederholen').value = '';
+  zustand();
+};
+feld('aendern').onclick = async () => {
+  const aktuell = feld('master-aktuell').value;
+  const neu = feld('master-neu').value;
+  const wiederholung = feld('master-neu-wiederholen').value;
+  if (neu !== wiederholung) {
+    feld('status-aendern').textContent = 'Die beiden neuen Einträge sind nicht gleich – bitte prüfen.';
+    return;
+  }
+  feld('status-aendern').textContent = '…';
+  const r = await api('POST', '/api/config/master/aendern', { aktuell, neu });
+  feld('status-aendern').textContent = r.fehler
+    ? ('Fehler: ' + r.fehler)
+    : (r.ok ? ('Geändert. ' + (r.hinweis || '')) : 'Keine Antwort vom Server.');
+  feld('master-aktuell').value = '';
+  feld('master-neu').value = '';
+  feld('master-neu-wiederholen').value = '';
   zustand();
 };
 feld('hinterlegen').onclick = async () => {
