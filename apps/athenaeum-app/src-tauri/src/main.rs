@@ -99,20 +99,20 @@ fn main() {
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,
             // Konfiguration, Hilfe.
-            let reload = MenuItem::with_id(app, "neu-laden", "Oberflaeche neu laden", true, None::<&str>)?;
-            let drucker = MenuItem::with_id(app, "cfg-drucker", "Drucker/Scanner…", true, None::<&str>)?;
-            let postfaecher = MenuItem::with_id(app, "cfg-mail", "Postfächer…", true, None::<&str>)?;
-            let gmail = MenuItem::with_id(app, "cfg-gmail", "G-Mail…", true, None::<&str>)?;
-            let dokus = MenuItem::with_id(app, "hilfe-dokus", "Dokus…", true, None::<&str>)?;
+            let reload = MenuItem::with_id(app, "neu-laden", "Oberfläche neu laden", true, None::<&str>)?;
+            let drucker = MenuItem::with_id(app, "cfg-drucker", "Drucker/Scanner", true, None::<&str>)?;
+            let postfaecher = MenuItem::with_id(app, "cfg-mail", "Postfächer", true, None::<&str>)?;
+            let dokus = MenuItem::with_id(app, "hilfe-dokus", "Dokus", true, None::<&str>)?;
             let hilfe = Submenu::with_items(app, "Hilfe", true, &[&dokus])?;
-            let konfig = Submenu::with_items(
-                app,
-                "Konfiguration",
-                true,
-                &[&drucker, &postfaecher, &gmail],
-            )?;
+            // E-Mails konfiguriert man zentral (Postfaecher); ein eigener
+            // G-Mail-Punkt waere eine Dopplung und fehlt daher bewusst.
+            let konfig = Submenu::with_items(app, "Konfiguration", true, &[&drucker, &postfaecher])?;
             let menue = Menu::with_items(app, &[&reload, &konfig, &hilfe])?;
-            app.set_menu(menue)?;
+            // Das Menueband gehoert nur dem Hauptfenster; Hilfs- und
+            // Konfigurationsfenster bleiben ohne doppelte Leiste.
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.set_menu(menue);
+            }
 
             // Oberflaeche: die Shell-Seite (dist/index.html) bettet die
             // Server-UI per iframe ein – der iframe laeuft in der Server-
@@ -189,7 +189,6 @@ fn main() {
                 "Konfiguration · Drucker/Scanner",
             ),
             "cfg-mail" => seite_server(app, "cfg-mail", "mail", "Konfiguration · Postfächer"),
-            "cfg-gmail" => seite_server(app, "cfg-gmail", "gmail", "Konfiguration · G-Mail"),
             "hilfe-dokus" => seite_oeffnen(
                 app,
                 "hilfe",

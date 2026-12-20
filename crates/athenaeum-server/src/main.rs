@@ -1746,7 +1746,6 @@ async fn config_seite(Path(name): Path<String>) -> axum::response::Html<&'static
     match name {
         "printer" => axum::response::Html(include_str!("../ui/config-printer.html")),
         "mail" => axum::response::Html(include_str!("../ui/config-mail.html")),
-        "gmail" => axum::response::Html(include_str!("../ui/config-gmail.html")),
         _ => axum::response::Html("<h1>Seite unbekannt</h1>"),
     }
 }

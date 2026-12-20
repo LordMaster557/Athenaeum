@@ -55,6 +55,9 @@ wo es hingehört und wie es mit anderem zusammenhängt.
       Backup-Optionen; danach Installer
 - [ ] J: Betreff-Platzhalter für Mails ohne Betreff; verschachtelte
       Thunderbird-Unterordner folgen mit Thunderbirds eigenem Download
+- [ ] K: User-Dokus ansprechend aufbereiten (die App-Hilfe zeigt aktuell
+      Plain-Text-Snapshots) und anschließend deutsche Übersetzung,
+      Wortfindung und Grammatik durchgehen (User-Wunsch, 20.12.)
 
 ## Festgelegte Grundsätze (18.12., User-Entscheidungen)
 
