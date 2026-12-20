@@ -33,6 +33,7 @@
   button:hover { background:rgba(217,184,120,.22); }
   button.klein { padding:4px 12px; font-size:12.5px; }
   #status { margin-top:10px; font-size:13.5px; min-height:18px; }
+  .standard { color:var(--gedimmt); font-size:12.5px; margin-top:4px; line-height:1.5; }
 </style>
 </head>
 <body>
@@ -73,7 +74,10 @@
     <label>Ordner</label>
     <input type="text" id="k-ordner" value="INBOX">
     <label>Passwort (leer lassen = Konto bleibt aus)</label>
-    <input type="password" id="k-passwort">
+    <input type="password" id="k-passwort" maxlength="64">
+    <div class="standard">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
+    Zahlen und Groß-/Kleinschreibung (max. 64 Zeichen). Umlaute und Sonderzeichen sind
+    unterstützt. Aufbewahrung am besten im Passwortmanager – nie im Klartext am Schreibtisch.</div>
     <label><input type="checkbox" id="k-aktiv" style="width:auto" checked> Abruf aktiv</label>
     <button id="k-speichern">Postfach speichern</button>
   </div>

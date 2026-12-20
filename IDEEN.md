@@ -58,6 +58,11 @@ wo es hingehört und wie es mit anderem zusammenhängt.
 - [ ] K: User-Dokus ansprechend aufbereiten (die App-Hilfe zeigt aktuell
       Plain-Text-Snapshots) und anschließend deutsche Übersetzung,
       Wortfindung und Grammatik durchgehen (User-Wunsch, 20.12.)
+- [ ] L: Standardpfade für Neu-Installationen plattformbasiert ableiten
+      (Daten-Ordner an der Installationsstelle bzw. Plattform-Konvention,
+      Bibliothek und Mail-Ablage per Selbsterkennung daraus; Projekt-
+      pfaden wie auf diesem Rechner nur über explizite Config) – Installer-
+      Etappe (User-Wunsch, 20.12.)
 
 ## Festgelegte Grundsätze (18.12., User-Entscheidungen)
 

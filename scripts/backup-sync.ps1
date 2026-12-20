@@ -53,7 +53,10 @@ if ($cfg.verschluesseln) {
     $iv = New-Object byte[] 16
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($salt)
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($iv)
-    $ableiter = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($cfg.passwort, $salt, 200000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+    # Passwort bewusst als UTF-8-Bytes uebergeben: so leitet PBKDF2
+    # unabhaengig von PowerShell-Version oder System-Encoding gleich ab.
+    $pw_bytes = [System.Text.Encoding]::UTF8.GetBytes($cfg.passwort)
+    $ableiter = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($pw_bytes, $salt, 200000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
     $material = $ableiter.GetBytes(64)
     $schluessel = $material[0..31]
     $mac_schluessel = $material[32..63]

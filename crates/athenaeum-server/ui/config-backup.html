@@ -28,7 +28,7 @@
   }
   button:hover { background:rgba(217,184,120,.22); }
   #status { margin-top:10px; font-size:13.5px; min-height:18px; }
-  .standard { color:var(--gedimmt); font-size:12.5px; margin-top:4px; }
+  .standard { color:var(--gedimmt); font-size:12.5px; margin-top:4px; line-height:1.5; }
   ol { margin:6px 0 0 18px; padding:0; font-size:13.5px; line-height:1.6; }
 </style>
 </head>
@@ -63,7 +63,11 @@
     </div>
     <label><input type="checkbox" id="verschluesseln" style="width:auto"> Sicherungen verschlüsseln</label>
     <label>Passwort für die Verschlüsselung</label>
-    <input type="password" id="passwort">
+    <input type="password" id="passwort" maxlength="64">
+    <div class="standard">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
+    Zahlen und Groß-/Kleinschreibung (max. 64 Zeichen). Umlaute und Sonderzeichen sind
+    unterstützt. Aufbewahrung am besten im Passwortmanager – ohne dieses Passwort ist die
+    Sicherung später nicht zu öffnen.</div>
   </div>
 
   <div class="karte">

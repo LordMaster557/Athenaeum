@@ -1895,6 +1895,13 @@ async fn config_imap_speichern(
     if name.is_empty() || server.is_empty() || benutzer.is_empty() {
         return Json(json!({ "fehler": "name, server und benutzer werden gebraucht" }));
     }
+    // Passwort-Laenge begrenzen: 64 Zeichen halten die Empfehlung ein und
+    // verhindern versehentliches Ausfuellen ganzer Passwort-Saetze.
+    if let Some(p) = passwort.as_ref() {
+        if p.chars().count() > 64 {
+            return Json(json!({ "fehler": "Passwort max. 64 Zeichen" }));
+        }
+    }
     let mut eintrag = toml::map::Map::new();
     eintrag.insert("name".to_string(), toml::Value::String(name.clone()));
     eintrag.insert("server".to_string(), toml::Value::String(server.clone()));
@@ -2207,6 +2214,11 @@ async fn config_backup_speichern(
     }
     if verschluesseln && passwort.as_ref().map(|p| p.is_empty()).unwrap_or(true) {
         return Json(json!({ "fehler": "Verschlüsselung braucht ein Passwort" }));
+    }
+    if let Some(p) = passwort.as_ref() {
+        if p.chars().count() > 64 {
+            return Json(json!({ "fehler": "Passwort max. 64 Zeichen" }));
+        }
     }
     if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
         if let Some(tabelle) = wert.as_table_mut() {

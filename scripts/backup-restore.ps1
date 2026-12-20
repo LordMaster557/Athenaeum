@@ -34,7 +34,9 @@ if ($vershluesselt) {
     $chiffre = $all_bytes[($kopf.Length + 32)..($mac_start - 1)]
     # MAC erst nach der Entschluesselung pruefen (Encrypt-then-MAC): Fehler
     # frueher kosten nur Zeit, aber keine Klarheit.
-    $ableiter = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($Passwort, $salt, 200000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+    # Wie beim Sync: UTF-8-Bytes fuer ein versionsunabhaengiges PBKDF2.
+    $pw_bytes = [System.Text.Encoding]::UTF8.GetBytes($Passwort)
+    $ableiter = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($pw_bytes, $salt, 200000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
     $material = $ableiter.GetBytes(64)
     $mac_schluessel = $material[32..63]
     $schluessel = $material[0..31]
