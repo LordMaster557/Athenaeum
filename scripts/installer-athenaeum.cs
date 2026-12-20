@@ -24,7 +24,10 @@ static class AthenaeumSetup
     static readonly Color Karte = Color.FromArgb(34, 26, 46);
     static readonly Color Gold = Color.FromArgb(212, 175, 106);
     static readonly Color Hell = Color.FromArgb(232, 226, 240);
-    static readonly Color Gedaempft = Color.FromArgb(154, 143, 168);
+    // Fliesstext: bewusst heller als das alte Gedaempft - Kontrast fuer
+    // lange Absaetze ist Pflicht, nicht Zierde.
+    static readonly Color Gedaempft = Color.FromArgb(196, 189, 208);
+    static readonly Color Deaktiviert = Color.FromArgb(138, 130, 152);
 
     static Form form;
     static Label lblSchritt, lblTitel;
@@ -81,6 +84,17 @@ static class AthenaeumSetup
             new[] { "log_server", "Starte Server: {0} (PID {1})" },
             new[] { "log_fertig", "Installation abgeschlossen." },
             new[] { "fehler_ziel", "Bitte einen Zielpfad waehlen." },
+            new[] { "werk_intro", "Athenaeum fuer bestimmte Aufgaben mit externen Werkzeugen - erst das hier, dann der Check:" },
+            new[] { "werk_ocr", "tesseract - OCR-Textebene fuer durchsuchbare Dokumente" },
+            new[] { "werk_vorschau", "pdftoppm (poppler) - Vorschaubild der ersten Seite" },
+            new[] { "werk_pdf", "qpdf - PDF-Werkzeuge: Teilen, Umbauen, Zusammenfuehren" },
+            new[] { "werk_scan", "scanimage (sane-airscan) - treiberloser Scanner-Pull" },
+            new[] { "master_label_neu", "Master-Passwort (neu, mindestens 8 Zeichen)" },
+            new[] { "master_label_wieder", "Master-Passwort wiederholen" },
+            new[] { "master_feld_hinweis", "Beide Felder leer lassen, um den Schritt zu ueberspringen - das Master-Passwort laesst sich auch beim ersten Start in der App-Maske Sicherheit setzen. Beim Installieren wird es verschluesselt in der Maschinen-Config abgelegt (athenaeum-lokal.toml, Sektion [master])." },
+            new[] { "log_master", "Schreibe Master-Passwort-Konfiguration: {0}" },
+            new[] { "master_fehler_lang", "Master-Passwort zu kurz (mindestens 8 Zeichen) - uebersprungen." },
+            new[] { "master_fehler_abweich", "Master-Passwoerter stimmen nicht ueberein - uebersprungen." },
         });
         Add("en", new[] {
             new[] { "schritt", "Step {0} of 7" },
@@ -119,6 +133,17 @@ static class AthenaeumSetup
             new[] { "log_server", "Starting server: {0} (PID {1})" },
             new[] { "log_fertig", "Installation complete." },
             new[] { "fehler_ziel", "Please choose a target path." },
+            new[] { "werk_intro", "Athenaeum uses external tools for specific tasks - first this, then the check:" },
+            new[] { "werk_ocr", "tesseract - OCR text layer for searchable documents" },
+            new[] { "werk_vorschau", "pdftoppm (poppler) - preview image of the first page" },
+            new[] { "werk_pdf", "qpdf - PDF tools: split, rebuild, merge" },
+            new[] { "werk_scan", "scanimage (sane-airscan) - driverless scanner pull" },
+            new[] { "master_label_neu", "Master password (new, at least 8 characters)" },
+            new[] { "master_label_wieder", "Repeat master password" },
+            new[] { "master_feld_hinweis", "Leave both fields empty to skip this step - the master password can also be set at first start in the app's Security mask. When installing, it is deposited encrypted in the machine config (athenaeum-lokal.toml, section [master])." },
+            new[] { "log_master", "Writing master password configuration: {0}" },
+            new[] { "master_fehler_lang", "Master password too short (at least 8 characters) - skipped." },
+            new[] { "master_fehler_abweich", "Master passwords do not match - skipped." },
         });
         Add("zh", new[] {
             new[] { "schritt", "第 {0} / 7 步" },
@@ -157,6 +182,17 @@ static class AthenaeumSetup
             new[] { "log_server", "启动服务器：{0}（PID {1}）" },
             new[] { "log_fertig", "安装完成。" },
             new[] { "fehler_ziel", "请选择目标路径。" },
+            new[] { "werk_intro", "Athenaeum 对特定任务使用外部工具 – 先看这里，再运行检查：" },
+            new[] { "werk_ocr", "tesseract – OCR 文本层，使文档可搜索" },
+            new[] { "werk_vorschau", "pdftoppm（poppler）– 首页预览图" },
+            new[] { "werk_pdf", "qpdf – PDF 工具：拆分、重建、合并" },
+            new[] { "werk_scan", "scanimage（sane-airscan）– 无驱动扫描仪拉取" },
+            new[] { "master_label_neu", "主密码（新，至少 8 个字符）" },
+            new[] { "master_label_wieder", "重复主密码" },
+            new[] { "master_feld_hinweis", "两个字段都留空即可跳过此步骤 – 主密码也可以在首次启动时的应用安全页面中设置。安装时会加密存入机器配置（athenaeum-lokal.toml，[master] 节）。" },
+            new[] { "log_master", "写入主密码配置：{0}" },
+            new[] { "master_fehler_lang", "主密码太短（至少 8 个字符）– 已跳过。" },
+            new[] { "master_fehler_abweich", "主密码不一致 – 已跳过。" },
         });
         Add("ja", new[] {
             new[] { "schritt", "ステップ {0} / 7" },
@@ -195,6 +231,17 @@ static class AthenaeumSetup
             new[] { "log_server", "サーバー起動：{0}（PID {1}）" },
             new[] { "log_fertig", "インストール完了。" },
             new[] { "fehler_ziel", "目標パスを選択してください。" },
+            new[] { "werk_intro", "Athenaeum は特定のタスクに外部ツールを使用します – まずこちら、その後がチェック：" },
+            new[] { "werk_ocr", "tesseract – 検索可能な文書のための OCR テキスト層" },
+            new[] { "werk_vorschau", "pdftoppm（poppler）– 最初のページのプレビュー画像" },
+            new[] { "werk_pdf", "qpdf – PDF ツール：分割、再構築、結合" },
+            new[] { "werk_scan", "scanimage（sane-airscan）– ドライバーなしスキャナー pull" },
+            new[] { "master_label_neu", "マスターパスワード（新規、8 文字以上）" },
+            new[] { "master_label_wieder", "マスターパスワードを繰り返し" },
+            new[] { "master_feld_hinweis", "両方の欄を空のままにするとこのステップをスキップします – マスター パスワードは初回起動時のアプリのセキュリティ画面でも設定できます。インストール時に暗号化してマシン設定（athenaeum-lokal.toml、[master] セクション）に保管されます。" },
+            new[] { "log_master", "マスターパスワード設定を書き込み：{0}" },
+            new[] { "master_fehler_lang", "マスター パスワードが短すぎます（8 文字以上）– スキップしました。" },
+            new[] { "master_fehler_abweich", "マスター パスワードが一致しません – スキップしました。" },
         });
     }
 
@@ -210,6 +257,79 @@ static class AthenaeumSetup
     static string Format(string k, params object[] a)
     {
         return string.Format(T(k), a);
+    }
+
+    // ------------------------------------------------------------ Master-Krypto
+    // Die Tafel schreibt dieselbe Form wie der Server (salt/iv/blob/mac als
+    // Hex unter [master] in athenaeum-lokal.toml); der blob traegt das
+    // migrierte Geheimnis (leer), das Master-Passwort leitet nur die
+    // Schluessel ab - genau wie im Serverkern.
+
+    static byte[] HmacSchluessel(byte[] key, byte[] data)
+    {
+        using (var h = new System.Security.Cryptography.HMACSHA256(key)) return h.ComputeHash(data);
+    }
+
+    static byte[] Anhaengen(byte[] a, byte[] b)
+    {
+        var r = new byte[a.Length + b.Length];
+        Array.Copy(a, 0, r, 0, a.Length);
+        Array.Copy(b, 0, r, a.Length, b.Length);
+        return r;
+    }
+
+    static string Hexen(byte[] b)
+    {
+        var sb = new StringBuilder();
+        foreach (byte x in b) sb.Append(x.ToString("x2"));
+        return sb.ToString();
+    }
+
+    /// Die 64 Bytes Schluesselmaterial: pro Block 0/1 eine HMAC-Kette ueber
+    /// 200 000 Runden (salt || Block-Nummer als Start, danach xor-Hopscotch).
+    static void MasterMaterial(string master, byte[] salt, out byte[] verschluesselung, out byte[] macSchluessel)
+    {
+        byte[] key = Encoding.UTF8.GetBytes(master);
+        var material = new byte[64];
+        for (int block = 0; block < 2; block++)
+        {
+            byte[] t = HmacSchluessel(key, Anhaengen(salt, new byte[] { (byte)(block >> 24), (byte)(block >> 16), (byte)(block >> 8), (byte)block }));
+            for (int runde = 1; runde < 200000; runde++)
+            {
+                byte[] naechster = HmacSchluessel(key, t);
+                for (int j = 0; j < 32; j++) t[j] ^= naechster[j];
+            }
+            Array.Copy(t, 0, material, block * 32, 32);
+        }
+        verschluesselung = new byte[32];
+        macSchluessel = new byte[32];
+        Array.Copy(material, 0, verschluesselung, 0, 32);
+        Array.Copy(material, 32, macSchluessel, 0, 32);
+    }
+
+    static string MasterTafel(string master)
+    {
+        byte[] salt = new byte[16];
+        byte[] iv = new byte[16];
+        using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+        {
+            rng.GetBytes(salt);
+            rng.GetBytes(iv);
+        }
+        byte[] enc, mack;
+        MasterMaterial(master, salt, out enc, out mack);
+        byte[] ct;
+        using (var aes = System.Security.Cryptography.Aes.Create())
+        {
+            aes.Key = enc;
+            aes.IV = iv;
+            aes.Mode = System.Security.Cryptography.CipherMode.CBC;
+            aes.Padding = System.Security.Cryptography.PaddingMode.PKCS7;
+            using (var transform = aes.CreateEncryptor())
+                ct = transform.TransformFinalBlock(new byte[0], 0, 0);
+        }
+        byte[] mac = HmacSchluessel(mack, Anhaengen(iv, ct));
+        return "[master]\r\nsalt = \"" + Hexen(salt) + "\"\r\niv = \"" + Hexen(iv) + "\"\r\nblob = \"" + Hexen(ct) + "\"\r\nmac = \"" + Hexen(mac) + "\"\r\n";
     }
 
     /// Eine eingebettete Ressource (csc /resource) als Bytes; null, wenn
@@ -328,8 +448,15 @@ static class AthenaeumSetup
     static void Seite3()
     {
         ClearPanel();
-        MakeLabel(T("werk_t_text"), 0, 90, Gedaempft);
-        MakeButton(T("werk_pruefen"), new Point(0, 100), new Size(200, 30), delegate {
+        // Erst das Was und Warum, dann der Check: die Werkzeug-Liste steht
+        // vor dem Knopf, nicht hinter ihm.
+        MakeLabel(T("werk_t_text"), 0, 60, Gedaempft);
+        MakeLabel(T("werk_intro"), 0, 66, Hell);
+        MakeLabel(T("werk_ocr"), 0, 92, Gedaempft);
+        MakeLabel(T("werk_vorschau"), 0, 114, Gedaempft);
+        MakeLabel(T("werk_pdf"), 0, 136, Gedaempft);
+        MakeLabel(T("werk_scan"), 0, 158, Gedaempft);
+        MakeButton(T("werk_pruefen"), new Point(0, 190), new Size(200, 30), delegate {
             Log(T("werk_ergebnis"));
             foreach (string w in new[] { "tesseract", "pdftoppm", "qpdf", "scanimage" })
             {
@@ -350,10 +477,41 @@ static class AthenaeumSetup
         });
     }
 
+    static TextBox masterTxt1, masterTxt2;
+
     static void Seite4()
     {
         ClearPanel();
-        MakeLabel(T("master_t_text"), 0, 180, Gedaempft);
+        MakeLabel(T("master_t_text"), 0, 0, Gedaempft);
+        MakeLabel(T("master_feld_hinweis"), 0, 70, Gedaempft);
+        var l1 = new Label();
+        l1.Location = new Point(0, 148);
+        l1.Size = new Size(420, 22);
+        l1.Text = T("master_label_neu");
+        l1.ForeColor = Gold;
+        l1.Font = new Font("Segoe UI", 9.5f);
+        panInhalt.Controls.Add(l1);
+        masterTxt1 = new TextBox();
+        masterTxt1.Location = new Point(0, 172);
+        masterTxt1.Size = new Size(320, 26);
+        masterTxt1.UseSystemPasswordChar = true;
+        masterTxt1.BackColor = Color.FromArgb(27, 21, 38);
+        masterTxt1.ForeColor = Hell;
+        panInhalt.Controls.Add(masterTxt1);
+        var l2 = new Label();
+        l2.Location = new Point(0, 204);
+        l2.Size = new Size(420, 22);
+        l2.Text = T("master_label_wieder");
+        l2.ForeColor = Gold;
+        l2.Font = new Font("Segoe UI", 9.5f);
+        panInhalt.Controls.Add(l2);
+        masterTxt2 = new TextBox();
+        masterTxt2.Location = new Point(0, 228);
+        masterTxt2.Size = new Size(320, 26);
+        masterTxt2.UseSystemPasswordChar = true;
+        masterTxt2.BackColor = Color.FromArgb(27, 21, 38);
+        masterTxt2.ForeColor = Hell;
+        panInhalt.Controls.Add(masterTxt2);
     }
 
     static void Seite5()
@@ -426,6 +584,30 @@ static class AthenaeumSetup
             File.WriteAllText(config, "port = 8420\r\nbind = \"0.0.0.0\"\r\ndata_dir = \"daten\"\r\n[scan]\r\naktiv = false\r\n", new UTF8Encoding(false));
         }
         i++; balken.Value = 100 * i / schritte;
+        // Master-Passwort: nur wenn beide Felder gefuellt und gleich und
+        // lang genug; sonst ehrlich uebersprungen mit Meldung im Protokoll.
+        string pw1 = masterTxt1 != null ? masterTxt1.Text : "";
+        string pw2 = masterTxt2 != null ? masterTxt2.Text : "";
+        if (!string.IsNullOrEmpty(pw1) || !string.IsNullOrEmpty(pw2))
+        {
+            if (pw1.Length < 8 || pw1 != pw2)
+            {
+                Log(pw1.Length < 8 ? T("master_fehler_lang") : T("master_fehler_abweich"));
+            }
+            else
+            {
+                string lokal = Path.Combine(zielAth, "daten", "athenaeum-lokal.toml");
+                if (!File.Exists(lokal))
+                {
+                    Log(Format("log_master", lokal));
+                    File.WriteAllText(lokal, MasterTafel(pw1), new UTF8Encoding(false));
+                }
+                else
+                {
+                    Log("  athenaeum-lokal.toml existiert bereits - Master uebersprungen.");
+                }
+            }
+        }
         string knpfad = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Athenaeum.lnk");
         Log(Format("log_verknuepfung", knpfad));
         try
@@ -474,6 +656,9 @@ static class AthenaeumSetup
         }
         knZurueck.Text = T("zurueck");
         knZurueck.Enabled = schritt > 0 && schritt < 6;
+        // Deaktivierte Knöpfe bleiben sichtbar ordentlich statt verblassen.
+        knZurueck.ForeColor = knZurueck.Enabled ? Gold : Deaktiviert;
+        knZurueck.FlatAppearance.BorderColor = knZurueck.Enabled ? Gold : Deaktiviert;
         knAbbrechen.Text = T("abbrechen");
         knWeiter.Text = schritt == 5 ? T("installieren") : (schritt == 6 ? T("fertig_knopf") : T("weiter"));
     }
