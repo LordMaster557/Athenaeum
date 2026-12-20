@@ -1,4 +1,4 @@
-﻿// Athenaeum-Setup: der grafische Installer als echte WinForms-Exe (csc-
+// Athenaeum-Setup: der grafische Installer als echte WinForms-Exe (csc-
 // Build, kein Konsolenfenster). Jeder Schritt ein Panel, Sprachwahl auf der
 // ersten Seite, Werkzeug-Check, Live-Protokoll und Fortschrittsbalken; die
 // letzte Seite ist "Installieren". Transparenz vor Tempo: jeder Schritt
@@ -699,7 +699,7 @@ static class AthenaeumSetup
             Log(Format("log_config", config));
             File.WriteAllText(config, "port = 8420\r\nbind = \"0.0.0.0\"\r\ndata_dir = \"daten\"\r\n[scan]\r\naktiv = false\r\n", new UTF8Encoding(false));
         }
-        i++; balken.Value = 100 * i / schritte;
+        i++; balken.Value = Math.Min(100, 100 * i / schritte);
         // Master-Passwort: nur wenn beide Felder gefuellt und gleich und
         // lang genug; sonst ehrlich uebersprungen mit Meldung im Protokoll.
         string pw1 = masterTxt1 != null ? masterTxt1.Text : "";
@@ -737,7 +737,7 @@ static class AthenaeumSetup
             lnk.Save();
         }
         catch (Exception e) { Log("  Kuerzel fehlgeschlagen: " + e.Message); }
-        i++; balken.Value = 100 * i / schritte;
+        i++; balken.Value = Math.Min(100, 100 * i / schritte);
         if (serverStart)
         {
             string exe = Path.Combine(zielAth, "server", "athenaeum-server.exe");
