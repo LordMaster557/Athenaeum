@@ -1,0 +1,21 @@
+[package]
+name = "athenaeum-runner"
+version.workspace = true
+edition.workspace = true
+
+# Der Thunderbird-Runner als gemeinsame Crate: der Konsolen-Helfer (Example
+# `tbtest`) und künftige Träger (Windows-App) nutzen denselben Code für
+# Profil-Finden, Ordnerstruktur, Adress-Ermittlung und Liefer-Schleife.
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+mailparse = "0.15"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { workspace = true }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+
+[[example]]
+name = "tbtest"
+path = "examples/tbtest.rs"

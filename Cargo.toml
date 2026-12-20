@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/athenaeum-core", "crates/athenaeum-server"]
+members = ["crates/athenaeum-core", "crates/athenaeum-server", "crates/athenaeum-runner"]
 
 [workspace.package]
 version = "0.1.0"

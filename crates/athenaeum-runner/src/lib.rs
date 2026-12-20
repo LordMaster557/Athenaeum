@@ -1,23 +1,17 @@
-//! Test- und Runner-Werkzeug für den Thunderbird-Weg (read-only am Profil!).
+//! Der Thunderbird-Runner von Athenaeum als gemeinsame Crate.
 //!
-//! Zwei Modi:
-//!   Scan (Zeigen, was drin liegt):
-//!     cargo run -p athenaeum-server --example tbtest
-//!     cargo run -p athenaeum-server --example tbtest -- --extrahieren <ordner>
-//!   Runner (Aufträge vom Pi holen, Thunderbird lesen, Lieferung senden):
-//!     cargo run -p athenaeum-server --example tbtest -- --helper http://192.0.2.10:8420
-//!     ... mit --einmal nur ein Durchlauf (Test).
-//!
-//! Der Pfad zum ImapMail-Ordner wird automatisch gesucht (APPDATA) oder als
-//! Argument gesetzt. Geschrieben wird ausschließlich in den eigenen
-//! Statusordner (%APPDATA%\Athenaeum\tbhelper) – nie ins Thunderbird-Profil.
+//! Gelesen wird ausschließlich am Thunderbird-Profil (read-only am Profil!),
+//! geschrieben wird nur in den eigenen Statusordner
+//! (`%APPDATA%\Athenaeum\tbhelper`). Träger dieser Crate sind der
+//! Konsolen-Helfer (Example `tbtest`) und künftige runner tragende
+//! Anwendungen (die Windows-App nach dem Ein-Knopf-Vertrag).
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use mailparse::MailHeaderMap;
 use std::path::{Path, PathBuf};
 
 /// mbox in einzelne Nachrichten schneiden: jede Zeile „From …" beginnt eine.
-fn mbox_teile(bytes: &[u8]) -> Vec<&[u8]> {
+pub fn mbox_teile(bytes: &[u8]) -> Vec<&[u8]> {
     let mut teile: Vec<&[u8]> = Vec::new();
     let mut pos = 0usize;
     let mut start: Option<usize> = None;
@@ -37,7 +31,7 @@ fn mbox_teile(bytes: &[u8]) -> Vec<&[u8]> {
 }
 
 /// Anhänge einer Mail einsammeln (attachment ja, Inline-Bilder nein).
-fn anhaenge(parsed: &mailparse::ParsedMail) -> Vec<(String, Vec<u8>)> {
+pub fn anhaenge(parsed: &mailparse::ParsedMail) -> Vec<(String, Vec<u8>)> {
     let mut funde: Vec<(String, Vec<u8>)> = Vec::new();
     for part in parsed.parts() {
         if part.ctype.mimetype.starts_with("multipart/") {
@@ -69,7 +63,7 @@ fn anhaenge(parsed: &mailparse::ParsedMail) -> Vec<(String, Vec<u8>)> {
     funde
 }
 
-fn header(parsed: &mailparse::ParsedMail, name: &str) -> String {
+pub fn header(parsed: &mailparse::ParsedMail, name: &str) -> String {
     parsed
         .get_headers()
         .get_first_value(name)
@@ -79,7 +73,7 @@ fn header(parsed: &mailparse::ParsedMail, name: &str) -> String {
 }
 
 /// Mailtext: text/plain bevorzugen, sonst HTML entkleidet.
-fn mail_text(parsed: &mailparse::ParsedMail) -> String {
+pub fn mail_text(parsed: &mailparse::ParsedMail) -> String {
     let mut plain = String::new();
     let mut html = String::new();
     for part in parsed.parts() {
@@ -112,7 +106,7 @@ fn mail_text(parsed: &mailparse::ParsedMail) -> String {
 }
 
 /// Standardpfad des ersten Thunderbird-Profils suchen.
-fn profil_finden() -> Option<PathBuf> {
+pub fn profil_finden() -> Option<PathBuf> {
     let appdata = std::env::var("APPDATA").ok()?;
     let profiles = Path::new(&appdata).join("Thunderbird").join("Profiles");
     let ordner = std::fs::read_dir(profiles).ok()?;
@@ -127,19 +121,20 @@ fn profil_finden() -> Option<PathBuf> {
 
 /// Eine Mail-Zeile für den Runner: Quote, Betreff, Text, Anhänge – plus
 /// Konto und Ordner, damit der Server sie in der Navigation sortieren kann.
-struct RunnerFund {
-    quote: String,
-    betreff: String,
-    mailtext: String,
-    anhaenge: Vec<(String, Vec<u8>)>,
-    konto: String,
-    ordner: String,
+#[derive(Clone)]
+pub struct RunnerFund {
+    pub quote: String,
+    pub betreff: String,
+    pub mailtext: String,
+    pub anhaenge: Vec<(String, Vec<u8>)>,
+    pub konto: String,
+    pub ordner: String,
     /// Die Adresse des Kontos (für die Mail-Leiste), wenn ermittelbar.
-    addy: String,
+    pub addy: String,
 }
 
 /// Erste Mail-Adresse in einem Header-Wert (ohne Regex-Kram).
-fn eroute_adresse(wert: &str) -> Option<String> {
+pub fn eroute_adresse(wert: &str) -> Option<String> {
     let zeichen: Vec<char> = wert.chars().collect();
     let i = zeichen.iter().position(|c| *c == '@')?;
     let ok_lokal = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '%' | '+' | '-');
@@ -163,7 +158,7 @@ fn eroute_adresse(wert: &str) -> Option<String> {
 /// Die Ordnernamen eines Kontos so, wie Thunderbird sie zeigt: auch Ordner,
 /// die nur als .msf-Beschreibung existieren (noch keine lokale Mail), tauchen
 /// auf – die Struktur soll zum Thunderbird-Ordnerbaum passen.
-fn konto_ordner_namen(konto_pfad: &Path) -> Vec<String> {
+pub fn konto_ordner_namen(konto_pfad: &Path) -> Vec<String> {
     let mut gesehen = std::collections::BTreeSet::new();
     if let Ok(eintraege) = std::fs::read_dir(konto_pfad) {
         for eintrag in eintraege.filter_map(|e| e.ok()) {
@@ -182,7 +177,9 @@ fn konto_ordner_namen(konto_pfad: &Path) -> Vec<String> {
 
 /// Die Adresse aus der letzten Mail einer Datei: eingehende Mails nennen
 /// im `To:` die eigene Adresse, im Sent-Ordner steht sie im `From:`.
-fn addy_aus_datei(pfad: &Path, sent_aehnlich: bool) -> anyhow::Result<Option<String>> {
+/// Mehrheitsentscheid über die letzten fünf Mails, damit keine
+/// Noreply- oder Listen-Adresse aus einer Mehr-Empfänger-Zeile gewinnt.
+pub fn addy_aus_datei(pfad: &Path, sent_aehnlich: bool) -> anyhow::Result<Option<String>> {
     use std::io::{Read, Seek, SeekFrom};
     let laenge = std::fs::metadata(pfad)?.len();
     // Fenster stufenweise_weit: riesige Anhänge am Dateiende können den
@@ -195,9 +192,6 @@ fn addy_aus_datei(pfad: &Path, sent_aehnlich: bool) -> anyhow::Result<Option<Str
         datei.read_to_end(&mut buf)?;
         let text = String::from_utf8_lossy(&buf);
         let zeilen: Vec<&str> = text.lines().collect();
-        // Die letzten fünf mbox-Trenner: jede Mail dahinter liefert einen
-        // Adress-Kandidaten; am Ende gewinnt die Adresse, die öfter
-        // vorkommt (bei Privatpost ist das der eigenen).
         let mut trenner: Vec<usize> = Vec::new();
         for (i, z) in zeilen.iter().enumerate().rev() {
             if z.starts_with("From ") {
@@ -237,7 +231,7 @@ fn addy_aus_datei(pfad: &Path, sent_aehnlich: bool) -> anyhow::Result<Option<Str
 
 /// Die Adresse eines Kontos: INBOX und Sent zuerst (da ist die eigene
 /// Adresse am sichersten), notfalls ein beliebiger anderer Ordner.
-fn addy_aus_konto(konto_pfad: &Path) -> anyhow::Result<String> {
+pub fn addy_aus_konto(konto_pfad: &Path) -> anyhow::Result<String> {
     let mut dateien: Vec<PathBuf> = std::fs::read_dir(konto_pfad)?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
@@ -279,7 +273,8 @@ fn addy_aus_konto(konto_pfad: &Path) -> anyhow::Result<String> {
     Ok(String::new())
 }
 
-fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
+/// Alle nicht gemerkten Mails aller Konten einlesen.
+pub fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
     let mut funde: Vec<RunnerFund> = Vec::new();
     for konto in std::fs::read_dir(imap_wurzel)? {
         let konto = konto?;
@@ -328,9 +323,33 @@ fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
     Ok(funde)
 }
 
-/// Runner-Modus: Aufträge vom Pi holen, Thunderbird lesen, liefern.
-/// `limit` bremst den ersten Lauf (Test): höchstens so viele neue Mails.
-async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()> {
+/// Ordnerstruktur jedes Kontos an den Server melden (auch vor dem ersten
+/// Import), damit die Sidebar jederzeit die Thunderbird-Struktur zeigt.
+pub async fn ordner_melden(
+    client: &reqwest::Client,
+    url: &str,
+    imap_wurzel: &Path,
+) -> anyhow::Result<()> {
+    for konto in std::fs::read_dir(imap_wurzel)? {
+        let konto = konto?;
+        if !konto.path().is_dir() {
+            continue;
+        }
+        let name = konto.file_name().to_string_lossy().to_string();
+        let ordner = konto_ordner_namen(&konto.path());
+        let _ = client
+            .post(format!("{url}/api/mail/ordner"))
+            .json(&serde_json::json!({ "konto": name, "ordner": ordner }))
+            .send()
+            .await;
+    }
+    Ok(())
+}
+
+/// Runner-Schleife: Aufträge vom Server holen, Thunderbird lesen, liefern.
+/// `limit` bremst einen Lauf (Test): höchstens so viele neue Mails.
+/// Merktliste pro Ziel unter `%APPDATA%\Athenaeum\tbhelper`.
+pub async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()> {
     let client = reqwest::Client::new();
     let appdata = std::env::var("APPDATA").unwrap_or_else(|_| ".".into());
     let status_ordner = Path::new(&appdata).join("Athenaeum").join("tbhelper");
@@ -351,21 +370,7 @@ async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()
         .ok_or_else(|| anyhow::anyhow!("Thunderbird-ImapMail-Ordner nicht gefunden"))?;
     println!("Runner läuft für {url} – Profil: {}", imap_wurzel.display());
 
-    // Die Ordnerstruktur jedes Kontos melden (auch vor dem ersten Import),
-    // damit die Sidebar jederzeit die komplette Thunderbird-Struktur zeigt.
-    for konto in std::fs::read_dir(&imap_wurzel)? {
-        let konto = konto?;
-        if !konto.path().is_dir() {
-            continue;
-        }
-        let name = konto.file_name().to_string_lossy().to_string();
-        let ordner = konto_ordner_namen(&konto.path());
-        let _ = client
-            .post(format!("{url}/api/mail/ordner"))
-            .json(&serde_json::json!({ "konto": name, "ordner": ordner }))
-            .send()
-            .await;
-    }
+    ordner_melden(&client, url, &imap_wurzel).await?;
     println!("Ordnerstruktur gemeldet.");
 
     loop {
@@ -432,164 +437,6 @@ async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()
             break;
         }
         tokio::time::sleep(std::time::Duration::from_secs(30)).await;
-    }
-    Ok(())
-}
-
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let mut argumente = std::env::args().skip(1);
-    let mut extrahieren: Option<PathBuf> = None;
-    let mut pfad_argument: Option<PathBuf> = None;
-    let mut helper_url: Option<String> = None;
-    let mut einmal = false;
-    let mut limit = 0usize;
-    let mut addy_test = false;
-    let mut addy_update = false;
-    while let Some(a) = argumente.next() {
-        match a.as_str() {
-            "--extrahieren" => extrahieren = argumente.next().map(PathBuf::from),
-            "--helper" => helper_url = argumente.next(),
-            "--einmal" => einmal = true,
-            "--limit" => limit = argumente.next().and_then(|z| z.parse().ok()).unwrap_or(0),
-            "--addy-test" => addy_test = true,
-            "--addy-update" => addy_update = true,
-            anderes => pfad_argument = Some(PathBuf::from(anderes)),
-        }
-    }
-    // Adress-Nachtrag: ermittelt je Konto die Adresse und meldet sie dem
-    // Server, damit auch Bestand ohne Adresse nachvollziehbar wird.
-    if addy_update {
-        let Some(url) = helper_url else {
-            eprintln!("--addy-update braucht --helper <url>");
-            return Ok(());
-        };
-        let wurzel = match pfad_argument {
-            Some(p) if p.is_dir() => p,
-            _ => profil_finden().ok_or_else(|| anyhow::anyhow!("Thunderbird-ImapMail-Ordner nicht gefunden"))?,
-        };
-        let client = reqwest::Client::new();
-        for konto in std::fs::read_dir(&wurzel)? {
-            let konto = konto?;
-            if !konto.path().is_dir() {
-                continue;
-            }
-            let name = konto.file_name().to_string_lossy().to_string();
-            // Die Ordnerstruktur des Kontos melden (auch ohne Importe).
-            let ordner = konto_ordner_namen(&konto.path());
-            let r_ordner: serde_json::Value = client
-                .post(format!("{url}/api/mail/ordner"))
-                .json(&serde_json::json!({ "konto": name, "ordner": ordner }))
-                .send()
-                .await?
-                .json()
-                .await
-                .unwrap_or_default();
-            println!("{name} → Ordner gemeldet: {}", r_ordner["ordner"].as_u64().unwrap_or(0));
-            let addy = addy_aus_konto(&konto.path()).unwrap_or_default();
-            if addy.is_empty() {
-                println!("{name} → keine Adresse ermittelbar");
-                continue;
-            }
-            let r: serde_json::Value = client
-                .post(format!("{url}/api/mail/addy"))
-                .json(&serde_json::json!({ "konto": name, "addy": addy }))
-                .send()
-                .await?
-                .json()
-                .await
-                .unwrap_or_default();
-            println!("{name} → {addy} (Dokumente nachgezogen: {})", r["aktualisiert"].as_u64().unwrap_or(0));
-        }
-        return Ok(());
-    }
-    if let Some(url) = helper_url {
-        return helper_loop(&url, einmal, limit).await;
-    }
-    // Reiner Sichttest: zeigt je Konto die ermittelte Adresse, ohne zu liefern.
-    if addy_test {
-        let wurzel = match pfad_argument {
-            Some(p) if p.is_dir() => p,
-            _ => profil_finden().ok_or_else(|| anyhow::anyhow!("Thunderbird-ImapMail-Ordner nicht gefunden"))?,
-        };
-        for konto in std::fs::read_dir(&wurzel)? {
-            let konto = konto?;
-            if !konto.path().is_dir() {
-                continue;
-            }
-            let name = konto.file_name().to_string_lossy().to_string();
-            println!("{name} → {}", addy_aus_konto(&konto.path()).unwrap_or_default());
-        }
-        return Ok(());
-    }
-
-    let imap_wurzel = match pfad_argument {
-        Some(p) if p.is_dir() => p,
-        _ => profil_finden().ok_or_else(|| anyhow::anyhow!("Thunderbird-ImapMail-Ordner nicht gefunden"))?,
-    };
-    println!("Lesend auf: {}\n", imap_wurzel.display());
-
-    let mut gesamt_mails = 0usize;
-    let mut gesamt_anhaenge = 0usize;
-    let mut neueste: Vec<(String, String, String, Vec<(String, usize)>)> = Vec::new();
-
-    for konto in std::fs::read_dir(&imap_wurzel)? {
-        let konto = konto?;
-        if !konto.path().is_dir() {
-            continue;
-        }
-        for ordner in std::fs::read_dir(konto.path())? {
-            let ordner = ordner?;
-            let pfad = ordner.path();
-            if !pfad.is_file() {
-                continue;
-            }
-            let name = ordner.file_name().to_string_lossy().to_string();
-            if name.ends_with(".msf") || name.starts_with("msgFilterRules") {
-                continue;
-            }
-            let bytes = std::fs::read(&pfad)?;
-            let teile = mbox_teile(&bytes);
-            let mut anhaenge_gezaehlt = 0usize;
-            for (i, teil) in teile.iter().enumerate() {
-                let Ok(parsed) = mailparse::parse_mail(teil) else { continue };
-                let funde = anhaenge(&parsed);
-                anhaenge_gezaehlt += funde.len();
-                gesamt_anhaenge += funde.len();
-                if !funde.is_empty() {
-                    neueste.push((
-                        konto.file_name().to_string_lossy().to_string(),
-                        name.clone(),
-                        header(&parsed, "date"),
-                        funde.iter().map(|(n, b)| (n.clone(), b.len())).collect(),
-                    ));
-                }
-                // Optionaler Beweis: Anhänge der allerletzten Mail schreiben.
-                if i + 1 == teile.len() {
-                    if let Some(ordner_ziel) = &extrahieren {
-                        for (an, daten) in funde {
-                            let sicher = an.replace(['/', '\\', ':'], "_");
-                            let _ = std::fs::write(ordner_ziel.join(sicher), daten);
-                        }
-                    }
-                }
-            }
-            gesamt_mails += teile.len();
-            println!(
-                "{}/{name}: {} Mails, {} Anhänge",
-                konto.file_name().to_string_lossy(),
-                teile.len(),
-                anhaenge_gezaehlt
-            );
-        }
-    }
-
-    neueste.sort_by(|a, b| b.2.cmp(&a.2));
-    println!("\nGesamt: {} Mails, {} Anhänge (read-only gelesen)", gesamt_mails, gesamt_anhaenge);
-    println!("\nDie fünf jüngsten Mails mit Anhängen:");
-    for (konto, ordner, datum, funde) in neueste.iter().take(5) {
-        let listen: Vec<String> = funde.iter().map(|(n, g)| format!("{n} ({g} Bytes)")).collect();
-        println!("  {konto}/{ordner} | {datum}\n    Anhänge: {}", listen.join(", "));
     }
     Ok(())
 }
