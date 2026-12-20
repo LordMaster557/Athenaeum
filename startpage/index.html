@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athenaeum – local-first document management</title>
+<style>
+  :root {
+    --grund: #17121f; --karte: #221a2e; --rand: #35294a;
+    --gold: #d4af6a; --text: #e8e2f0; --gedimmt: #c4bdd0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--grund); color: var(--text);
+         font-family: "Segoe UI", system-ui, sans-serif; line-height: 1.55; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 22px 60px; }
+  header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  header img { width: 84px; height: 84px; border-radius: 14px; }
+  .marke h1 { margin: 0; font-size: 30px; color: var(--gold);
+              font-family: "EB Garamond", Georgia, serif; letter-spacing: .5px; }
+  .marke p { margin: 4px 0 0; color: var(--gedimmt); font-size: 15px; }
+  .flaggen { margin-left: auto; display: flex; gap: 8px; }
+  .flaggen button { border: 1px solid var(--rand); background: var(--karte);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; display: flex;
+    align-items: center; gap: 6px; color: var(--gedimmt); font-size: 13px; }
+  .flaggen button.aktiv { border-color: var(--gold); color: var(--gold); }
+  .flaggen svg { width: 20px; height: 14px; border-radius: 2px; }
+  h2 { color: var(--gold); font-size: 20px; margin: 42px 0 12px;
+       font-family: "EB Garamond", Georgia, serif; }
+  .karte { background: var(--karte); border: 1px solid var(--rand);
+           border-radius: 12px; padding: 18px 20px; margin-top: 14px; }
+  .raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px; }
+  .raster .karte { margin-top: 0; }
+  .raster h3 { margin: 0 0 6px; color: var(--text); font-size: 15px; }
+  .raster p { margin: 0; color: var(--gedimmt); font-size: 13.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rand); }
+  th { color: var(--gedimmt); font-weight: 600; }
+  td.gold { color: var(--gold); }
+  .links a { color: var(--gold); }
+  .knöpfe { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .knopf { display: inline-block; border: 1px solid rgba(212,175,106,.55);
+    background: rgba(212,175,106,.12); color: var(--gold); border-radius: 999px;
+    padding: 10px 22px; font-size: 15px; font-weight: 600; text-decoration: none; }
+  footer { margin-top: 48px; color: var(--gedimmt); font-size: 12.5px;
+           border-top: 1px solid var(--rand); padding-top: 14px; }
+  [data-sprache] { display: none; }
+  [data-sprache].sichtbar { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icons/icon.png" alt="Athenaeum logo">
+    <div class="marke">
+      <h1>Athenaeum</h1>
+      <p data-sprache="en" class="sichtbar">Library of Athena – keeper of the written word. Local-first document management: everything stays on your own hardware.</p>
+      <p data-sprache="de">Bibliothek der Athene – Hüterin des Schriftguts. Lokales Dokumentenmanagement: alles bleibt auf deiner eigenen Hardware.</p>
+      <p data-sprache="zh">雅典娜图书馆 – 文字遗产的守护者。本地优先的文档管理：一切留在你自己的硬件上。</p>
+      <p data-sprache="ja">アテナの図書館 – 書記の守護者。ローカルファーストの文書管理：すべてあなたのハードウェアのまま。</p>
+    </div>
+    <div class="flaggen">
+      <button data-zu="de" title="Deutsch"><svg viewBox="0 0 5 3"><rect width="5" height="1" y="0" fill="#000"/><rect width="5" height="1" y="1" fill="#d00"/><rect width="5" height="1" y="2" fill="#ffce00"/></svg>DE</button>
+      <button data-zu="en" class="aktiv" title="English"><svg viewBox="0 0 5 3"><rect width="5" height="3" fill="#012169"/><path d="M0,0 5,3 M5,0 0,3" stroke="#fff" stroke-width=".6"/><path d="M2.5,0 V3 M0,1.5 H5" stroke="#fff" stroke-width="1"/><path d="M2.5,0 V3 M0,1.5 H5" stroke="#c8102e" stroke-width=".6"/></svg>EN</button>
+      <button data-zu="zh" title="中文"><svg viewBox="0 0 5 3"><rect width="5" height="3" fill="#de2910"/><path d="M.8,.4 l.2,.6 .6,0 -.5,.4 .2,.6 -.5,-.35 -.5,.35 .2,-.6 -.5,-.4 .6,0 z" fill="#ffde00"/></svg>中文</button>
+      <button data-zu="ja" title="日本語"><svg viewBox="0 0 5 3"><rect width="5" height="3" fill="#fff"/><circle cx="2.5" cy="1.5" r=".9" fill="#bc002d"/></svg>JA</button>
+    </div>
+  </header>
+
+  <div data-sprache="en" class="sichtbar">
+    <h2>What Athenaeum is</h2>
+    <div class="karte">
+      A self-hosted document management for private and small offices: documents, mails and
+      scans land in your own library – OCR, full-text search, rules and optional local AI work
+      on your hardware. No cloud, no telemetry, no subscription.
+    </div>
+    <h2>Why it beats the cloud managers</h2>
+    <div class="karte">
+      <table>
+        <tr><th></th><th class="gold">Athenaeum</th><th>Cloud document managers</th></tr>
+        <tr><td>Data location</td><td class="gold">Your server or PC – nothing leaves</td><td>Vendor servers, often abroad</td></tr>
+        <tr><td>Cost</td><td class="gold">One-off, MIT license</td><td>Monthly subscription per seat</td></tr>
+        <tr><td>Telemetry / tracking</td><td class="gold">None, by construction</td><td>Usage data, often shared</td></tr>
+        <tr><td>Search &amp; OCR</td><td class="gold">Local (tesseract + FTS), rules first</td><td>Vendor side, often limited offline</td></tr>
+        <tr><td>AI</td><td class="gold">Optional local model (Ollama); suggestions only, never auto</td><td>Vendor cloud models, sometimes auto-actions</td></tr>
+        <tr><td>Mails</td><td class="gold">Your own mailboxes (Thunderbird mbox or IMAP)</td><td>Connector services with account access</td></tr>
+        <tr><td>Exit</td><td class="gold">Migration bundle + encrypted backup, always yours</td><td>Export walls, lock-in formats</td></tr>
+      </table>
+    </div>
+    <h2>Features</h2>
+    <div class="raster">
+      <div class="karte"><h3>Ingest &amp; structure</h3><p>Upload, scanner pull (driverless eSCL), mail import; archive, database and rules keep the library tidy.</p></div>
+      <div class="karte"><h3>Search &amp; reading</h3><p>Local full-text search (FTS), OCR text layer, page preview, per-document detail view.</p></div>
+      <div class="karte"><h3>Rules &amp; optional AI</h3><p>Deterministic keyword rules first; Ollama models only as suggestions in a confirmation queue.</p></div>
+      <div class="karte"><h3>PDF tools</h3><p>Split, rebuild and merge PDFs (qpdf) – results become their own documents.</p></div>
+      <div class="karte"><h3>Sovereignty</h3><p>Master password, encrypted backups, migration bundles – everything travels with you.</p></div>
+      <div class="karte"><h3>Four languages</h3><p>Interface, documentation and installer in German, English, Chinese and Japanese.</p></div>
+    </div>
+    <h2>Get it</h2>
+    <div class="knöpfe">
+      <a class="knopf" href="Athenaeum-Setup.exe">Windows Setup (wizard)</a>
+      <a class="knopf" href="Athenaeum_v1.0.0_portable.zip">Portable folder</a>
+      <a class="knopf" href="Doku/Doku-Check.pdf">Documentation (PDF)</a>
+    </div>
+  </div>
+
+  <div data-sprache="de">
+    <h2>Was Athenaeum ist</h2>
+    <div class="karte">
+      Ein selbst gehostetes Dokumentenmanagement für Privat und kleine Büros: Dokumente, Mails
+      und Scans landen in deiner eigenen Bibliothek – OCR, Volltextsuche, Regeln und optionales
+      lokales KI-Modell arbeiten auf deiner Hardware. Keine Cloud, keine Telemetrie, kein Abo.
+    </div>
+    <h2>Warum Athenaeum den Cloud-Verwaltern überlegen ist</h2>
+    <div class="karte">
+      <table>
+        <tr><th></th><th class="gold">Athenaeum</th><th>Cloud-Doku-Verwalter</th></tr>
+        <tr><td>Datenort</td><td class="gold">Dein Server oder PC – nichts verlässt das Haus</td><td>Server der Anbieter, oft im Ausland</td></tr>
+        <tr><td>Kosten</td><td class="gold">Einmalig, MIT-Lizenz</td><td>Monatliches Abo pro Platz</td></tr>
+        <tr><td>Telemetrie</td><td class="gold">Keine, per Konstruktion</td><td>Nutzungsdaten, oft geteilt</td></tr>
+        <tr><td>Suche &amp; OCR</td><td class="gold">Lokal (tesseract + FTS), Regeln zuerst</td><td>Anbieterseitig, offline oft begrenzt</td></tr>
+        <tr><td>KI</td><td class="gold">Optionales lokales Modell (Ollama); nur Vorschläge, nie automatisch</td><td>Cloud-Modelle der Anbieter, teils Auto-Aktionen</td></tr>
+        <tr><td>Mails</td><td class="gold">Eigene Postfächer (Thunderbird-mbox oder IMAP)</td><td>Konnektor-Dienste mit Kontenzugriff</td></tr>
+        <tr><td>Ausstieg</td><td class="gold">Migrations-Bündel + verschlüsseltes Backup, immer deins</td><td>Export-Mauern, Lock-in-Formate</td></tr>
+      </table>
+    </div>
+    <h2>Funktionen</h2>
+    <div class="raster">
+      <div class="karte"><h3>Einzug &amp; Ordnung</h3><p>Upload, Scanner-Pull (treiberlos per eSCL), Mail-Import; Archiv, Datenbank und Regeln halten die Bibliothek ordentlich.</p></div>
+      <div class="karte"><h3>Suchen &amp; Lesen</h3><p>Lokale Volltextsuche (FTS), OCR-Textebene, Seitenvorschau, Detailansicht je Dokument.</p></div>
+      <div class="karte"><h3>Regeln &amp; optionale KI</h3><p>Deterministische Schlüsselwort-Regeln zuerst; Ollama-Modelle nur als Vorschläge in der Bestätigungs-Queue.</p></div>
+      <div class="karte"><h3>PDF-Werkzeuge</h3><p>Teilen, Umbauen und Zusammenführen von PDFs (qpdf) – Ergebnisse werden eigene Dokumente.</p></div>
+      <div class="karte"><h3>Souveränität</h3><p>Master-Passwort, verschlüsselte Sicherungen, Migrations-Bündel – alles reist mit dir.</p></div>
+      <div class="karte"><h3>Vier Sprachen</h3><p>Oberfläche, Doku und Installer in Deutsch, Englisch, Chinesisch und Japanisch.</p></div>
+    </div>
+    <h2>Holen</h2>
+    <div class="knöpfe">
+      <a class="knopf" href="Athenaeum-Setup.exe">Windows-Setup (Wizard)</a>
+      <a class="knopf" href="Athenaeum_v1.0.0_portable.zip">Portable-Ordner</a>
+      <a class="knopf" href="Doku/Doku-Check.pdf">Doku (PDF)</a>
+    </div>
+  </div>
+
+  <div data-sprache="zh">
+    <h2>Athenaeum 是什么</h2>
+    <div class="karte">
+      面向个人和小型办公室的自托管文档管理：文档、邮件和扫描进入你自己的库 – OCR、全文搜索、
+      规则和可选的本地 AI 模型都在你的硬件上工作。无云、无遥测、无订阅。
+    </div>
+    <h2>为什么优于云文档管理器</h2>
+    <div class="karte">
+      <table>
+        <tr><th></th><th class="gold">Athenaeum</th><th>云文档管理器</th></tr>
+        <tr><td>数据位置</td><td class="gold">你的服务器或 PC – 一切不出门</td><td>供应商服务器，常在海外</td></tr>
+        <tr><td>成本</td><td class="gold">一次性，MIT 许可</td><td>按席位按月订阅</td></tr>
+        <tr><td>遥测</td><td class="gold">无，由构造决定</td><td>使用数据，常共享</td></tr>
+        <tr><td>搜索与 OCR</td><td class="gold">本地（tesseract + FTS），规则优先</td><td>供应商侧，离线常受限</td></tr>
+        <tr><td>AI</td><td class="gold">可选本地模型（Ollama）；仅建议，从不自动</td><td>供应商云模型，有时自动操作</td></tr>
+        <tr><td>邮件</td><td class="gold">你自己的邮箱（Thunderbird mbox 或 IMAP）</td><td>带账户访问的连接服务</td></tr>
+        <tr><td>退出</td><td class="gold">迁移捆绑包 + 加密备份，始终属于你</td><td>导出墙、锁定格式</td></tr>
+      </table>
+    </div>
+    <h2>功能</h2>
+    <div class="raster">
+      <div class="karte"><h3>采集与整理</h3><p>上传、扫描仪拉取（无驱动 eSCL）、邮件导入；归档、数据库和规则保持库整洁。</p></div>
+      <div class="karte"><h3>搜索与阅读</h3><p>本地全文搜索（FTS）、OCR 文本层、页面预览、逐文档详情视图。</p></div>
+      <div class="karte"><h3>规则与可选 AI</h3><p>确定性关键词规则优先；Ollama 模型仅作为确认队列中的建议。</p></div>
+      <div class="karte"><h3>PDF 工具</h3><p>拆分、重建和合并 PDF（qpdf）– 结果成为自己的文档。</p></div>
+      <div class="karte"><h3>主权</h3><p>主密码、加密备份、迁移捆绑包 – 一切随你同行。</p></div>
+      <div class="karte"><h3>四种语言</h3><p>界面、文档和安装器：德语、英语、中文、日语。</p></div>
+    </div>
+    <h2>获取</h2>
+    <div class="knöpfe">
+      <a class="knopf" href="Athenaeum-Setup.exe">Windows 安装（向导）</a>
+      <a class="knopf" href="Athenaeum_v1.0.0_portable.zip">便携文件夹</a>
+      <a class="knopf" href="Doku/Doku-Check.pdf">文档（PDF）</a>
+    </div>
+  </div>
+
+  <div data-sprache="ja">
+    <h2>Athenaeum とは</h2>
+    <div class="karte">
+      個人および小規模オフィス向けのセルフホスト文書管理：文書、メール、スキャンはあなたの
+      ライブラリへ – OCR、全文検索、ルール、任意のローカル AI モデルはあなたのハードウェアで
+      動きます。クラウドなし、テレメトリなし、サブスクリプションなし。
+    </div>
+    <h2>クラウド型マネージャーよりすぐれる点</h2>
+    <div class="karte">
+      <table>
+        <tr><th></th><th class="gold">Athenaeum</th><th>クラウド文書管理</th></tr>
+        <tr><td>データの場所</td><td class="gold">あなたのサーバーまたは PC – 外に出ない</td><td>ベンダーのサーバー、多くの場合海外</td></tr>
+        <tr><td>コスト</td><td class="gold">一度きり、MIT ライセンス</td><td>席ごとの月額サブスク</td></tr>
+        <tr><td>テレメトリ</td><td class="gold">なし（構造上）</td><td>利用データ、多くの場合共有</td></tr>
+        <tr><td>検索と OCR</td><td class="gold">ローカル（tesseract + FTS）、ルール優先</td><td>ベンダー側、オフラインでは制限</td></tr>
+        <tr><td>AI</td><td class="gold">任意のローカルモデル（Ollama）；提案のみ、自動ではない</td><td>ベンダーのクラウドモデル、自動操作も</td></tr>
+        <tr><td>メール</td><td class="gold">自分のメールボックス（Thunderbird mbox または IMAP）</td><td>アカウントアクセスを伴う接続サービス</td></tr>
+        <tr><td>退出</td><td class="gold">移行バンドル + 暗号化バックアップ、常にあなたのもの</td><td>エクスポートの壁、ロックイン形式</td></tr>
+      </table>
+    </div>
+    <h2>機能</h2>
+    <div class="raster">
+      <div class="karte"><h3>取り込みと整理</h3><p>アップロード、スキャナー pull（ドライバなし eSCL）、メール import；アーカイブ、データベース、ルールがライブラリを整理。</p></div>
+      <div class="karte"><h3>検索と閲覧</h3><p>ローカル全文検索（FTS）、OCR テキスト層、ページプレビュー、文書ごとの詳細ビュー。</p></div>
+      <div class="karte"><h3>ルールと任意 AI</h3><p>決定論的キーワードルールを優先；Ollama モデルは確認キューの提案のみ。</p></div>
+      <div class="karte"><h3>PDF ツール</h3><p>PDF の分割・再構築・結合（qpdf）– 結果は自分の文書になる。</p></div>
+      <div class="karte"><h3>主権</h3><p>マスターパスワード、暗号化バックアップ、移行バンドル – すべて連れて行ける。</p></div>
+      <div class="karte"><h3>4 言語</h3><p>インターフェース、ドキュメント、インストーラー：ドイツ語・英語・中国語・日本語。</p></div>
+    </div>
+    <h2>入手</h2>
+    <div class="knöpfe">
+      <a class="knopf" href="Athenaeum-Setup.exe">Windows セットアップ（ウィザード）</a>
+      <a class="knopf" href="Athenaeum_v1.0.0_portable.zip">ポータブルフォルダー</a>
+      <a class="knopf" href="Doku/Doku-Check.pdf">ドキュメント（PDF）</a>
+    </div>
+  </div>
+
+  <footer>
+    <span data-sprache="en" class="sichtbar">Athenaeum v1.0.0 · MIT license · no cloud, no telemetry – everything stays yours.</span>
+    <span data-sprache="de">Athenaeum v1.0.0 · MIT-Lizenz · keine Cloud, keine Telemetrie – alles bleibt deins.</span>
+    <span data-sprache="zh">Athenaeum v1.0.0 · MIT 许可 · 无云、无遥测 – 一切属于你。</span>
+    <span data-sprache="ja">Athenaeum v1.0.0 · MIT ライセンス · クラウドなし、テレメトリなし – すべてはあなたのもの。</span>
+  </footer>
+</div>
+<script>
+  // Sprachschalter: EN ist der Standard, die anderen Sprachen direkt waehlbar.
+  document.querySelectorAll('.flaggen button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var zu = b.dataset.zu;
+      document.querySelectorAll('.flaggen button').forEach(function (x) { x.classList.remove('aktiv'); });
+      b.classList.add('aktiv');
+      document.documentElement.lang = zu;
+      document.querySelectorAll('[data-sprache]').forEach(function (s) {
+        s.classList.toggle('sichtbar', s.dataset.sprache === zu);
+      });
+    });
+  });
+</script>
+</body>
+</html>
