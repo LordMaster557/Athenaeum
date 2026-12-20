@@ -1,56 +1,56 @@
-# Migration, Umzug und Passwoerter – Design-Entwurf
+# Migration, Umzug und Passwörter – Design-Entwurf
 
 Stand 20.12.2026, **vom Nutzer freigegeben als Plan** (20.12.).
 
 Umsetzungsstand:
-- **Umzugs-Buendel: umgesetzt und durchgespielt** (20.12.):
+- **Migrations-Bündel: umgesetzt und durchgespielt** (20.12.):
   `scripts/migration-export.ps1` holt das Server-Archiv und legt es als
-  einmalig verschlüsseltes Buendel ab (AES-256-CBC + HMAC-SHA256,
-  sha256-Beileger); `scripts/migration-import.ps1` prueft MAC und Hash und
-  entpackt in einen frischen Daten-Ordner. Das Buendel-Passwort wird
+  einmalig verschlüsseltes Bündel ab (AES-256-CBC + HMAC-SHA256,
+  sha256-Beileger); `scripts/migration-import.ps1` prüft MAC und Hash und
+  entpackt in einen frischen Daten-Ordner. Das Bündel-Passwort wird
   nirgends gespeichert – es kommt nur bei Export/Import zum Einsatz.
-  Testlauf: 33,6 MB Buendel, Import in frischen Ordner, falsches Passwort
-  wurde von der MAC verweigert.
-- **Offen:** Master-Passwort-Cache pro Maschine (DPAPI bzw. Linux-Pendant),
-  Menuepunkte in der App-Bruecke und der zugehoerige Nutzer-Doku-Text
-  (Doku-Pflege, siehe README).
+  Testlauf: 33,6 MB Bündel, Import in frischen Ordner, falsches Passwort
+  wurde von der MAC verweigert. In der App gibt es den Menuepunkt
+  „Konfiguration → Migration" mit denselben Schritten als Klickweg.
+- **Offen:** Master-Passwort-Cache pro Maschine (DPAPI bzw. Linux-Pendant)
+  und der zugehörige Nutzer-Doku-Text (Doku-Pflege, siehe README).
 
 ## Das Problem, ehrlich auf den Punkt
 
-Alle bisherigen Schluessel-Tresore binden an eine **Maschine oder einen
+Alle bisherigen Schlüssel-Tresore binden an eine **Maschine oder einen
 Benutzeraccount**:
 
-- **DPAPI** (Windows-Anmeldespeicher): Blob nur fuer denselben Benutzer auf
-  derselben Maschine enthuellbar. Nach Windows-Neuinstallation, Umzug auf
+- **DPAPI** (Windows-Anmeldespeicher): Blob nur für denselben Benutzer auf
+  derselben Maschine enthüllbar. Nach Windows-Neuinstallation, Umzug auf
   einen anderen Rechner oder einem neuen Profil: **unbrauchbar**.
-- **Dateirechte (0600)** auf dem Server: schuetzen vor Blicken, ueberleben
+- **Dateirechte (0600)** auf dem Server: schützen vor Blicken, überleben
   aber jeden Diebstahl der Platte und reisen mit jeder Sicherung mit.
 
-Folge: Ein Umzug oder eine Neuinstallation waere ohne Vorbereitung ein
-Passwort-Verlust – oder ein Zurueckfallen in den Klartext. Beides soll nicht
+Folge: Ein Umzug oder eine Neuinstallation wäre ohne Vorbereitung ein
+Passwort-Verlust – oder ein Zurückfallen in den Klartext. Beides soll nicht
 so sein.
 
 ## Das Konzept: ein Master-Passwort, pro Maschine eingegeben
 
-Ein **Master-Passwort** (das der Mensch im Passwortmanager haelt, wie bei
-einem Tresor-Schluessel) verschluesselt alle ruhenden Geheimnisse:
+Ein **Master-Passwort** (das der Mensch im Passwortmanager hält, wie bei
+einem Tresorschlüssel) verschlüsselt alle ruhenden Geheimnisse:
 
-- Backpasswd fuer die Sicherungs-Verschluesselung
-- IMAP-Passwoerter fuer den Server-Abruf
-- kuenftig weitere Dienste-Zugaenge
+- Backpasswd für die Sicherungs-Verschlüsselung
+- IMAP-Passwörter für den Server-Abruf
+- künftig weitere Dienste-Zugänge
 
 Ablauf pro Maschine:
 
-1. **Erstkontakt:** Das Master-Passwort wird einmalig eingezogen (UI beim
+1. **Erstkontakt:** Das Master-Passwort wird einmalig eingegeben (UI beim
    ersten Lauf, auf dem Server per Kommandozeile oder UI).
-2. **Schluesselableitung:** PBKDF2 (SHA256, hohe Iterationszahl) aus dem
-   Master-Passwort und einem Zufalls-Salt → Schluessel.
-3. **Caching pro Maschine:** Der abgeleitete Schluessel wird pro Maschine
+2. **Schlüsselableitung:** PBKDF2 (SHA256, hohe Iterationszahl) aus dem
+   Master-Passwort und einem Zufalls-Salt → Schlüssel.
+3. **Caching pro Maschine:** Der abgeleitete Schlüssel wird pro Maschine
    bequem zwischengelegt – auf Windows per DPAPI im Anmeldespeicher, auf
    Linux per Secret Service bzw. als 0600-Datei im Benutzerverzeichnis
-   (bewusste Abwaegung: auf einem home-Server liegt die Alternative im
+   (bewusste Abwägung: auf einem Home-Server liegt die Alternative im
    Klartext vor allen anderen).
-4. **Ruhende Geheimnisse:** Liegen als Master-verschluesselte Bloecke in
+4. **Ruhende Geheimnisse:** Liegen als master-verschlüsselte Blöcke in
    der Config (`athenaeum-lokal.toml` bzw. der Server-Config). Nirgends
    steht ein Klartext-Passwort in einer Datei.
 
@@ -58,39 +58,40 @@ Damit gilt: **pro Maschine einmaliges Master-Passwort, danach im Alltag
 passwortlos** – und bei einem Umzug einfach das Master-Passwort auf der
 neuen Maschine eingeben, fertig.
 
-## Der Umzugs-Buendel (Migrations-Assistent)
+## Der Umzugs-Bündel (Migrations-Assistent)
 
-Fuer den kompletten Umzug (Rechner ersetzen, OS neu aufsetzen) gibt es einen
-**Migrations-Buendel**: ein einzelnes Archiv mit
+Für den kompletten Umzug (Rechner ersetzen, OS neu aufsetzen) gibt es ein
+**Migrations-Bündel**: ein einzelnes Archiv mit
 
 - Daten-Ordner (Datenbank, Archiv)
 - Bibliothek und Mail-Ablage
-- Konfiguration (inkl. der master-verschluesselten Geheimnisse)
+- Konfiguration (inkl. der master-verschlüsselten Geheimnisse)
 
 verschlüsselt mit dem Master-Passwort (gleiche Bausteine wie bei den
 Sicherungen: AES-256-CBC + HMAC-SHA256, Encrypt-then-MAC, sha256-Beileger).
 
 Wiederherstellung auf der neuen Maschine:
 
-1. Buendel entpacken (Master-Passwort einmalig).
-2. Geheimnisse aus dem Buendel in den neuen Anmeldespeicher / die neue
-   0600-Datei uebernehmen.
-3. Dienst bzw. App starten – alles laeuft wieder, ohne Klartext-Spur.
+1. Bündel entpacken (Master-Passwort einmalig).
+2. Geheimnisse aus dem Bündel in den neuen Anmeldespeicher / die neue
+   0600-Datei übernehmen.
+3. Dienst bzw. App starten – alles läuft wieder, ohne Klartext-Spur.
 
-## Was was ueberlebt (Übersicht)
+## Was was überlebt (Übersicht)
 
-| Szenario | DPAPI-Blob | Master-Passwort | Migrations-Buendel |
+| Szenario | DPAPI-Blob | Master-Passwort | Migrations-Bündel |
 |---|---|---|---|
 | Gleicher Rechner, Neustart | ja | ja (Cache) | ja |
 | Neuer Benutzer account gleiches OS | nein | ja (neu eingeben) | ja |
 | OS neu aufsetzen / anderer Rechner | nein | ja (neu eingeben) | ja |
-| Nur die Sicherung wiederherstellen | nein | ja | (Buendel ist die Sicherung) |
+| Nur die Sicherung wiederherstellen | nein | ja | (Bündel ist die Sicherung) |
 
-## Offene Punkte fuer die Umsetzung
+## Offene Punkte für die Umsetzung
 
 - Master-Passwort-Eingabe auf dem headless Server: UI beim ersten Lauf oder
   Kommandozeile; danach Cache.
-- Zusaetzliche Sicherheitsfrage (optionaler 2. Faktor fuer den Buccel:
-  yubikey-aehnliche Schluessel spaeter moeglich).
-- App-Bruecke (naechster Schritt) bekommt den Master-Passwort-Dialog und
-  den Migrations-Assistenten als Menuepunkte.
+- Zusätzliche Sicherheitsfrage (optionaler 2. Faktor für das Bündel:
+  yubikey-artige Schlüssel später möglich).
+- App-Brücke (als nächstes fertig) bekommt den Master-Passwort-Dialog und
+  den Migrations-Assistenten als Menuepunkte – der Klickweg ist bereits
+  vorhanden und läuft über die Skripte.

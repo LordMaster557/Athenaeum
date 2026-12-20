@@ -40,32 +40,32 @@
 </head>
 <body>
   <h1>Migration &amp; Umzug</h1>
-  <p class="hinweis">Ein Buendel pro Umzug: das Server-Archiv (Daten-Ordner inklusive Bibliothek und
-  Config, plus Mail-Ablage) als einmalig verschlüsselte Kapsel. Das Buendel-Passwort wird nirgends
+  <p class="hinweis">Ein Bündel pro Umzug: das Server-Archiv (Daten-Ordner inklusive Bibliothek und
+  Config, plus Mail-Ablage) als einmalig verschlüsselte Kapsel. Das Bündel-Passwort wird nirgends
   gespeichert – es kommt nur hier zum Einsatz. Details in MIGRATION.md.</p>
 
   <div class="karte">
     <h2>Export (alte Maschine)</h2>
     <div class="warnung">
-      <b>Bitte beachten:</b> Lege das Buendel auf ein traegres Medium und bewahre das Passwort im
-      Passwortmanager auf. Ohne das Passwort ist das Buendel spaeter nicht zu oeffnen – ein
-      Vergessen ist endgueltig.
+      <b>Bitte beachten:</b> Lege das Bündel auf ein träges Medium und bewahre das Passwort im
+      Passwortmanager auf. Ohne das Passwort ist das Bündel später nicht zu öffnen – ein Vergessen
+      ist endgültig.
     </div>
-    <label>Ziel-Datei fuer das Buendel</label>
+    <label>Ziel-Datei für das Bündel</label>
     <div class="zeile">
       <input type="text" id="export-ziel" placeholder="D:\Temp\athenaeum-migration.tar.enc">
       <button class="klein" id="waehle-export">Wähle Ordner…</button>
     </div>
-    <label>Passwort fuer das Buendel (mindestens 8 Zeichen)</label>
+    <label>Passwort für das Bündel (mindestens 8 Zeichen)</label>
     <input type="password" id="export-passwort" maxlength="64">
-    <button id="exportieren">Buendel exportieren</button>
+    <button id="exportieren">Bündel exportieren</button>
   </div>
 
   <div class="karte">
     <h2>Import (neue Maschine)</h2>
-    <p class="hinweis">Zuerst den Dienst auf der neuen Maschine stoppen, dann das Buendel in einen
+    <p class="hinweis">Zuerst den Dienst auf der neuen Maschine stoppen, dann das Bündel in einen
     frischen Daten-Ordner entpacken.</p>
-    <label>Buendel-Datei</label>
+    <label>Bündel-Datei</label>
     <div class="zeile">
       <input type="text" id="import-buendel" placeholder="D:\Temp\athenaeum-migration.tar.enc">
       <button class="klein" id="waehle-buendel">Wähle Datei…</button>
@@ -75,9 +75,9 @@
       <input type="text" id="import-ziel" placeholder="D:\Athenaeum\daten">
       <button class="klein" id="waehle-import-ziel">Wähle Ordner…</button>
     </div>
-    <label>Passwort fuer das Buendel</label>
+    <label>Passwort für das Bündel</label>
     <input type="password" id="import-passwort" maxlength="64">
-    <button id="importieren">Buendel importieren</button>
+    <button id="importieren">Bündel importieren</button>
   </div>
 
   <div id="ausgabe"></div>
@@ -89,14 +89,14 @@ const { invoke } = window.__TAURI__.core;
 async function datei_dialogn(aktuell) {
   try {
     return await invoke('plugin:dialog|open', {
-      options: { directory: false, defaultPath: aktuell || null, title: 'Datei waehlen' },
+      options: { directory: false, defaultPath: aktuell || null, title: 'Datei wählen' },
     });
   } catch { return null; }
 }
 async function ordner_dialogn(aktuell) {
   try {
     return await invoke('plugin:dialog|open', {
-      options: { directory: true, defaultPath: aktuell || null, title: 'Ordner waehlen' },
+      options: { directory: true, defaultPath: aktuell || null, title: 'Ordner wählen' },
     });
   } catch { return null; }
 }
@@ -122,8 +122,8 @@ function zeige(text) {
 feld('exportieren').onclick = async () => {
   const ziel = feld('export-ziel').value.trim();
   const passwort = feld('export-passwort').value;
-  if (!ziel) { zeige('Bitte ein Ziel fuer das Buendel waehlen.'); return; }
-  zeige('Export laeuft… einen Moment bitte.');
+  if (!ziel) { zeige('Bitte ein Ziel für das Bündel wählen.'); return; }
+  zeige('Export läuft… einen Moment bitte.');
   zeige(await invoke('migration_export', { ziel, passwort }));
   feld('export-passwort').value = '';
 };
@@ -131,8 +131,8 @@ feld('importieren').onclick = async () => {
   const buendel = feld('import-buendel').value.trim();
   const ziel = feld('import-ziel').value.trim();
   const passwort = feld('import-passwort').value;
-  if (!buendel || !ziel) { zeige('Bitte Buendel und Ziel-Ordner waehlen.'); return; }
-  zeige('Import laeuft… einen Moment bitte.');
+  if (!buendel || !ziel) { zeige('Bitte Bündel und Ziel-Ordner wählen.'); return; }
+  zeige('Import läuft… einen Moment bitte.');
   zeige(await invoke('migration_import', { buendel, ziel, passwort }));
   feld('import-passwort').value = '';
 };

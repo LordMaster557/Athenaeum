@@ -1,7 +1,7 @@
 {
   "identifier": "default",
   "description": "Athenaeum-App-Fenster: Standard-Rechte plus nativer Ordner-Dialog",
-  "windows": ["main", "cfg-drucker", "cfg-mail", "cfg-pfade", "cfg-backup", "hilfe"],
+  "windows": ["main", "cfg-drucker", "cfg-mail", "cfg-pfade", "cfg-backup", "cfg-migration", "hilfe"],
   "permissions": [
     "core:default",
     "dialog:allow-open"
