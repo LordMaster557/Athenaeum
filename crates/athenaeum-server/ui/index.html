@@ -525,6 +525,16 @@ button.mini{padding:5px 11px;font-size:11.5px;min-height:28px;border-radius:8px}
 ::selection{background:rgba(217,184,120,.35);color:#fff}
 button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid rgba(217,184,120,.65);outline-offset:2px}
 </style>
+<style>
+  /* Sprach-Umschalter mit Landesflaggen, rechts im Kopf. */
+  .sprache-wechsel { margin-left:auto; display:flex; gap:4px; align-items:center; align-self:flex-start; }
+  .sprache-wechsel button {
+    padding:4px 9px; border-radius:999px; border:1px solid var(--hairline);
+    background:transparent; color:inherit; font-size:12px; cursor:pointer;
+  }
+  .sprache-wechsel button:hover { border-color:var(--gold); }
+  .sprache-wechsel button.aktiv { border-color:var(--gold); background:rgba(217,184,120,.14); color:var(--gold); font-weight:600; }
+</style>
 </head>
 <body>
 <header class="kopf">
@@ -532,6 +542,13 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
   <div><h1>Athenaeum</h1>
     <div class="unter">Bibliothek der Athene – Hüterin des Schriftguts</div>
     <div class="unter">Dokumentenmanagement – <span class="gold">100 % lokal</span></div>
+  </div>
+  <div class="sprache-wechsel" id="sprache-wechsel"
+    title="Sprache wählen: Cookie und lokaler Speicher werden gesetzt. Die Oberfläche schaltet mit der Programm-Etappe um; Doku-Ansichten respektieren die Wahl ab sofort.">
+    <button data-lang="de">🇩🇪 DE</button>
+    <button data-lang="en">🇬 EN</button>
+    <button data-lang="zh">🇨🇳 ZH</button>
+    <button data-lang="ja">🇯 JA</button>
   </div>
 </header>
 <div class="mail-leiste" id="mail-leiste" hidden></div>
@@ -1413,6 +1430,26 @@ aktualisieren();
     marke.title = 'Oberflaeche neu laden';
     marke.addEventListener('click', () => location.reload());
   }
+  // Sprach-Umschalter: Cookie + lokaler Speicher; die Programm-Etappe liest
+  // das Cookie serverseitig, bis dahin traegt die Wahl die Auswahl sichtbar.
+  const sprache_wechsel = document.getElementById('sprache-wechsel');
+  function sprache_aktiv() {
+    const cookie = document.cookie.match(/(?:^|; )athenaeum_sprache=([^;]+)/);
+    if (cookie) return cookie[1];
+    return localStorage.getItem('athenaeum-sprache') || 'de';
+  }
+  function sprache_markieren_wechsel() {
+    const s = sprache_aktiv();
+    sprache_wechsel.querySelectorAll('button').forEach(b =>
+      b.classList.toggle('aktiv', b.dataset.lang === s));
+  }
+  sprache_wechsel.querySelectorAll('button').forEach(b => b.onclick = (ev) => {
+    ev.stopPropagation(); // Kopf-Klick ist Reload-Flaeche, hier waere er Stoerung
+    document.cookie = 'athenaeum_sprache=' + b.dataset.lang + '; path=/; max-age=31536000';
+    localStorage.setItem('athenaeum-sprache', b.dataset.lang);
+    location.reload();
+  });
+  sprache_markieren_wechsel();
 </script>
 </body>
 </html>
