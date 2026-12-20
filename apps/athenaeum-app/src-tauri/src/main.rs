@@ -235,6 +235,13 @@ async fn master_hinterlegen(passwort: String) -> Result<String, String> {
     ))
 }
 
+/// Server-URL fuer die Seiten: die Hilfe bettet die Doku-HTML-Seiten des
+/// Servers ein, damit Dokus lebendig bleiben.
+#[tauri::command]
+fn server_url_holen() -> String {
+    server_url()
+}
+
 /// Dienst auf diesem Rechner stoppen/starten: der Import braucht freie
 /// Dateien im Daten-Ordner; laeuft hier kein Dienst, sagt die App das klar.
 #[tauri::command]
@@ -441,7 +448,8 @@ fn main() {
             migration_import,
             fortschritt_holen,
             dienst_umschalten,
-            master_hinterlegen
+            master_hinterlegen,
+            server_url_holen
         ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,

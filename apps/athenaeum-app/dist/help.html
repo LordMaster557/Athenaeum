@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -6,342 +6,49 @@
 <style>
   :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:28px 34px; }
-  h1 { color:var(--gold); font-size:22px; margin:0 0 4px; }
-  p.hinweis { color:var(--gedimmt); font-size:14px; }
-  details { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:12px 18px; margin-top:14px; }
-  summary { color:var(--gold); font-size:15px; cursor:pointer; font-weight:600; }
-  pre { white-space:pre-wrap; font-size:12.5px; line-height:1.5; color:var(--text); font-family:Consolas,monospace; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif;
+         height:100vh; display:flex; flex-direction:column; }
+  header { padding:16px 22px 10px; }
+  h1 { color:var(--gold); font-size:20px; margin:0 0 2px; }
+  p.hinweis { color:var(--gedimmt); font-size:12.5px; margin:0; }
+  .layout { flex:1; display:flex; min-height:0; }
+  nav { flex:0 0 210px; padding:6px 10px 16px 22px; }
+  nav button {
+    display:block; width:100%; text-align:left; margin:0 0 6px; padding:8px 12px;
+    border-radius:9px; border:1px solid #35294a; background:var(--karte);
+    color:var(--text); font-size:13.5px; cursor:pointer;
+  }
+  nav button:hover { border-color:rgba(217,184,120,.5); }
+  nav button.aktiv { border-color:var(--gold); background:rgba(217,184,120,.12); color:var(--gold); font-weight:600; }
+  iframe { flex:1; border:none; border-left:1px solid #35294a; background:var(--grund); }
 </style>
 </head>
 <body>
-  <h1>Hilfe und Dokus</h1>
-  <p class="hinweis">Snapshots der Repos-Dokus (Stand 20.12.2026); die lebende Fassung liegt im Repo. Aufklappen fuer den vollen Text.</p>
-<details><summary>Scanner einrichten (treiberlos)</summary><pre># Scanner einrichten – ohne Treiber (HP OfficeJet &amp; Co.)
-
-Athenaeum holt Scans per **Pull über das Netzwerk** vom Scanner (eSCL/AirScan,
-HTTP-Basis) – es wird **kein Herstellertreiber** installiert, weder auf dem
-Server noch auf einem Client-PC. Genau deshalb funktioniert der Weg später
-1:1 in der Windows-App: die App ruft denselben Server-Knopf an, und der
-Server zieht vom Drucker.
-
-## Wie es funktioniert
-
-- Der Server führt `scanimage` (aus dem Paket `sane-airscan`) mit einem
-  Geräte-URI der Form `escl:http://&lt;scanner-ip&gt;:&lt;port&gt;` aus – das ist
-  eSCL/WS-Scan über HTTP, kein Treiberpfad.
-- Der Scan landet zuerst in der **Zwischenablage** (`daten/scan-zwischenablage`),
-  wird verifiziert und erst danach atomar in den Watch-Ordner (`eingang/`)
-  gelegt; die ingest-Pipeline zieht ihn von dort rein (OCR, FTS, Vorschläge).
-- Läuft die Maschine über („Device busy", z. B. ADF noch belegt), wartet der
-  Server kurz und versucht erneut; jeder Fehlschlag schreibt eine Zeile nach
-  `daten/scan-fehler.log` – das erste Adressbuch bei Rätselraten.
-
-## Voraussetzungen
-
-1. Drucker und Server im **selben Netz** (HP OfficeJet Pro 8610 oder
-   vergleichbares eSCL-fähiges Gerät; eSCL/WS-Scan ist bei HP üblicherweise
-   ab Werk aktiv – notfalls in der Weboberfläche des Druckers unter
-   Netzwerk prüfen).
-2. Auf dem Server: `sudo apt-get install -y sane-airscan` – stellt
-   `scanimage` samt eSCL-Backend bereit. Mehr nicht.
-3. Optional: die IP des Druckers bekannt machen (`escl:http://10.27.10.x:…`).
-
-## Einrichtung (Config)
-
-In `athenaeum.toml` (Datenordner), Sektion am Ende der Datei:
-
-```toml
-[scan]
-aktiv = true
-gerät = "escl:http://192.0.2.30:80"   # Beispiel; s.u. ermitteln
-quelle = "ADF"                          # Voreinstellung; pro Aufruf wählbar
-format = "pdf"                          # pdf (empfohlen) oder png
-auflösung = 300
-```
-
-Danach: `sudo systemctl restart athenaeum`.
-
-**Geräte-URI ermitteln:** auf dem Server `scanimage -L` ausführen – die
-ausgegebene Gerätezeile (z. B. `device \`escl:http://…' said …`) enthält den
-URI; den Teil zwischen Backticks in `gerät` eintragen.
-
-## Bedienung
-
-- **Web-GUI:** die Knöpfe „Vom Einzug holen" (ADF) und „Vom Glas einlesen"
-  (Flatbed) rufen `POST /api/scan?quelle=ADF` bzw. `?quelle=Flatbed` auf;
-  die Quelle ist pro Aufruf wählbar, die Config nur die Voreinstellung.
-- **App:** dieselben Knöpfe im Menüband/der Oberfläche – die App braucht
-  selbst keinen Treiber und keine Scanner-Bibliotheken, sie spricht den
-  Server.
-- Das gescannte Dokument erscheint ganz regulär in der Liste: OCR-Text,
-  Vorschläge, Bereich/Typ – der Scan-Titel setzt die KI automatisch.
-
-## Fehlersuche
-
-| Symptom | erste Prüfstelle |
-|---|---|
-| „Scanner ist nicht aktiviert" | `[scan] aktiv = true` und Dienst neu gestartet? |
-| „Kein Scanner-Gerät konfiguriert" | `gerät` gesetzt? URI von `scanimage -L`? |
-| „scanimage startet nicht" | Paket `sane-airscan` installiert? |
-| „Device busy" | ADF/Glas belegt oder Druckjob aktiv – Retry greift; Log: `daten/scan-fehler.log` |
-| Scan bleibt aus | zwischenablage prüfen, dann ingest-Journal des Dienstes |
-
-## Warum ohne Treiber?
-
-Treiber sind Client-Pflege: pro Rechner, pro OS-Version, pro Druckerfirmware.
-eSCL ist ein Netzwerkprotokoll: der Server spricht den Drucker, jeder Client
-spricht den Server. Damit bleibt das Projekt bei dem Grundversprechen –
-**alles lokal, wenig zu pflegen, auch für fremde Hände portabel**.</pre></details>
-<details><summary>Mail-Import und Thunderbird-Runner</summary><pre># Anleitung: Mail-Import (IMAP) und die Frage nach Outlook/Thunderbird
-
-Stand: 19.12.2026. **Status: eingebaut, aber hier nicht getestet** – es stand
-keine echte Testpostfach-Zugangsseite zur Verfügung. Der Import ist bewusst
-nur eine **Option**, die explizit und bewusst selbst aktiviert werden muss.
-Diese Anleitung beschreibt, wie das geht, und hält fest, was für die App
-geplant ist.
-
-## 1. Warum eine Option und kein Standard
-
-Mails sind private Daten. Athenaeum darf nichts aus dem Postfach ziehen,
-was der Nutzer nicht selbst freigibt. Deshalb:
-
-- ohne `[mail]`-Abschnitt in `athenaeum.toml` ist der Import **vollständig
-  deaktiviert** (kein Knopf, kein Poll, keine Verbindung);
-- das **Passwort steht nie in der Config-Datei**;
-- imported wird nur, was der Nutzer bewusst abruft (Knopf) oder was der
-  aktivierte Hintergrund-Poll holt – beides setzt `aktiv = true` voraus.
-
-## 2. Aktivieren (bewusst und explizit)
-
-1. In `athenaeum.toml` (auf dem Pi: `daten/athenaeum.toml`) den Abschnitt
-   ergänzen – nur unkritische Fahrplandaten:
-
-   ```toml
-   [mail]
-   aktiv = true
-   imap_server = "imap.example.org"   # des Anbieters, nie fremd
-   port = 993                          # 993 = TLS, 143 = STARTTLS
-   sicher = "tls"                      # oder "starttls"
-   ordner = "INBOX"
-   benutzer = "du@example.org"
-   abstand_sekunden = 900              # Hintergrund-Poll, Minimum 60
-   ```
-
-2. Dienst neu starten (`sudo systemctl restart athenaeum`).
-3. **Passwort** – eine von zwei Quellen, die Umgebungsvariable gewinnt:
-   - `ATHENAEUM_MAIL_PASS` als Umgebungsvariable; auf dem Pi sauber als
-     separate Datei mit Rechten `600` (z. B. `/etc/athenaeum/mail.pass` im
-     systemd-Unit per `EnvironmentFile=`), nie im Klartext ins Repo;
-   - oder der Knopf **„Mails abrufen"** in der Oberfläche: fehlt das
-     Passwort, fragt eine Glas-Karte mit Password-Feld danach und merkt es
-     **nur im RAM** dieses Server-Laufs. Nach Neustart ist es weg.
-4. Knopf drücken oder warten: ungelesene Mails werden zu Dokumenten
-   (Anhänge je Dokument, Mailtext als Volltext), die Mails werden als
-   gelesen markieren bleiben aber liegen. Eine Merkliste (Message-ID)
-   verhindert Doppel-Importe auch nach Neustarts.
-
-## 3. Datenschutz-Hinweise (wichtig, steht auch in der App)
-
-- Mails verlassen die eigene Infrastruktur **nur** auf dem Weg zum eigenen
-  Pi und (falls konfiguriert) in die eigene pCloud-Backup-Ziel;
-- kein Cloud-Import, kein Drittanbieter-Upload; die Config trägt keine
-  Geheimnisse;
-- wer nur bestimmte Ordner importieren will, setzt `ordner` entsprechend;
-- imported wird nur, was aktiv abgerufen wird – der Import löscht und
-  verschiebt **nichts** im Postfach.
-
-## 4. Outlook und Thunderbird: wie kommen wir an die Daten?
-
-**Unser Weg ist Thunderbird:** Import und Lesen laufen über die lokalen
-mbox-Dateien des eigenen Thunderbird-Profils – **ohne Konten und ohne
-Passwörter**, weil Thunderbird die Postfächer bereits synchron hält und
-die Daten als reine Dateien vorliegen hat. Das passt zum Grundgedanken:
-eigene Daten, eigene Hardware, keine fremden Konten im Spiel.
-
-**Outlook bleibt selbstredend möglich** – die Möglichkeit besteht und ist
-dokumentiert (unten) – ist auf diesem Rechner aber nicht installiert und
-wird daher auch nicht mitgenommen. Kurzantwort: **Thunderbird liest sich
-ohne Passwort aus**, Outlook nur mit Hilfe der Laufzeitumgebung.
-
-### Thunderbird (auf diesem Rechner vorhanden)
-
-- Das Profil liegt unter
-  `%APPDATA%\Thunderbird\Profiles\&lt;profil&gt;.default-release\`;
-  der Unterordner `ImapMail\&lt;konto&gt;\` enthält pro Konto und Ordner
-  **mbox-Dateien** (z. B. `INBOX`, `Sent`): reiner Text, Anhänge als
-  MIME-Teile in der Datei. Hier liegen sieben Konten (drei Gmail-,
-  drei one.com-, ein iCloud-Konto) – geprüft am 19.12.
-- **Kein Passwort nötig:** mbox ist ein plaines Dateiformat; Thunderbird
-  hält die Konten synchron, die Dateien sind also aktuell. Ein Client kann
-  diese Dateien direkt lesen (MIME parsen, Anhänge extrahieren) und dem
-  eigenen Pi melden – ohne IMAP-Zugangsdaten überhaupt.
-- Feinheiten: solange Thunderbird läuft, schreibt es mit – lesen robust
-  (Größen/Versätze merken), ggf. Dateikopie ziehen; große Inboxen in
-  Portionen verarbeiten.
-
-### Outlook (auf diesem Rechner nicht installiert)
-
-- **Klassisches Outlook:** Daten liegen in `.ost`/`.pst`, nicht als Text.
-  Zugang ohne Passwort über die **COM-Schnittstelle** (Outlook-Objektmodell),
-  solange Outlook läuft und angmeldet ist; Alternativ PST-Bibliotheken für
-  Offline-Dateien.
-- **Neues Outlook:** keine lokale Ablage mehr (Web-basiert); nur noch über
-  die Graph-API mit OAuth – das wäre ein bewusster Zusatz-Aufwand mit
-  Cloud-Bezug und würde dem Grundgedanken („lokale Souveränität") am
-  nächsten kommen als alles andere.
-
-### Für die App (geplant, nicht gebaut)
-
-- **Hauptquelle Thunderbird-mbox** (passwortlos, lokal, ohne Konten) – der
-  dokumentierte und gewünschte Weg;
-- **Outlook-COM** (nur klassisches Outlook, nur solange es läuft) bleibt als
-  selbstredende Möglichkeit verfügbar, ist hier aber nicht installiert;
-- **expliziter Opt-in pro Konto und Ordner** in den App-Optionen, mit
-  deutlichem Datenschutz-Hinweis: es werden nur lokal gelesene, vom Nutzer
-  freigegebene Ordner übertragen – und zwar ausschließlich an den eigenen
-  Pi; keine Cloud, kein Drittanbieter; jederzeit widerruf- und löschbar;
-- der IMAP-Weg bleibt als Alternative für Server ohne lokale Clients.
-
-## 5. Bewiesener Lesetest im eigenen TB-Profil (19.12.)
-
-Mit `examples/tbtest.rs` (read-only, kein Schreibzugriff auf das Profil)
-wurde das eigene Thunderbird-Profil ausgelesen:
-
-    cargo run -p athenaeum-server --example tbtest
-    cargo run -p athenaeum-server --example tbtest -- --extrahieren &lt;ordner&gt;
-
-Ergebnis am eigenen Profil: **121 Mails und 106 Anhänge** über sieben
-Konten/Ordner gelesen (u. a. `imap.one.com/Sent` mit Überweisungen und
-OpenPGP-Blöcken als benannte Anhänge). Der Weg „Mails und Anhänge aus
-Thunderbird holen, ohne Konten und Passwörter" ist damit **bewiesen**;
-die Übergabe an den Pi (App bzw. helper) ist der nächste Schritt.
-
-## 6. Ein Knopf, zwei Hände: „Mails abrufen" im Web-GUI und in der App
-
-Der Knopf **„Mails abrufen"** ist bewusst ein *einziger* Auftrag – egal ob
-im Web-GUI oder (später) in der App. Wer ausführt, entscheidet der Stand:
-
-0. **Reihenfolge:** Der Knopf legt den Auftrag immer zuerst fest; ob und wer
-   ihn ausführt, entscheidet erst der Stand danach. Der Auftrag **wartet in
-   der Queue**, bis ein Runner ihn holt – auch wenn man die GUI erst schließt.
-1. **Kann der Server selbst (IMAP-Konfiguration plus Passwort)?** Dann zieht
-   er die Mails direkt (Abschnitt 2) – Statusmeldung nennt die Zahlen.
-2. **Sonst geht der Auftrag an einen Runner** – einen Rechner mit
-   Thunderbird-Profil (helper oder später die App): der Knopf setzt den
-   Auftrag auf dem Server; der Runner holt ihn ab, liest die freigegebenen
-   mbox-Ordner und liefert Anhänge plus Mailtext an `/api/mail/uebernehmen`
-   zurück; der Server zieht sie über die bekannte ingest-Pipeline ein
-   (Struktur, Regeln, KI-Vorschläge wie bei jedem anderen Dokument auch).
-
-Runner starten (auf dem Rechner mit dem TB-Profil):
-
-    cargo run -p athenaeum-server --example tbtest -- --helper http://&lt;pi&gt;:8420
-    # gebremster Erstlauf:
-    cargo run -p athenaeum-server --example tbtest -- --helper http://&lt;pi&gt;:8420 --einmal --limit 2
-
-Der Runner merkt sich pro Ziel eine Merktliste
-(`%APPDATA%\Athenaeum\tbhelper\state-&lt;ziel&gt;.txt`), damit nichts doppelt
-ankommt; geschrieben wird ausschließlich dort – nie ins TB-Profil. Die
-Web-GUI-Statuszeile meldt nach dem Knopfdruck, ob der Server selbst zog
-oder der Auftrag an den Runner übergeben wurde (inklusive Hinweis, falls
-noch kein Runner online ist). Importierte Mails bekommen außerdem eine
-eigene **Mail-Leiste unter dem Kopf**: die Postfächer stehen dort als
-Chips von links nach rechts; ein Klick schaltet die gesamte Ansicht auf
-dieses Postfach (die linke „Alle Dokumente" hebt wieder auf, und der
-erneute Klick auf den Chip tut es ebenso). Die Chips zeigen die
-**Mail-Adresse** des Kontos (der Helper ermittelt sie aus der neuesten
-INBOX-Mail des Kontos); wo sie nicht ermittelbar ist, steht der
-Kontename. In der Dokumentenliste tragen die importierten Mails den
-Chip „✉ Mail" mit Konto und Ordner als Hinweis. Ist kein Runner online und IMAP zwar
-konfiguriert aber ohne Passwort, bietet die GUI das Passwort als **Ausweg**
-an – abbrechen lässt den Auftrag trotzdem in der Queue liegen.
-
-**Datenschutz-Hinweis für beide Hände:** Der Runner überträgt nur die
-lokal gelesenen, bewusst freigegebenen Ordnerinhalte – ausschließlich an
-den eigenen Pi; keine Cloud, keine Drittanbieter; Widerruf und Löschen
-jederzeit möglich (Ordner in der Merktliste entfernen bzw. Dokumente im
-GUI löschen).
-
-## 7. Erster Testgang (sobald ein Postfach frei ist)
-
-1. `[mail]` setzen, Dienst neu starten;
-2. Knopf „Mails abrufen", Passwort im Dialog eingeben (RAM);
-3. Statuszeile ablesen: ungelesen/übernommen/übersprungen;
-4. neue Dokumente prüfen (Titel = Betreff bzw. Anhangsname, Volltext =
-   Mailtext), Vorschläge wie gewohnt annehmen/ablehnen;
-5. Postfach prüfen: Mails stehen als gelesen da, nichts fehlt.
-
-*Diese Anleitung ist bewusst ehrlich: nichts davon wurde hier gegen ein
-echtes Postfach getestet. Der Code ist gebaut und die Fehlerpfade geprüft
-(kein Passwort, kein Server, falscher Ordner), der echte Lauf steht aus.*</pre></details>
-<details><summary>Mail-Adressen ermitteln</summary><pre># Mail-Adressen ermitteln – Rezept für Nachbauten (Outlook &amp; Co.)
-
-Die Mail-Leiste zeigt Menschen Adressen, keine technischen Ordnernamen
-(`imap.gmail-2.com`). Woher die Adresse kommt und wie man das Prinzip auf
-andere Mail-Programme überträgt – hier festgehalten.
-
-## Grundidee
-
-Die eigene Adresse steht **in den Mails selbst**, nicht in der Konto-Konfiguration:
-
-- **Eingehende Mails** nennen die eigene Adresse im `To:`-Feld.
-- **Gesendete Mails** (Sent/Gesendet) nennen sie im `From:`-Feld.
-- Konto-Konfigurationen enthalten dagegen oft Aliasse, Anzeigenamen oder
-  Server-Kürzel – tauglich als Anzeige ist das selten.
-
-## Thunderbird-Rezept (Athenaeum-Helper, `tbtest.rs`)
-
-1. **Ablage:** `Profil/ImapMail/&lt;konto&gt;/…`. Mehrere Konten auf demselben
-   Server bekommenSuffixe (`imap.gmail-1.com`); der Ordnername ist daher
-   nur ein technischer Name, keine Adresse.
-2. **Ordner-Priorität:** erst `INBOX`, dann Sent-Ordner, dann beliebige
-   andere Ordner – so findet man die Adresse auch bei vollen Inboxen.
-3. **Lesefenster gestuft:** vom Dateiende 256 KB → 8 MB → ganze Datei.
-   Riesige Anhänge können den letzten Mail-Trenner weit nach hinten
-   schieben; ein starres Fenster bleibt sonst leer aus.
-4. **Mbox-Trenner:** Zeilen, die mit `From ` beginnen, markieren den Start
-   einer Mail. Die **letzten fünf** Mails werden herangezogen.
-5. **Adress-Zugriff:** pro Mail die erste Adresse aus `To:` (eingehende)
-   bzw. `From:` (gesendete), per Zeichenlauf gesucht (Local-Part-Zeichen,
-   `@`, Domain-Zeichen, Punkt in der Domain verlangt) – bewusst ohne
-   Regex-Abhängigkeit.
-6. **Mehrheitsentscheid:** gewinnt die Adresse, die am häufigsten unter den
-   fünf Mails vorkommt. Grund: Die *erste* Adresse einer
-   Mehr-Empfänger-Zeile kann eine Verteilerliste oder ein
-   Noreply-Konto sein (`Strata@noreply.github.com` hat uns bei den Tests
-   einmal täuschen wollen); die eigene Adresse steht dagegen in jeder
-   eingehenden Mail.
-7. **Fallback:** ist nichts ermittelbar, steht im Chip der Ordnername.
-   Der Import läuft trotzdem – die Adresse ist Anzeige, keine Bedingung.
-
-## Übertragung auf Outlook und andere Programme
-
-- **Outlook (.pst/.ost):** keine Klartext-Dateien, direkte Dateselektüre
-  funktioniert nicht. Zwei Wege:
-  - **COM (Windows, Outlook installiert):** `Outlook.Application`-Objekt →
-    Namespace → `GetDefaultFolder` (Inbox / SentItems) → `Items` →
-    letzte Treffer; Adresse aus `To:` bzw. `SenderEmailAddress`. Dasselbe
-    Mehrheitsrezept über fünf Mails anwenden.
-  - **Microsoft Graph (ohne Outlook-Installation):**
-    `mailFolders/inbox/messages?$top=5` bzw. SentItems; Felder
-    `toRecipients` / `from` auswerten, gleich voten.
-- **Andere mbox-basierte Programme:** identisch zum Thunderbird-Rezept
-  (mbox-Format, `From `-Trenner, gestufte Fenster, Mehrheitsentscheid).
-- **IMAP-kompatible Server ohne Client:** Liste der Ordner per IMAP,
-  letzte 5 Mails per FETCH (BODY[HEADER.FIELDS (TO FROM)]) – gleiches Votum.
-
-## UI-Verhalten der Leiste (Mitgelesen beim Feilen)
-
-- **Chip-Breite richtet sich nach dem Namen** (`flex:0 0 auto`,
-  Obergrenze 420 px, Auslassungspunkte bei sehr langen Namen).
-- **Umbruch:** `flex-wrap:wrap` – wird die Fensterbreite erreicht, geht
-  die nächste Reihe **unter** der aktuellen weiter; nichts läuft nach
-  rechts weg und nichts scrollt seitlich.
-- **Klick-Logik:** Klick auf einen Chip begrenzt die Ansicht auf dieses
-  Konto; erneuter Klick auf denselben Chip hebt wieder auf.
-- **Quelle:** das Quellen-Label (`✉ Thunderbird`) sitzt fest links vor
-  den Chips; künftige Quellen (z. B. Outlook) bekommen je eine eigene
-  Leiste darunter.</pre></details>
+  <header>
+    <h1>Hilfe und Dokus</h1>
+    <p class="hinweis">Die Dokus werden live vom Server gerendert – sie altern nicht mehr als
+    Snapshot. Links waehlen, rechts lesen.</p>
+  </header>
+  <div class="layout">
+    <nav id="nav">
+      <button data-doku="scanner">Scanner einrichten</button>
+      <button data-doku="mail">Mails importieren</button>
+      <button data-doku="sicherheit">Sicherheit &amp; Passwoerter</button>
+      <button data-doku="migration">Migration &amp; Umzug</button>
+      <button data-doku="adressen">Adressen-Ermittlung</button>
+    </nav>
+    <iframe id="viewer" title="Doku-Ansicht"></iframe>
+  </div>
+<script>
+const { invoke } = window.__TAURI__.core;
+const knoepfe = document.querySelectorAll('#nav button');
+async function zeige(name) {
+  const server = await invoke('server_url_holen');
+  document.getElementById('viewer').src = server + '/dokus/' + name;
+  knoepfe.forEach(k => k.classList.toggle('aktiv', k.dataset.doku === name));
+}
+knoepfe.forEach(k => k.onclick = () => zeige(k.dataset.doku));
+zeige('scanner');
+</script>
 </body>
 </html>
