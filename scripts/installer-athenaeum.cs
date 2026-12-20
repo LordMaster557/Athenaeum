@@ -212,6 +212,26 @@ static class AthenaeumSetup
         return string.Format(T(k), a);
     }
 
+    /// Eine eingebettete Ressource (csc /resource) als Bytes; null, wenn
+    /// die Exe ohne Bundle gebaut wurde.
+    static byte[] Resource(string name)
+    {
+        var asm = System.Reflection.Assembly.GetExecutingAssembly();
+        using (Stream s = asm.GetManifestResourceStream(name))
+        {
+            if (s == null) return null;
+            var b = new byte[s.Length];
+            int gelesen = 0;
+            while (gelesen < b.Length)
+            {
+                int n = s.Read(b, gelesen, b.Length - gelesen);
+                if (n <= 0) break;
+                gelesen += n;
+            }
+            return b;
+        }
+    }
+
     static void Log(string text)
     {
         txtLog.SelectionStart = txtLog.TextLength;
@@ -372,8 +392,8 @@ static class AthenaeumSetup
         }
         string bundle = Directory.GetParent(Directory.GetParent(Application.ExecutablePath).FullName).FullName;
         foreach (string[] paar in new[] {
-            new[] { "server\\athenaeum-server.exe", "server\\athenaeum-server.exe" },
-            new[] { "app\\athenaeum-app.exe", "app\\athenaeum-app.exe" } })
+            new[] { "server\\athenaeum-server.exe", "server\\athenaeum-server.exe", "athenaeum-server.exe" },
+            new[] { "app\\athenaeum-app.exe", "app\\athenaeum-app.exe", "athenaeum-app.exe" } })
         {
             string quelle = Path.Combine(bundle, paar[0]);
             string zielDatei = Path.Combine(zielAth, paar[1]);
@@ -384,7 +404,18 @@ static class AthenaeumSetup
             }
             else
             {
-                Log("FEHLER: fehlt im Bundle: " + paar[0]);
+                // Ohne Bundle daneben (Standalon-Setup.exe): die Binaries
+                // liegen als eingebettete Ressourcen in der Exe selbst.
+                byte[] data = Resource(paar[2]);
+                if (data != null)
+                {
+                    Log(Format("log_kopiere", paar[2] + " (eingebettet)"));
+                    File.WriteAllBytes(zielDatei, data);
+                }
+                else
+                {
+                    Log("FEHLER: fehlt im Bundle: " + paar[0]);
+                }
             }
             i++; balken.Value = 100 * i / schritte;
         }

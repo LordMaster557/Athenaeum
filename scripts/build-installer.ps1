@@ -25,14 +25,21 @@ Copy-Item (Join-Path $hier "installer-athenaeum.ps1") (Join-Path $ziel "installe
 # Fenster, kein Konsolenfenster - wie ein richtiger Windows-Installer.
 $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if (-not (Test-Path $csc)) { throw "csc.exe nicht gefunden: $csc" }
-& $csc /nologo /target:winexe /out:(Join-Path $ziel "installer\installer-athenaeum.exe") /r:System.Windows.Forms.dll /r:System.Drawing.dll (Join-Path $hier "installer-athenaeum.cs") | Out-Null
-@"
+# Die Binaries wandern als Ressourcen in die Exe: die Setup.exe ist damit
+# standalone - auch ohne Bundle daneben installierbar.
+$server_exe = Join-Path $repo "target\release\athenaeum-server.exe"
+$app_exe = Join-Path $repo "apps\athenaeum-app\src-tauri\target\release\athenaeum-app.exe"
+& $csc /nologo /target:winexe /out:(Join-Path $ziel "installer\installer-athenaeum.exe") /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll /resource:$server_exe,athenaeum-server.exe /resource:$app_exe,athenaeum-app.exe (Join-Path $hier "installer-athenaeum.cs") | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "csc-Compile fehlgeschlagen (Exit $LASTEXITCODE)" }
+$cmdText = @"
 @echo off
 rem Athenaeum-Setup: startet den grafischen Installer (eigenes Fenster mit
 rem Schritten, Sprachwahl, Werkzeug-Check und Live-Protokoll).
 cd /d "%~dp0"
 start "" "%~dp0installer\installer-athenaeum.exe"
-"@ | Set-Content (Join-Path $ziel "Athenaeum-Setup.cmd") -Encoding UTF8
+"@
+# Ohne BOM: cmd.exe liest die erste Zeile sonst als Muell.
+[System.IO.File]::WriteAllText((Join-Path $ziel "Athenaeum-Setup.cmd"), $cmdText, (New-Object System.Text.UTF8Encoding $false))
 
 Write-Host "Setup-Bundle gebaut: $ziel"
 Get-ChildItem $ziel -Recurse -File | ForEach-Object {
