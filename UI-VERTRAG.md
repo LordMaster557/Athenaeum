@@ -97,3 +97,15 @@ Der Mail-Weg muss sich im Betrieb wie ein einziger Knopf anfühlen:
 - Native Variante: diese Punkte als Akzeptanzkriterien führen (Dialogkarte,
   Toast, fünf Vorschläge, lange Liste, Inhaltswachstum der Vorschau,
   Responsive-Verhalten)
+- **Fenster (Entscheid 20.12.):** skalierbares Fenster in derselben
+  Designsprache; Tray-Präsenz mit denselben Icons und Schriftbild
+  (EB Garamond/Inter, Gold-Akzent)
+- **Menüband oben (Entscheid 20.12.):** Kontextmenüband wie im Web, ergänzt
+  um Konfiguration und Hilfe: Drucker/Scanner einrichten (siehe
+  ANLEITUNG-SCANNER.md, bewusst ohne Herstellertreiber), Postfächer und
+  Mail-Konten (IMAP bzw. Thunderbird-Runner), G-Mail-Wege, sowie Hilfe
+  inklusive der Dokus (ANLEITUNG-*, ADRESSEN-ERMITTLUNG, UI-Vertrag)
+- **Ein-Knopf-Prinzip:** derselbe Knopf „Mails abrufen" mit derselben
+  Queue-Semantik; der in der App wohnende Runner (Crate
+  `athenaeum-runner`) arbeitet den Auftrag ab, der Konsolen-Helfer tritt
+  zurück (siehe §4)
