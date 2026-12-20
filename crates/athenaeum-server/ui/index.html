@@ -884,6 +884,18 @@ async function oeffnen(id){
       <input id="neue-verknuepfung" type="text" placeholder="Ziel-Dokument-ID …" style="min-width:110px;padding:7px 12px">
       <button onclick="verknuepfungHinzufuegen(${id})">Verknüpfen</button>
     </div>
+    ${d.titel.toLowerCase().endsWith('.pdf') ? `
+    <div class="navkopf" style="margin:12px 0 0">PDF-Werkzeuge</div>
+    <div class="meta" style="margin-top:4px">Teilen und Umbauen schneiden Seiten heraus; Zusammenführen reiht IDs an. Das Ergebnis zieht als neues Dokument ein, das Original bleibt unangetastet.</div>
+    <div class="zeile" style="margin-top:6px">
+      <input id="pdf-seiten" type="text" placeholder="Seiten (z. B. 1-3 oder 3,1,2)" style="min-width:150px;padding:7px 12px">
+      <button onclick="pdfTeilen(${id})">Teilen</button>
+      <button onclick="pdfUmbauen(${id})">Umbauen</button>
+    </div>
+    <div class="zeile" style="margin-top:6px">
+      <input id="pdf-zusammen" type="text" placeholder="Zusammenführen mit IDs (Komma)" style="min-width:150px;padding:7px 12px">
+      <button onclick="pdfZusammenfuehren(${id})">Zusammenführen</button>
+    </div>` : ''}
     <img src="/api/dokumente/${id}/vorschau" alt="Seitenvorschau"
       onerror="this.remove()"
       style="width:100%;border-radius:10px;margin-top:10px;border:1px solid var(--hairline);box-shadow:0 8px 24px rgba(0,0,0,.35)">
@@ -899,6 +911,34 @@ async function oeffnen(id){
     </div>`;
   verknuepfungenLaden(id);
   aktualisieren();
+}
+
+// PDF-Werkzeuge (Roadmap F): qpdf schneidet, ordnet und reiht; das
+// Ergebnis kommt als neues Dokument zurueck und wird hier gemeldet.
+async function pdfAnfrage(endpunkt, body) {
+  const r = await fetch('/api/pdf/' + endpunkt, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then(r => r.json());
+  if (r.fehler) { alert(r.fehler); return; }
+  alert('Neues Dokument angelegt: ' + (r.titel || ('ID ' + r.id)));
+  if (typeof aktualisieren === 'function') aktualisieren();
+}
+function pdfTeilen(id) {
+  const seiten = document.getElementById('pdf-seiten').value.trim();
+  if (!seiten) { alert('Bitte Seitenbereich eingeben, z. B. 1-3.'); return; }
+  pdfAnfrage('teilen', { id, seiten });
+}
+function pdfUmbauen(id) {
+  const seiten = document.getElementById('pdf-seiten').value.trim();
+  if (!seiten) { alert('Bitte Seitenliste eingeben, z. B. 3,1,2.'); return; }
+  pdfAnfrage('umbauen', { id, seiten });
+}
+function pdfZusammenfuehren(id) {
+  const roh = document.getElementById('pdf-zusammen').value.trim();
+  const ids = roh.split(',').map(z => parseInt(z.trim(), 10)).filter(z => !isNaN(z) && z > 0);
+  if (!ids.length) { alert('Bitte Ziel-IDs mit Komma eingeben.'); return; }
+  pdfAnfrage('zusammenfuehren', { ids: [id, ...ids] });
 }
 
 // Verknuepfungen Dokument <-> Dokument (Roadmap D): Liste laden, Kante
