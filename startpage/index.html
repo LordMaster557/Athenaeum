@@ -24,6 +24,11 @@
     align-items: center; gap: 6px; color: var(--gedimmt); font-size: 13px; }
   .flaggen button.aktiv { border-color: var(--gold); color: var(--gold); }
   .flaggen svg { width: 20px; height: 14px; border-radius: 2px; }
+  .bmarks { color: var(--gold); font-size: 11.5px; letter-spacing: 1.5px;
+            text-transform: uppercase; margin-top: 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+             gap: 12px; }
+  .screens img { width: 100%; border-radius: 10px; border: 1px solid var(--rand); }
   h2 { color: var(--gold); font-size: 20px; margin: 42px 0 12px;
        font-family: "EB Garamond", Georgia, serif; }
   .karte { background: var(--karte); border: 1px solid var(--rand);
@@ -58,6 +63,7 @@
       <p data-sprache="de">Bibliothek der Athene – Hüterin des Schriftguts. Lokales Dokumentenmanagement: alles bleibt auf deiner eigenen Hardware.</p>
       <p data-sprache="zh">雅典娜图书馆 – 文字遗产的守护者。本地优先的文档管理：一切留在你自己的硬件上。</p>
       <p data-sprache="ja">アテナの図書館 – 書記の守護者。ローカルファーストの文書管理：すべてあなたのハードウェアのまま。</p>
+      <p class="bmarks">Portable · Self-contained · No account · MIT</p>
     </div>
     <div class="flaggen">
       <button data-zu="de" title="Deutsch"><svg viewBox="0 0 5 3"><rect width="5" height="1" y="0" fill="#000"/><rect width="5" height="1" y="1" fill="#d00"/><rect width="5" height="1" y="2" fill="#ffce00"/></svg>DE</button>
@@ -212,6 +218,18 @@
       <a class="knopf" href="Athenaeum_v1.0.0_portable.zip">ポータブルフォルダー</a>
       <a class="knopf" href="Doku/Doku-Check.pdf">ドキュメント（PDF）</a>
     </div>
+  </div>
+
+  <h2>
+    <span data-sprache="en" class="sichtbar">Screenshots</span>
+    <span data-sprache="de">Screenshots</span>
+    <span data-sprache="zh">截图</span>
+    <span data-sprache="ja">スクリーンショット</span>
+  </h2>
+  <div class="screens">
+    <img src="screenshots/Athenaeum-Start.png" alt="Athenaeum Start">
+    <img src="screenshots/Athenaeum-App+Dokus.png" alt="Athenaeum App und Dokus">
+    <img src="screenshots/Athenaeum-Dokumentenvorschau.png" alt="Dokumentenvorschau">
   </div>
 
   <footer>
