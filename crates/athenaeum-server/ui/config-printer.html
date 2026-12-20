@@ -16,11 +16,14 @@
     background:#1b1526; color:var(--text); font-size:14px;
   }
   button {
-    margin-top:14px; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    margin:14px 8px 0 0; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
     background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
   }
   button:hover { background:rgba(217,184,120,.22); }
   #status { margin-top:10px; font-size:13.5px; min-height:18px; }
+  #geraete-liste { margin:8px 0 0; font-size:13px; color:var(--text); }
+  #geraete-liste div { padding:4px 8px; border-radius:6px; cursor:pointer; }
+  #geraete-liste div:hover { background:rgba(217,184,120,.12); }
   code { background:#2c2340; border:1px solid #3b2f55; border-radius:5px; padding:1px 6px; color:var(--gold); font-size:12.5px; }
 </style>
 </head>
@@ -31,8 +34,10 @@
 
   <div class="karte">
     <label><input type="checkbox" id="aktiv" style="width:auto"> Scanner aktiv</label>
-    <label>Geräte-URI (via <code>scanimage -L</code> auf dem Server ermitteln)</label>
+    <label>Geräte-URI (suchen oder via <code>scanimage -L</code> auf dem Server ermitteln)</label>
     <input type="text" id="geraet" placeholder="escl:http://192.0.2.30:80">
+    <button id="suchen">Geräte suchen</button>
+    <div id="geraete-liste"></div>
     <label>Quelle (Voreinstellung; pro Aufruf waehlbar)</label>
     <select id="quelle"><option>ADF</option><option>Flatbed</option></select>
     <label>Format</label>
@@ -40,6 +45,7 @@
     <label>Aufloesung in dpi (75–1200)</label>
     <input type="number" id="auflosung" min="75" max="1200" step="25" value="300">
     <button id="speichern">Speichern</button>
+    <button id="testen">Testlauf (ein Blatt)</button>
     <div id="status"></div>
   </div>
 
@@ -54,16 +60,37 @@ async function laden() {
   feld('format').value = s.format || 'pdf';
   feld('auflosung').value = s.auflösung || 300;
 }
-feld('speichern').onclick = async () => {
-  const koerper = {
+function koerper() {
+  return {
     aktiv: feld('aktiv').checked,
     'gerät': feld('geraet').value.trim(),
     quelle: feld('quelle').value,
     format: feld('format').value,
     'auflösung': parseInt(feld('auflosung').value, 10) || 300,
   };
-  const r = await fetch('/api/config/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) }).then(r => r.json()).catch(() => ({}));
+}
+feld('speichern').onclick = async () => {
+  const r = await fetch('/api/config/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper()) }).then(r => r.json()).catch(() => ({}));
   feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Gespeichert und uebernommen.' : 'Keine Antwort vom Server.');
+};
+feld('suchen').onclick = async () => {
+  feld('status').textContent = 'Suche Geraete…';
+  const r = await fetch('/api/config/scan/geraete').then(r => r.json()).catch(() => ({}));
+  if (r.fehler) { feld('status').textContent = 'Fehler: ' + r.fehler; return; }
+  const zeilen = (r.geraete || []);
+  feld('geraete-liste').innerHTML = zeilen.length
+    ? zeilen.map(z => `<div title="Klick uebernimmt den URI">${z.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('')
+    : '<div>Keine Geraete gefunden – laeuft der Drucker im Netz?</div>';
+  feld('geraete-liste').querySelectorAll('div').forEach(d => d.onclick = () => {
+    const m = d.textContent.match(/escl:\/\/[^\s']+/);
+    if (m) { feld('geraet').value = m[0]; feld('status').textContent = 'URI uebernommen – jetzt speichern.'; }
+  });
+  feld('status').textContent = zeilen.length ? (zeilen.length + ' Geraet(e) gefunden – Klick uebernimmt den URI.') : 'Nichts gefunden.';
+};
+feld('testen').onclick = async () => {
+  feld('status').textContent = 'Testlauf… ein Blatt kann dauern.';
+  const r = await fetch('/api/config/scan/testlauf', { method: 'POST' }).then(r => r.json()).catch(() => ({}));
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? ('Testlauf ok: ' + r.datei + ' liegt in der Zwischenablage.') : 'Keine Antwort.');
 };
 laden();
 </script>

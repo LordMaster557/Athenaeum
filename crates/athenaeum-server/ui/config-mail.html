@@ -8,8 +8,14 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:26px 32px; }
   h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
+  h2 { color:var(--gold); font-size:15px; margin:0 0 6px; }
   .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
   .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  label { display:block; margin:10px 0 4px; font-size:13px; color:var(--gedimmt); }
+  input[type=text], input[type=password] {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid #3b2f55;
+    background:#1b1526; color:var(--text); font-size:14px;
+  }
   table { width:100%; border-collapse:collapse; font-size:13.5px; }
   th { text-align:left; color:var(--gedimmt); font-weight:600; padding:6px 8px; border-bottom:1px solid #35294a; }
   td { padding:6px 8px; border-bottom:1px solid #241c33; }
@@ -18,16 +24,18 @@
     background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
   }
   button:hover { background:rgba(217,184,120,.22); }
+  button.klein { padding:4px 12px; font-size:12.5px; }
   #status { margin-top:10px; font-size:13.5px; min-height:18px; }
+  ol { margin:6px 0 0 18px; padding:0; font-size:13.5px; line-height:1.6; }
 </style>
 </head>
 <body>
   <h1>Postfächer</h1>
-  <p class="hinweis">Die Konten meldet der Thunderbird-Runner bei jedem Lauf; die Ordner-Zählung zeigt,
-  wie viel Struktur das Konto bisher gemeldet hat. Der Abruf-Knopf legt einen Auftrag in die Queue –
-  der Runner (in der App wohnend) holt ihn binnen 30 Sekunden ab.</p>
+  <p class="hinweis">Zwei Wege zu neuen Mails: der Thunderbird-Runner liest die Profile des Rechners
+  (Konten tauchen automatisch auf), und externe IMAP-Postfächer ruft der Server selbst ab – ohne Runner.</p>
 
   <div class="karte">
+    <h2>Bekannte Konten (Runner-Meldung)</h2>
     <table>
       <thead><tr><th>Konto</th><th>Adresse</th><th>Ordner gemeldet</th></tr></thead>
       <tbody id="zeilen"></tbody>
@@ -37,6 +45,47 @@
     <div id="status"></div>
   </div>
 
+  <div class="karte">
+    <h2>Neues Mailpostfach (externes IMAP, Server-Abruf)</h2>
+    <p class="hinweis">Das Postfach wird in <code>athenaeum-lokal.toml</code> abgelegt (Heimnetz-Datei,
+    Klartext-Hinweis: das Passwort liegt dort) und laeuft nach dem Speichern warm im Hintergrund-Abruf.</p>
+    <label>Name (Anzeige)</label>
+    <input type="text" id="k-name" placeholder="z. B. Arbeitspostfach">
+    <label>IMAP-Server</label>
+    <input type="text" id="k-server" placeholder="imap.example.org">
+    <label>Benutzer</label>
+    <input type="text" id="k-benutzer" placeholder="konto@example.org">
+    <label>Ordner</label>
+    <input type="text" id="k-ordner" value="INBOX">
+    <label>Passwort (leer lassen = Konto bleibt aus)</label>
+    <input type="password" id="k-passwort">
+    <label><input type="checkbox" id="k-aktiv" style="width:auto" checked> Abruf aktiv</label>
+    <button id="k-speichern">Postfach speichern</button>
+  </div>
+
+  <div class="karte">
+    <h2>Hinterlegte IMAP-Postfächer</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Server</th><th>Benutzer</th><th>Aktiv</th><th>Passwort</th><th></th></tr></thead>
+      <tbody id="imap-zeilen"></tbody>
+    </table>
+  </div>
+
+  <div class="karte">
+    <h2>Neues Postfach in Thunderbird / Outlook einrichten</h2>
+    <p class="hinweis">Clientseitig legt man Konten im Mail-Programm an; der Runner erkennt sie beim
+    naechsten Lauf von selbst. Kurzweg:</p>
+    <ol>
+      <li><b>Thunderbird:</b> Menü → Konto hinzufügen → E-Mail-Adresse und Passwort eintragen;
+          Thunderbird richtet IMAP/SMTP automatisch ein.</li>
+      <li><b>Outlook (neu):</b> Einstellungen → Konten → Konto hinzufügen; gleiche Adresse und
+          Passwort genuegen meist.</li>
+      <li><b>Hier:</b> „Jetzt Mails abrufen" drucken oder den Runner-Lauf abwarten – die Konten
+          erscheinen in der Tabelle oben und in der Mails-Leiste.</li>
+    </ol>
+    <p class="hinweis">Fuer reine Server-Abrufe ohne Mail-Programm: das Formular oben ausfuellen.</p>
+  </div>
+
 <script>
 const feld = (id) => document.getElementById(id);
 async function laden() {
@@ -44,13 +93,36 @@ async function laden() {
   const konten = r.konten || [];
   feld('zeilen').innerHTML = konten.length
     ? konten.map(k => `<tr><td>${k.konto}</td><td>${k.addy || '—'}</td><td>${k.ordner}</td></tr>`).join('')
-    : '<tr><td colspan="3">Noch keine Konten gemeldet – Runner-Lauf ausführen.</td></tr>';
+    : '<tr><td colspan="3">Noch keine Konten gemeldet – Runner-Lauf ausfuehren.</td></tr>';
+  const i = await fetch('/api/config/imap-konten').then(r => r.json()).catch(() => ({}));
+  const imap = i.konten || [];
+  feld('imap-zeilen').innerHTML = imap.length
+    ? imap.map(k => `<tr><td>${k.name}</td><td>${k.server}</td><td>${k.benutzer}</td><td>${k.aktiv ? 'ja' : 'nein'}</td><td>${k.passwort_gesetzt ? 'gesetzt' : '—'}</td><td><button class="klein" data-name="${k.name}">Löschen</button></td></tr>`).join('')
+    : '<tr><td colspan="6">Noch keine externen IMAP-Postfächer hinterlegt.</td></tr>';
+  feld('imap-zeilen').querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const r = await fetch('/api/config/imap-konto/loeschen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: b.dataset.name }) }).then(r => r.json()).catch(() => ({}));
+    feld('status').textContent = r.ok ? ('Gelöscht: ' + b.dataset.name + ' — ' + (r.hinweis || '')) : ('Fehler: ' + (r.fehler || 'keine Antwort'));
+    laden();
+  });
 }
 feld('abrufen').onclick = async () => {
   const r = await fetch('/api/mail/abrufen', { method: 'POST' }).then(r => r.json()).catch(() => ({}));
   feld('status').textContent = r.ok ? 'Auftrag liegt in der Queue – der Runner zieht gleich.' : ('Fehler: ' + (r.fehler || 'keine Antwort'));
 };
 feld('neu').onclick = laden;
+feld('k-speichern').onclick = async () => {
+  const koerper = {
+    name: feld('k-name').value.trim(),
+    server: feld('k-server').value.trim(),
+    benutzer: feld('k-benutzer').value.trim(),
+    ordner: feld('k-ordner').value.trim() || 'INBOX',
+    passwort: feld('k-passwort').value || null,
+    aktiv: feld('k-aktiv').checked,
+  };
+  const r = await fetch('/api/config/imap-konto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) }).then(r => r.json()).catch(() => ({}));
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Postfach gespeichert – Abruf laeuft warm.' : 'Keine Antwort vom Server.');
+  laden();
+};
 laden();
 </script>
 </body>

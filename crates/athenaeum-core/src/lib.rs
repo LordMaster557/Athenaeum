@@ -32,6 +32,10 @@ pub struct Config {
     pub ai: AiConfig,
     /// Mail-Import (IMAP) – Phase 3.
     pub mail: MailConfig,
+    /// Externe IMAP-Postfaecher aus der Maschinen-Datei (App-Konfiguration):
+    /// jeder Eintrag bekommt einen eigenen Hintergrund-Abruf.
+    #[serde(default)]
+    pub imap_konten: Vec<ImapKontoConfig>,
     /// Auto-Regeln aus der Config (Toml-Schlüssel `[[regeln]]`);
     /// leer = eingebaute Standard-Regeln. Sobald ein Eintrag steht,
     /// ersetzt die Liste die Standards komplett.
@@ -54,6 +58,7 @@ impl Default for Config {
             ocr: OcrConfig::default(),
             ai: AiConfig::default(),
             mail: MailConfig::default(),
+            imap_konten: Vec::new(),
             regeln: Vec::new(),
             scan: ScanConfig::default(),
         }
@@ -190,6 +195,46 @@ pub struct MailConfig {
     pub benutzer: String,
     /// Abstand der Hintergrund-Polls in Sekunden.
     pub abstand_sekunden: u64,
+}
+
+/// Ein externes IMAP-Postfach aus der Maschinen-Datei (`athenaeum-lokal.toml`):
+/// der Server ruft es im Hintergrund ab, ohne dass ein Runner nötig ist.
+/// Das Passwort liegt bewusst in dieser (heimnetz-internen) Datei, damit der
+/// Abruf unbeaufsichtigt laeuft.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ImapKontoConfig {
+    /// Anzeigename des Kontos (für die Maske und die Leiste).
+    pub name: String,
+    /// IMAP-Server, z. B. imap.gmail.com.
+    pub server: String,
+    /// Port, Standard 993 (TLS).
+    pub port: u16,
+    /// "tls" oder "starttls".
+    pub sicher: String,
+    /// Postfach/Ordner, z. B. INBOX.
+    pub ordner: String,
+    /// Kontobuchstabe für IMAP-Login.
+    pub benutzer: String,
+    /// Passwort (Heimnetz-Datei; leer = Konto bleibt ungefragt aus).
+    pub passwort: Option<String>,
+    /// Abruf aktiv?
+    pub aktiv: bool,
+}
+
+impl Default for ImapKontoConfig {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            server: String::new(),
+            port: 993,
+            sicher: "tls".into(),
+            ordner: "INBOX".into(),
+            benutzer: String::new(),
+            passwort: None,
+            aktiv: true,
+        }
+    }
 }
 
 impl Default for MailConfig {

@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use athenaeum_core::{Config, ScanConfig};
+use athenaeum_core::{Config, MailConfig, ScanConfig};
 use axum::{
     extract::{multipart::Multipart, DefaultBodyLimit, Path, Query, State},
     http::StatusCode,
@@ -202,7 +202,30 @@ async fn main() -> anyhow::Result<()> {
     tokio::spawn(watch_task(zustand.clone()));
     // Mail-Import: Hintergrund-Poll nur, wenn in der Config aktiviert.
     if zustand.konfig.mail.aktiv {
-        tokio::spawn(mail_task(zustand.clone()));
+        if let Some(pass) = mail_passwort_holen(&zustand) {
+            tokio::spawn(mail_task(zustand.clone(), zustand.konfig.mail.clone(), pass));
+        }
+    }
+    // Externe IMAP-Postfaecher aus der Maschinen-Datei: je aktives Konto mit
+    // hinterlegtem Passwort ein eigener Hintergrund-Abruf.
+    for konto in zustand.konfig.imap_konten.clone() {
+        if !konto.aktiv {
+            continue;
+        }
+        let Some(pass) = konto.passwort.clone().filter(|p| !p.trim().is_empty()) else {
+            continue;
+        };
+        let cfg = MailConfig {
+            aktiv: true,
+            imap_server: konto.server,
+            port: konto.port,
+            sicher: konto.sicher,
+            ordner: konto.ordner,
+            benutzer: konto.benutzer,
+            abstand_sekunden: zustand.konfig.mail.abstand_sekunden,
+        };
+        println!("IMAP-Konto im Hintergrund-Abruf: {}", konto.name);
+        tokio::spawn(mail_task(zustand.clone(), cfg, pass));
     }
 
     let addr = SocketAddr::from((
@@ -237,6 +260,11 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/mail/addy", post(mail_addy_setzen))
         .route("/api/mail/ordner", post(mail_ordner_setzen))
         .route("/api/config/scan", get(config_scan_holen).post(config_scan_speichern))
+        .route("/api/config/scan/geraete", get(config_scan_geraete))
+        .route("/api/config/scan/testlauf", post(config_scan_testlauf))
+        .route("/api/config/imap-konten", get(config_imap_holen))
+        .route("/api/config/imap-konto", post(config_imap_speichern))
+        .route("/api/config/imap-konto/loeschen", post(config_imap_loeschen))
         .route("/api/mail/konten", get(mail_konten_list))
         .route("/config/{name}", get(config_seite))
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
@@ -1737,6 +1765,205 @@ struct Uebernahme {
     addy: Option<String>,
 }
 
+/// Lesend/schreibend auf die Maschinen-Datei: der Setter bauen den
+/// Werteverlauf, das Schreiben uebernimmt diese Stelle (schicker Zeilen,
+/// damit die Datei fuer Menschen und Maschinen lesbar bleibt).
+fn lokal_wert_setzen(
+    data_dir: &std::path::Path,
+    setter: impl FnOnce(&mut toml::Value),
+) -> anyhow::Result<()> {
+    let pfad = Config::lokal_pfad(data_dir);
+    let mut wert: toml::Value = if pfad.exists() {
+        toml::from_str(&std::fs::read_to_string(&pfad)?)?
+    } else {
+        toml::Value::Table(Default::default())
+    };
+    setter(&mut wert);
+    std::fs::write(&pfad, toml::to_string_pretty(&wert)?)?;
+    Ok(())
+}
+
+/// Gefundene Scanner-Geraete (scanimage -L) fuer die Config-Maske.
+async fn config_scan_geraete() -> Json<Value> {
+    match tokio::process::Command::new("scanimage").arg("-L").output().await {
+        Ok(antwort) => {
+            let geraete: Vec<String> = String::from_utf8_lossy(&antwort.stdout)
+                .lines()
+                .filter(|z| z.contains("device"))
+                .map(|z| z.to_string())
+                .collect();
+            Json(json!({ "geraete": geraete }))
+        }
+        Err(e) => Json(json!({ "fehler": format!("scanimage nicht gestartet: {e}") })),
+    }
+}
+
+/// Ein Testblatt ueber den eingestellten Weg: sichtbar, ob die Einrichtung
+/// traegt, ohne dass dafuer der Scan-Knopf in der Oberflaeche noetig ist.
+async fn config_scan_testlauf(State(zustand): State<Geteilter>) -> Json<Value> {
+    let cfg = zustand.scan.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if cfg.gerät.trim().is_empty() {
+        return Json(json!({ "fehler": "Kein Geraete-URI gesetzt" }));
+    }
+    let ordner = zustand.konfig.data_dir.join("scan-zwischenablage");
+    if let Err(e) = std::fs::create_dir_all(&ordner) {
+        return Json(json!({ "fehler": format!("Zwischenablage fehlt: {e}") }));
+    }
+    let name = format!(
+        "testlauf-{}.png",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0)
+    );
+    let ziel = ordner.join(&name);
+    let ausgang = tokio::process::Command::new("scanimage")
+        .arg(format!("--device={}", cfg.gerät))
+        .arg(format!("--source={}", cfg.quelle))
+        .arg("--format=png")
+        .arg(format!("--resolution={}", cfg.auflösung))
+        .arg(format!("--output-file={}", ziel.display()))
+        .output()
+        .await;
+    match ausgang {
+        Ok(antwort) if antwort.status.success() => Json(json!({ "ok": true, "datei": name })),
+        Ok(antwort) => Json(json!({
+            "fehler": String::from_utf8_lossy(&antwort.stderr).trim().to_string()
+        })),
+        Err(e) => Json(json!({ "fehler": format!("scanimage nicht gestartet: {e}") })),
+    }
+}
+
+/// Die hinterlegten externen IMAP-Konten (Passwort nur als Schalter).
+async fn config_imap_holen(State(zustand): State<Geteilter>) -> Json<Value> {
+    let pfad = Config::lokal_pfad(&zustand.konfig.data_dir);
+    let Ok(text) = std::fs::read_to_string(&pfad) else {
+        return Json(json!({ "konten": [] }));
+    };
+    let Ok(wert) = toml::from_str::<toml::Value>(&text) else {
+        return Json(json!({ "konten": [] }));
+    };
+    let mut konten = Vec::new();
+    if let Some(tabelle) = wert.as_table() {
+        if let Some(liste) = tabelle.get("imap_konten").and_then(|v| v.as_array()) {
+            for eintrag in liste {
+                let holer = |schluessel: &str| {
+                    eintrag
+                        .get(schluessel)
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string()
+                };
+                konten.push(json!({
+                    "name": holer("name"),
+                    "server": holer("server"),
+                    "benutzer": holer("benutzer"),
+                    "ordner": holer("ordner"),
+                    "aktiv": eintrag.get("aktiv").and_then(|v| v.as_bool()).unwrap_or(false),
+                    "passwort_gesetzt": eintrag
+                        .get("passwort")
+                        .and_then(|v| v.as_str())
+                        .map(|p| !p.is_empty())
+                        .unwrap_or(false),
+                }));
+            }
+        }
+    }
+    Json(json!({ "konten": konten }))
+}
+
+/// Ein externes IMAP-Postfach anlegen oder ersetzen (Name ist der Schluessel);
+/// aktive Konten mit Passwort laufen warm im Hintergrund-Abruf mit.
+async fn config_imap_speichern(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let name = felder.get("name").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let server = felder.get("server").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let benutzer = felder.get("benutzer").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let ordner = felder
+        .get("ordner")
+        .and_then(|v| v.as_str())
+        .unwrap_or("INBOX")
+        .to_string();
+    let passwort = felder.get("passwort").and_then(|v| v.as_str()).map(|z| z.to_string());
+    let aktiv = felder.get("aktiv").and_then(|v| v.as_bool()).unwrap_or(true);
+    if name.is_empty() || server.is_empty() || benutzer.is_empty() {
+        return Json(json!({ "fehler": "name, server und benutzer werden gebraucht" }));
+    }
+    let mut eintrag = toml::map::Map::new();
+    eintrag.insert("name".to_string(), toml::Value::String(name.clone()));
+    eintrag.insert("server".to_string(), toml::Value::String(server.clone()));
+    eintrag.insert("port".to_string(), toml::Value::Integer(993));
+    eintrag.insert("sicher".to_string(), toml::Value::String("tls".to_string()));
+    eintrag.insert("ordner".to_string(), toml::Value::String(ordner.clone()));
+    eintrag.insert("benutzer".to_string(), toml::Value::String(benutzer.clone()));
+    eintrag.insert(
+        "passwort".to_string(),
+        toml::Value::String(passwort.clone().unwrap_or_default()),
+    );
+    eintrag.insert("aktiv".to_string(), toml::Value::Boolean(aktiv));
+    let eintrag = toml::Value::Table(eintrag);
+    let name_suchen = name.clone();
+    if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
+        if let Some(tabelle) = wert.as_table_mut() {
+            let mut liste: Vec<toml::Value> = tabelle
+                .remove("imap_konten")
+                .and_then(|v| v.as_array().cloned())
+                .unwrap_or_default();
+            // Vorhandenen Eintrag mit demselben Namen ersetzen, sonst anhaengen.
+            match liste.iter().position(|z| {
+                z.get("name").and_then(|v| v.as_str()) == Some(name_suchen.as_str())
+            }) {
+                Some(pos) => liste[pos] = eintrag.clone(),
+                None => liste.push(eintrag.clone()),
+            }
+            tabelle.insert("imap_konten".to_string(), toml::Value::Array(liste));
+        }
+    }) {
+        return Json(json!({ "fehler": format!("Maschinen-Datei nicht schreibbar: {e}") }));
+    }
+    if aktiv {
+        if let Some(pass) = passwort.filter(|p| !p.trim().is_empty()) {
+            let cfg = MailConfig {
+                aktiv: true,
+                imap_server: server.clone(),
+                port: 993,
+                sicher: "tls".to_string(),
+                ordner: ordner.clone(),
+                benutzer: benutzer.clone(),
+                abstand_sekunden: zustand.konfig.mail.abstand_sekunden,
+            };
+            tokio::spawn(mail_task(zustand.clone(), cfg, pass));
+            println!("IMAP-Konto im Hintergrund-Abruf: {name}");
+        }
+    }
+    Json(json!({ "ok": true }))
+}
+
+/// Ein externes IMAP-Postfach wieder aus der Maschinen-Datei nehmen.
+async fn config_imap_loeschen(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let name = felder.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
+        if let Some(tabelle) = wert.as_table_mut() {
+            if let Some(liste) = tabelle.get_mut("imap_konten").and_then(|v| v.as_array_mut()) {
+                liste.retain(|z| {
+                    z.get("name").and_then(|v| v.as_str()) != Some(name.as_str())
+                });
+            }
+        }
+    }) {
+        return Json(json!({ "fehler": e.to_string() }));
+    }
+    Json(json!({
+        "ok": true,
+        "hinweis": "Ein laufender Hintergrund-Abruf stoppt mit dem naechsten Server-Start"
+    }))
+}
+
 /// Die Konfigurations-Seiten der App: gleiche Origin wie die API, damit
 /// die Formulare ohne CORS-Krimskrams speichern können.
 async fn config_seite(Path(name): Path<String>) -> axum::response::Html<&'static str> {
@@ -1782,8 +2009,10 @@ async fn config_scan_speichern(
     if !matches!(format.as_str(), "pdf" | "png") {
         return Json(json!({ "fehler": "format muss pdf oder png sein" }));
     }
+    // Alle Schluessel in Anfuehrungszeichen: TOML-Barekeys erlauben keine
+    // Umlaute, "geraet"/"auflosung" ohne Quotes waeren ungueltiges TOML.
     let text = format!(
-        "[scan]\naktiv = {aktiv}\ngerät = \"{geraet}\"\nquelle = \"{quelle}\"\nformat = \"{format}\"\nauflösung = {auflösung}\n"
+        "[scan]\naktiv = {aktiv}\n\"gerät\" = \"{geraet}\"\nquelle = \"{quelle}\"\nformat = \"{format}\"\n\"auflösung\" = {auflösung}\n"
     );
     if let Err(e) = std::fs::write(Config::lokal_pfad(&zustand.konfig.data_dir), text) {
         return Json(json!({ "fehler": format!("Ueberschreibungs-Datei nicht schreibbar: {e}") }));
@@ -1998,11 +2227,11 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
 
 /// Ein kompletter Mail-Lauf: abrufen, ingesten, Merkliste pflegen.
 /// Wird vom Knopf und vom Hintergrund-Poll gemeinsam genutzt.
-async fn mail_lauf(zustand: Geteilter) -> Result<mail::Bericht, String> {
-    let Some(pass) = mail_passwort_holen(&zustand) else {
-        return Err("Kein Mail-Passwort: im UI hinterlegen (RAM) oder ATHENAEUM_MAIL_PASS setzen".into());
-    };
-    let cfg = zustand.konfig.mail.clone();
+async fn mail_lauf(
+    zustand: Geteilter,
+    cfg: MailConfig,
+    pass: String,
+) -> Result<mail::Bericht, String> {
     let (mut bericht, funde) = mail::abrufen(&cfg, &pass).await.map_err(|e| e.to_string())?;
 
     // Schon behandelte Mails (Merkliste) aussortieren – schützt vor Doppel-
@@ -2090,7 +2319,9 @@ async fn mail_abrufen(State(zustand): State<Geteilter>) -> Json<Value> {
         && !zustand.konfig.mail.imap_server.trim().is_empty()
         && mail_passwort_holen(&zustand).is_some();
     if imap_faehig {
-        return match mail_lauf(zustand).await {
+        let cfg = zustand.konfig.mail.clone();
+        let pass = mail_passwort_holen(&zustand).unwrap_or_default();
+        return match mail_lauf(zustand, cfg, pass).await {
             Ok(b) => Json(json!({
                 "ok": true,
                 "quelle": "imap",
@@ -2120,20 +2351,18 @@ async fn mail_abrufen(State(zustand): State<Geteilter>) -> Json<Value> {
     }))
 }
 
-/// Hintergrund-Poll: nur wenn [mail] aktiv ist; ohne Passwort einfach nichts tun.
-async fn mail_task(zustand: Geteilter) {
+/// Hintergrund-Poll fuer ein IMAP-Konto: das Konto und sein Passwort kommen
+/// vom Aufrufer (Standard-Konto oder Eintrag aus der Maschinen-Datei).
+async fn mail_task(zustand: Geteilter, cfg: MailConfig, pass: String) {
     let mut erster = true;
     loop {
         if !erster {
-            tokio::time::sleep(Duration::from_secs(zustand.konfig.mail.abstand_sekunden.max(60))).await;
+            tokio::time::sleep(Duration::from_secs(cfg.abstand_sekunden.max(60))).await;
         }
         erster = false;
-        if !zustand.konfig.mail.aktiv {
-            continue;
-        }
-        if let Err(fehler) = mail_lauf(zustand.clone()).await {
-            // Kein Passwort oder Verbindung weg: still weiter im Takt.
-            println!("Mail-Poll: {fehler}");
+        if let Err(fehler) = mail_lauf(zustand.clone(), cfg.clone(), pass.clone()).await {
+            // Verbindung weg oder Konto halb: still weiter im Takt.
+            println!("Mail-Poll ({name}): {fehler}", name = cfg.imap_server);
         }
     }
 }

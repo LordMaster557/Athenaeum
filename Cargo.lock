@@ -155,6 +155,7 @@ dependencies = [
  "sha2",
  "tokio",
  "tokio-rustls",
+ "toml",
  "webpki-roots 0.26.11",
  "zip",
 ]
