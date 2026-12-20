@@ -1,0 +1,79 @@
+﻿# Athenaeum-Wiederherstellung: prueft den Hash, entschluesselt die Sicherung
+# (falls .enc) und entpackt sie in ein gewaehltes Ziel – bewusst erst dorthin,
+# nie ueber die lebende Bibliothek hinweg (logische Kette, siehe Konfiguration).
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\backup-restore.ps1 `
+#     -Datei P:\Athenaeum_Backup\athenaeum-….tar[.enc] -Ziel D:\Temp\wiederherstellung [-Passwort …]
+param(
+    [Parameter(Mandatory = $true)][string]$Datei,
+    [Parameter(Mandatory = $true)][string]$Ziel,
+    [string]$Passwort
+)
+$ErrorActionPreference = "Stop"
+
+if (-not (Test-Path $Datei)) { throw "Sicherung nicht gefunden: $Datei" }
+if (-not (Test-Path $Ziel)) { New-Item -ItemType Directory -Path $Ziel -Force | Out-Null }
+
+$vershluesselt = $Datei.EndsWith(".enc")
+$klartext_pfad = $Datei
+# Der Beileger traegt den Klartext-Namen (athenaeum-….tar.sha256), auch wenn
+# die Sicherung selbst verschluesselt ist.
+$beileger = if ($vershluesselt) { ($Datei -replace "\.enc$", "") + ".sha256" } else { "$Datei.sha256" }
+
+if ($vershluesselt) {
+    if ([string]::IsNullOrWhiteSpace($Passwort)) { throw "Diese Sicherung ist verschluesselt – Passwort noetig" }
+    $all_bytes = [System.IO.File]::ReadAllBytes($Datei)
+    $kopf = [System.Text.Encoding]::ASCII.GetBytes("ATHAES1")
+    if ($all_bytes.Length -lt ($kopf.Length + 16 + 16 + 32)) { throw "Container zu klein – beschaedigt?" }
+    for ($i = 0; $i -lt $kopf.Length; $i++) {
+        if ($all_bytes[$i] -ne $kopf[$i]) { throw "Kein Athenaeum-Container (Kopf stimmt nicht)" }
+    }
+    $salt = $all_bytes[$kopf.Length..($kopf.Length + 15)]
+    $iv = $all_bytes[($kopf.Length + 16)..($kopf.Length + 31)]
+    $mac_start = $all_bytes.Length - 32
+    $mac_erwartet = $all_bytes[$mac_start..($all_bytes.Length - 1)]
+    $chiffre = $all_bytes[($kopf.Length + 32)..($mac_start - 1)]
+    # MAC erst nach der Entschluesselung pruefen (Encrypt-then-MAC): Fehler
+    # frueher kosten nur Zeit, aber keine Klarheit.
+    $ableiter = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($Passwort, $salt, 200000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+    $material = $ableiter.GetBytes(64)
+    $mac_schluessel = $material[32..63]
+    $schluessel = $material[0..31]
+    $mac_input = New-Object System.IO.MemoryStream
+    $mac_input.Write($kopf, 0, $kopf.Length)
+    $mac_input.Write($salt, 0, 16)
+    $mac_input.Write($iv, 0, 16)
+    $mac_input.Write($chiffre, 0, $chiffre.Length)
+    $mac = New-Object System.Security.Cryptography.HMACSHA256
+    $mac.Key = $mac_schluessel
+    $mac_tag = $mac.ComputeHash($mac_input.ToArray())
+    $mac.Dispose()
+    for ($i = 0; $i -lt 32; $i++) {
+        if ($mac_tag[$i] -ne $mac_erwartet[$i]) { throw "MAC stimmt nicht – Passwort falsch oder Datei beschaedigt" }
+    }
+    $aes = [System.Security.Cryptography.Aes]::Create()
+    $aes.Key = $schluessel
+    $aes.IV = $iv
+    $aes.Mode = [System.Security.Cryptography.CipherMode]::CBC
+    $aes.Padding = [System.Security.Cryptography.PaddingMode]::PKCS7
+    $umschlag = $aes.CreateDecryptor()
+    $klartext = $umschlag.TransformFinalBlock($chiffre, 0, $chiffre.Length)
+    $aes.Dispose()
+    $klartext_pfad = Join-Path $env:TEMP ("athenaeum-entschluesselt-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".tar")
+    [System.IO.File]::WriteAllBytes($klartext_pfad, $klartext)
+    Write-Output "Entschluesselt: $klartext_pfad"
+}
+
+# Hash gegen den Beileger pruefen, bevor irgendetwas entpackt wird.
+if (Test-Path $beileger) {
+    $erwartet = (Get-Content $beileger -Raw).Trim().ToLower()
+    $geoernet = (Get-FileHash -Path $klartext_pfad -Algorithm SHA256).Hash.ToLower()
+    if ($erwartet -ne $geoernet) { throw "Hash stimmt nicht ($geoernet != $erwartet) – Sicherung beschaedigt" }
+    Write-Output "Hash geprueft: $geoernet"
+} else {
+    Write-Warning "Kein Hash-Beileger gefunden – Pruefung uebersprungen"
+}
+
+tar -xf $klartext_pfad -C $Ziel
+if ($LASTEXITCODE -ne 0) { throw "tar-Entpacken fehlgeschlagen (Exit $LASTEXITCODE)" }
+Write-Output "Entpackt nach: $Ziel"
+if ($vershluesselt -and (Test-Path $klartext_pfad)) { Remove-Item $klartext_pfad }

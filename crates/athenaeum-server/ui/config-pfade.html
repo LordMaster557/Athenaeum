@@ -21,31 +21,63 @@
     background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
   }
   button:hover { background:rgba(217,184,120,.22); }
+  button.klein { margin:0; padding:4px 12px; font-size:12.5px; }
   #status { margin-top:10px; font-size:13.5px; min-height:18px; }
+  .zeile { display:flex; gap:8px; align-items:center; }
+  .zeile input { flex:1; }
   .standard { color:var(--gedimmt); font-size:12.5px; margin-top:4px; }
+  /* Ordner-Auswahl: Kasten mit klickbarem Ordnerbaum auf dem Server. */
+  #auswahl {
+    display:none; margin-top:12px; border:1px solid #3b2f55; border-radius:10px;
+    background:#1b1526; padding:12px 16px; max-height:320px; overflow-y:auto;
+  }
+  #auswahl.offen { display:block; }
+  #auswahl .pfad-zeile { color:var(--gold); font-size:13px; margin-bottom:8px; }
+  #auswahl div.ordner {
+    padding:6px 10px; border-radius:7px; cursor:pointer; font-size:13.5px;
+  }
+  #auswahl div.ordner:hover { background:rgba(217,184,120,.12); }
 </style>
 </head>
 <body>
   <h1>Datenbank &amp; Speicherorte</h1>
   <p class="hinweis">Wo Athenaeum seine Schätze ablegt: Datenbank-Ordner, Dokumenten-Bibliothek und
   Mail-Ablage. Änderungen greifen beim nächsten Server-Start – die Migrationen ordnen die Dateien
-  dann von selbst um.</p>
+  dann von selbst um. Über „Wähle Ordner…" lässt sich der Server-Ordnerbaum klickbar durchsuchen.</p>
 
   <div class="karte">
     <label>Daten-Ordner (Datenbank, Archiv, Konfiguration)</label>
     <input type="text" id="daten" readonly>
     <label>Speicherort der Dokumente (Bibliothek)</label>
-    <input type="text" id="bibliothek" placeholder="leer = Standard">
+    <div class="zeile">
+      <input type="text" id="bibliothek" placeholder="leer = Standard">
+      <button class="klein" id="waehle-bibliothek">Wähle Ordner…</button>
+    </div>
     <div class="standard" id="bibliothek-standard"></div>
     <label>Speicherort der Mails (Mail-Ablage)</label>
-    <input type="text" id="mail" placeholder="leer = Standard">
+    <div class="zeile">
+      <input type="text" id="mail" placeholder="leer = Standard">
+      <button class="klein" id="waehle-mail">Wähle Ordner…</button>
+    </div>
     <div class="standard" id="mail-standard"></div>
     <button id="speichern">Pfade speichern</button>
     <div id="status"></div>
+    <div id="auswahl">
+      <div class="pfad-zeile" id="auswahl-pfad"></div>
+      <div id="auswahl-liste"></div>
+      <div style="margin-top:10px">
+        <button class="klein" id="auswahl-up">…eine Ebene höher</button>
+        <button class="klein" id="auswahl-uebernehmen">Diesen Ordner übernehmen</button>
+        <button class="klein" id="auswahl-zu">Auswahl schließen</button>
+      </div>
+    </div>
   </div>
 </body>
 <script>
 const feld = (id) => document.getElementById(id);
+const flucht = (z) => String(z).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+let auswahl_ziel = '';
+let auswahl_pfad = '';
 async function laden() {
   const r = await fetch('/api/config/pfade').then(r => r.json()).catch(() => ({}));
   feld('daten').value = r.daten_ordner || '';
@@ -54,6 +86,30 @@ async function laden() {
   feld('bibliothek-standard').textContent = 'Standard: ' + (r.bibliothek_standard || '—');
   feld('mail-standard').textContent = 'Standard: ' + (r.mail_standard || '—');
 }
+async function ordner_zeigen(pfad) {
+  auswahl_pfad = pfad;
+  const r = await fetch('/api/config/ordner?pfad=' + encodeURIComponent(pfad)).then(r => r.json()).catch(() => ({}));
+  if (r.fehler) { feld('status').textContent = 'Fehler: ' + r.fehler; return; }
+  feld('auswahl-pfad').textContent = 'Ordner: ' + r.pfad;
+  feld('auswahl-liste').innerHTML = (r.unterordner || []).length
+    ? r.unterordner.map(o => `<div class="ordner" data-pfad="${flucht(r.pfad + '/' + o)}">📁 ${flucht(o)}</div>`).join('')
+    : '<div class="hinweis">Keine Unterordner.</div>';
+  feld('auswahl-liste').querySelectorAll('div.ordner').forEach(d => d.onclick = () => ordner_zeigen(d.dataset.pfad));
+  feld('auswahl').classList.add('offen');
+}
+feld('waehle-bibliothek').onclick = () => { auswahl_ziel = 'bibliothek'; ordner_zeigen(feld('bibliothek').value.trim() || feld('daten').value || '/'); };
+feld('waehle-mail').onclick = () => { auswahl_ziel = 'mail'; ordner_zeigen(feld('mail').value.trim() || '/'); };
+feld('auswahl-up').onclick = () => {
+  const teile = auswahl_pfad.replace(/\\+$/, '').split('/');
+  teile.pop();
+  ordner_zeigen(teile.join('/') || '/');
+};
+feld('auswahl-uebernehmen').onclick = () => {
+  feld(auswahl_ziel).value = auswahl_pfad;
+  feld('auswahl').classList.remove('offen');
+  feld('status').textContent = 'Ordner übernommen – jetzt speichern.';
+};
+feld('auswahl-zu').onclick = () => feld('auswahl').classList.remove('offen');
 feld('speichern').onclick = async () => {
   const r = await fetch('/api/config/pfade', {
     method: 'POST',

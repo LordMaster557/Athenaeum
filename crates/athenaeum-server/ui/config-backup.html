@@ -92,7 +92,7 @@ async function laden() {
   feld('bei-anmeldung').checked = !!r.bei_anmeldung;
   feld('ziel').value = r.ziel || '';
   feld('anzahl').value = r.anzahl || 7;
-  feld('verschluesseln').checked = !!r.verschlüsseln;
+  feld('verschluesseln').checked = !!r.verschluesseln;
   feld('ziel-standard').textContent = 'Standard: P:\\Athenaeum_Backup (pCloud-Mount)';
   if (r.passwort_gesetzt) feld('passwort').placeholder = 'ist gesetzt – zum Ändern neu eintragen';
 }
@@ -105,7 +105,7 @@ feld('speichern').onclick = async () => {
       bei_anmeldung: feld('bei-anmeldung').checked,
       ziel: feld('ziel').value.trim(),
       anzahl: parseInt(feld('anzahl').value, 10) || 7,
-      verschlüsseln: feld('verschluesseln').checked,
+      verschluesseln: feld('verschluesseln').checked,
       passwort: feld('passwort').value || null,
     }),
   }).then(r => r.json()).catch(() => ({}));

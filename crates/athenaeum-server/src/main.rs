@@ -263,6 +263,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/config/scan/geraete", get(config_scan_geraete))
         .route("/api/config/scan/testlauf", post(config_scan_testlauf))
         .route("/api/config/pfade", get(config_pfade_holen).post(config_pfade_speichern))
+        .route("/api/config/ordner", get(config_ordner_listen))
+        .route("/api/backup/archiv", get(backup_archiv_stream))
         .route("/api/config/backup", get(config_backup_holen).post(config_backup_speichern))
         .route("/api/config/imap-konten", get(config_imap_holen))
         .route("/api/config/imap-konto", post(config_imap_speichern))
@@ -1966,6 +1968,108 @@ async fn config_imap_loeschen(
     }))
 }
 
+/// Verzeichnisliste für die Ordner-Auswahl in der Datenbank-Maske: nur
+/// Unterordner des jeweiligen Pfads (keine Dateiinhalte), damit die Seite
+/// den Server-Ordnerbaum klickbar durchsuchen kann.
+async fn config_ordner_listen(Query(felder): Query<std::collections::HashMap<String, String>>) -> Json<Value> {
+    let pfad = std::path::PathBuf::from(
+        felder.get("pfad").map(|z| z.as_str()).unwrap_or("/"),
+    );
+    if !pfad.is_dir() {
+        return Json(json!({ "fehler": format!("Ordner nicht gefunden: {}", pfad.display()) }));
+    }
+    let mut unterordner: Vec<String> = Vec::new();
+    if let Ok(eintraege) = std::fs::read_dir(&pfad) {
+        for eintrag in eintraege.flatten() {
+            if eintrag.path().is_dir() {
+                unterordner.push(eintrag.file_name().to_string_lossy().to_string());
+                if unterordner.len() >= 300 {
+                    break;
+                }
+            }
+        }
+    }
+    unterordner.sort();
+    let eltern = pfad.parent().map(|p| p.display().to_string()).unwrap_or_default();
+    Json(json!({
+        "pfad": pfad.display().to_string(),
+        "eltern": eltern,
+        "unterordner": unterordner,
+    }))
+}
+
+/// Das Sicherungs-Archiv als tar-Strom: Daten-Ordner (inklusive Bibliothek
+/// und Maschinen-Config) plus die Mail-Ablage, falls sie ausserhalb liegt.
+/// Der Sicherungs-Job auf dem Rechner hängt sich diesen Strom dran und
+/// legt ihn mit Hash und optionaler Verschlüsselung ab.
+async fn backup_archiv_stream(State(zustand): State<Geteilter>) -> axum::response::Response {
+    let konfig = zustand.konfig.clone();
+    let mail_root = mail_wurzel(&konfig);
+    let mut befehl = tokio::process::Command::new("tar");
+    befehl.arg("-cf").arg("-");
+    // Eltern-Ordner des Daten-Ordners: bei rein relativen Namen ("daten") ist
+    // der leer und tar bekommt "-C "" " zu beißend – dann "." verwenden.
+    let eltern_von = |pfad: &std::path::Path| -> std::path::PathBuf {
+        pfad
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| std::path::PathBuf::from("."))
+    };
+    let daten_wurzel = eltern_von(&konfig.data_dir);
+    let daten_name = konfig.data_dir.file_name().map(|z| z.to_string_lossy().to_string()).unwrap_or_default();
+    befehl.arg("-C").arg(daten_wurzel).arg(&daten_name);
+    // Mail-Ablage nur einzeln anhängen, wenn sie nicht schon im Daten-Ordner liegt.
+    let im_daten_ordner = mail_root.starts_with(&konfig.data_dir);
+    if !im_daten_ordner {
+        let mail_wurzel_eltern = eltern_von(&mail_root);
+        let mail_name = mail_root.file_name().map(|z| z.to_string_lossy().to_string()).unwrap_or_default();
+        befehl.arg("-C").arg(mail_wurzel_eltern).arg(&mail_name);
+    }
+    befehl.stdout(std::process::Stdio::piped());
+    befehl.stderr(std::process::Stdio::null());
+    let mut kind = match befehl.spawn() {
+        Ok(k) => k,
+        Err(e) => {
+            return axum::response::Response::builder()
+                .header(axum::http::header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(
+                    json!({ "fehler": format!("tar startet nicht: {e}") }).to_string(),
+                ))
+                .expect("Fehlerantwort aufbauen");
+        }
+    };
+    // v1 liest das Archiv komplett ein (Pi hat RAM genug); spaeter per
+    // Stream umstellen, falls der Bestand waechst.
+    let mut reader = tokio::io::BufReader::new(kind.stdout.take().expect("piped stdout"));
+    let mut archiv: Vec<u8> = Vec::new();
+    {
+        let mut puffert = vec![0u8; 64 * 1024];
+        loop {
+            match tokio::io::AsyncReadExt::read(&mut reader, &mut puffert).await {
+                Ok(0) => break,
+                Ok(anzahl) => archiv.extend_from_slice(&puffert[..anzahl]),
+                Err(_) => break,
+            }
+        }
+    }
+    let zeit = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    axum::response::Response::builder()
+        .header(
+            axum::http::header::CONTENT_TYPE,
+            "application/x-tar",
+        )
+        .header(
+            axum::http::header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"athenaeum-{zeit}.tar\""),
+        )
+        .body(axum::body::Body::from(archiv))
+        .expect("Antwort aufbauen")
+}
+
 /// Aktuelle Pfade (Bibliothek und Mails) samt Standard-Werten für die
 /// Datenbank-Maske der App.
 async fn config_pfade_holen(State(zustand): State<Geteilter>) -> Json<Value> {
@@ -2049,13 +2153,29 @@ async fn config_backup_holen(State(zustand): State<Geteilter>) -> Json<Value> {
             }
         }
     }
+    // Das Passwort reist im Klartext zum Sicherungs-Job auf dem Rechner –
+   // der Hinweis in der Maske warnt davor ausdrücklich.
+    let passwort = std::fs::read_to_string(&pfad)
+        .ok()
+        .and_then(|text| toml::from_str::<toml::Value>(&text).ok())
+        .and_then(|wert| {
+            wert.as_table()?
+                .get("backup")?
+                .get("passwort")?
+                .as_str()
+                .map(|z| z.to_string())
+        })
+        .unwrap_or_default();
+    // Der Schluessel traegt ASCII: PowerShell 5.1 dekodiert JSON ohne
+    // charset als Latin-1 und wrde Umlaut-Schuessel zerstoßeln.
     Json(json!({
         "zeit": zeit,
         "bei_anmeldung": bei_anmeldung,
         "ziel": ziel,
         "anzahl": anzahl,
-        "verschlüsseln": verschluesseln,
+        "verschluesseln": verschluesseln,
         "passwort_gesetzt": passwort_gesetzt,
+        "passwort": passwort,
     }))
 }
 
@@ -2069,7 +2189,11 @@ async fn config_backup_speichern(
     let ziel = felder.get("ziel").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
     let anzahl = felder.get("anzahl").and_then(|v| v.as_i64()).unwrap_or(7).clamp(1, 99);
     let bei_anmeldung = felder.get("bei_anmeldung").and_then(|v| v.as_bool()).unwrap_or(false);
-    let verschluesseln = felder.get("verschlüsseln").and_then(|v| v.as_bool()).unwrap_or(false);
+    let verschluesseln = felder
+        .get("verschluesseln")
+        .or_else(|| felder.get("verschlüsseln"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     let passwort = felder.get("passwort").and_then(|v| v.as_str()).map(|z| z.to_string());
     if zeit.is_empty() || ziel.is_empty() {
         return Json(json!({ "fehler": "Zeit und Ziel werden gebraucht" }));
