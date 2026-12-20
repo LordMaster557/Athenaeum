@@ -461,12 +461,109 @@ fn seite_oeffnen(app: &AppHandle, label: &str, url: WebviewUrl, titel: &str) {
     }
 }
 
+/// Menueband in der gewaehlten Sprache bauen: die Flaggen im Web-GUI
+/// melden ihre Sprache, und das native Menue folgt derselben Quelle.
+fn baue_menue(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let sprache = app
+        .state::<std::sync::Mutex<String>>()
+        .lock()
+        .map(|z| z.clone())
+        .unwrap_or_else(|_| "de".to_string());
+    let (neu, konfig_titel, hilfe_titel, drucker_t, post_t, db_t, backup_t, mig_t, sich_t, dokus_t) =
+        match sprache.as_str() {
+            "en" => (
+                "🔄 Reload interface",
+                "Configuration",
+                "Help",
+                "Printer/Scanner",
+                "Mailboxes",
+                "Database",
+                "Backup",
+                "Migration",
+                "Security",
+                "Docs",
+            ),
+            "zh" => (
+                "🔄 界面重新加载",
+                "配置",
+                "帮助",
+                "打印机/扫描仪",
+                "邮箱",
+                "数据库",
+                "备份",
+                "迁移",
+                "安全",
+                "文档",
+            ),
+            "ja" => (
+                "🔄 インターフェースを再読み込み",
+                "設定",
+                "ヘルプ",
+                "プリンター/スキャナー",
+                "メールボックス",
+                "データベース",
+                "バックアップ",
+                "移行",
+                "セキュリティ",
+                "ドキュメント",
+            ),
+            _ => (
+                "🔄 Oberfläche neu laden",
+                "Konfiguration",
+                "Hilfe",
+                "Drucker/Scanner",
+                "Postfächer",
+                "Datenbank",
+                "Backup",
+                "Migration",
+                "Sicherheit",
+                "Dokus",
+            ),
+        };
+    let reload = MenuItem::with_id(app, "neu-laden", neu, true, None::<&str>)?;
+    let drucker = MenuItem::with_id(app, "cfg-drucker", drucker_t, true, None::<&str>)?;
+    let postfaecher = MenuItem::with_id(app, "cfg-mail", post_t, true, None::<&str>)?;
+    let datenbank = MenuItem::with_id(app, "cfg-pfade", db_t, true, None::<&str>)?;
+    let backup = MenuItem::with_id(app, "cfg-backup", backup_t, true, None::<&str>)?;
+    let migration = MenuItem::with_id(app, "cfg-migration", mig_t, true, None::<&str>)?;
+    let sicherheit = MenuItem::with_id(app, "cfg-sicherheit", sich_t, true, None::<&str>)?;
+    let dokus = MenuItem::with_id(app, "hilfe-dokus", dokus_t, true, None::<&str>)?;
+    let hilfe = Submenu::with_items(app, hilfe_titel, true, &[&dokus])?;
+    // E-Mails konfiguriert man zentral (Postfächer); ein eigener
+    // G-Mail-Punkt wäre eine Dopplung und fehlt daher bewusst.
+    let konfig = Submenu::with_items(
+        app,
+        konfig_titel,
+        true,
+        &[&drucker, &postfaecher, &datenbank, &backup, &migration, &sicherheit],
+    )?;
+    Menu::with_items(app, &[&reload, &konfig, &hilfe])
+}
+
+/// Sprachmeldung aus der Shell (Flaggen im Web-GUI): Zustand setzen und
+/// Menueband in derselben Sprache neu bauen.
+#[tauri::command]
+fn sprache_melden(app: tauri::AppHandle, lang: String) -> Result<(), String> {
+    let laenge = lang.to_lowercase();
+    if !["de", "en", "zh", "ja"].contains(&laenge.as_str()) {
+        return Err("Unbekannte Sprache".to_string());
+    }
+    if let Ok(mut zustand) = app.state::<std::sync::Mutex<String>>().lock() {
+        *zustand = laenge.clone();
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_menu(baue_menue(&app).map_err(|e| e.to_string())?);
+    }
+    Ok(())
+}
+
 fn main() {
     let url = server_url();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(std::sync::Mutex::new(Fortschritt::default()))
+        .manage(std::sync::Mutex::new(String::from("de")))
         .invoke_handler(tauri::generate_handler![
             api_anfrage,
             pc_ordner_lesen,
@@ -479,33 +576,14 @@ fn main() {
             dienst_umschalten,
             master_hinterlegen,
             server_url_holen,
-            oeffne_url
+            oeffne_url,
+            sprache_melden
         ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,
-            // Konfiguration, Hilfe.
-            let reload = MenuItem::with_id(app, "neu-laden", "🔄 Oberfläche neu laden", true, None::<&str>)?;
-            let drucker = MenuItem::with_id(app, "cfg-drucker", "Drucker/Scanner", true, None::<&str>)?;
-            let postfaecher = MenuItem::with_id(app, "cfg-mail", "Postfächer", true, None::<&str>)?;
-            let datenbank = MenuItem::with_id(app, "cfg-pfade", "Datenbank", true, None::<&str>)?;
-            let backup = MenuItem::with_id(app, "cfg-backup", "Backup", true, None::<&str>)?;
-            let migration = MenuItem::with_id(app, "cfg-migration", "Migration", true, None::<&str>)?;
-            let sicherheit = MenuItem::with_id(app, "cfg-sicherheit", "Sicherheit", true, None::<&str>)?;
-            let dokus = MenuItem::with_id(app, "hilfe-dokus", "Dokus", true, None::<&str>)?;
-            let hilfe = Submenu::with_items(app, "Hilfe", true, &[&dokus])?;
-            // E-Mails konfiguriert man zentral (Postfächer); ein eigener
-            // G-Mail-Punkt wäre eine Dopplung und fehlt daher bewusst.
-            let konfig = Submenu::with_items(
-                app,
-                "Konfiguration",
-                true,
-                &[&drucker, &postfaecher, &datenbank, &backup, &migration, &sicherheit],
-            )?;
-            let menue = Menu::with_items(app, &[&reload, &konfig, &hilfe])?;
-            // Das Menueband gehoert nur dem Hauptfenster; Hilfs- und
-            // Konfigurationsfenster bleiben ohne doppelte Leiste.
+            // Konfiguration, Hilfe – in der Sprache der Flaggen.
             if let Some(w) = app.get_webview_window("main") {
-                let _ = w.set_menu(menue);
+                let _ = w.set_menu(baue_menue(app.handle())?);
             }
 
             // Oberflaeche: die Shell-Seite (dist/index.html) bettet die

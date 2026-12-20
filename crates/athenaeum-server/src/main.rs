@@ -31,6 +31,29 @@ const INDEX: &str = include_str!("../ui/index.html");
 /// Header und Browser-Tab – fest in die Binary eingebettet.
 const ICON_PNG: &[u8] = include_bytes!("../ui/icon.png");
 
+/// Aktuelle Sprache aus dem Cookie der Flaggen; Standard ist Deutsch.
+/// Die App-Hilfe und das Menüband fragen hierher, damit alle Oberflächen
+/// dieselbe Quelle haben.
+async fn sprache_status(headers: axum::http::HeaderMap) -> Json<Value> {
+    let lang = headers
+        .get(axum::http::header::COOKIE)
+        .and_then(|wert| wert.to_str().ok())
+        .and_then(|cookie| {
+            cookie.split(';').find_map(|teil| {
+                teil.trim()
+                    .strip_prefix("athenaeum_sprache=")
+                    .map(|z| z.to_lowercase())
+            })
+        })
+        .unwrap_or_else(|| "de".to_string());
+    let lang = if ["de", "en", "zh", "ja"].contains(&lang.as_str()) {
+        lang
+    } else {
+        "de".to_string()
+    };
+    Json(json!({ "lang": lang }))
+}
+
 async fn index() -> axum::response::Response {
     use axum::response::IntoResponse;
     // no-cache: die UI liegt fest in der Binary – der Browser soll nie eine
@@ -244,6 +267,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/fonts/inter.woff2", get(font_inter))
         .route("/api/health", get(health))
         .route("/api/status", get(status))
+        .route("/api/sprache", get(sprache_status))
         .route("/api/dokumente", get(liste))
         .route("/api/dokumente/{id}/vorschau", get(vorschau_png))
         .route("/api/dokumente/{id}/datei", get(original_datei))

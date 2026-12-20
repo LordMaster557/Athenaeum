@@ -40,6 +40,13 @@
     // Origin ohne IPC und funkt hierher; die Shell oeffnet die Adresse im
     // Standard-Programm des Betriebssystems (Browser behaelt window.open).
     window.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.athenaeum_sprache) {
+        // Die Ramme meldet die Flaggen-Sprache; das Menueband (natives
+        // Menue in Rust) wird in derselben Sprache neu gebaut.
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          window.__TAURI__.core.invoke('sprache_melden', { lang: ev.data.athenaeum_sprache }).catch(function () {});
+        }
+      }
       if (ev.data && ev.data.athenaeum_oeffne) {
         var url = ev.data.athenaeum_oeffne;
         if (window.__TAURI__ && window.__TAURI__.core) {

@@ -71,8 +71,49 @@ async function zeige(name) {
   knoepfe.forEach(k => k.classList.toggle('aktiv', k.dataset.doku === name));
 }
 knoepfe.forEach(k => k.onclick = () => zeige(k.dataset.doku));
-window.addEventListener('focus', () => zeige(aktuelle_doku));
+// Die Hilfe-Navigation uebersetzt sich ueber dieselbe Sprachquelle wie der
+// Rest (Cookie der Flaggen, abgefragt ueber den IPC-Proxy).
+const HILFE_I18N = {
+  de: {
+    titel: "Hilfe und Dokus",
+    hinweis: "Die Dokus werden live vom Server gerendert – sie altern nicht mehr als Snapshot. Links waehlen, rechts lesen. Die Sprachwahl gilt fuer die Doku; fehlt eine Uebersetzung, bleibt die Doku ehrlicherweise deutsch.",
+    nav: { scanner: "Scanner einrichten", mail: "Mails importieren", sicherheit: "Sicherheit & Passwörter", backup: "Sicherung & Wiederherstellung", migration: "Migration & Umzug", adressen: "Adressen-Ermittlung", installation: "Installation & Portable", raspi: "Installation auf dem Pi", verteilt: "Verteilter Betrieb", ki: "KI: Ollama & Modelle", grundoperation: "Grundoperation & Überblick", config: "Config-Referenz", verknuepfungen: "Verknüpfungen", pdf: "PDF-Werkzeuge" },
+  },
+  en: {
+    titel: "Help and docs",
+    hinweis: "The docs are rendered live by the server – they no longer age as snapshots. Pick on the left, read on the right. A missing translation honestly stays German.",
+    nav: { scanner: "Set up the scanner", mail: "Import mails", sicherheit: "Security & passwords", backup: "Backup & restore", migration: "Migration & move", adressen: "Address detection", installation: "Installation & portable", raspi: "Installation on the Pi", verteilt: "Distributed operation", ki: "AI: Ollama & models", grundoperation: "Basic operation & overview", config: "Config reference", verknuepfungen: "Links", pdf: "PDF tools" },
+  },
+  zh: {
+    titel: "帮助与文档",
+    hinweis: "文档由服务器实时渲染 – 不再作为快照老化。左侧选择，右侧阅读。缺少翻译时诚实保持德语。",
+    nav: { scanner: "设置扫描仪", mail: "导入邮件", sicherheit: "安全与密码", backup: "备份与恢复", migration: "迁移与搬家", adressen: "地址识别", installation: "安装与便携版", raspi: "在 Pi 上安装", verteilt: "分布式运行", ki: "AI：Ollama 与模型", grundoperation: "基本操作与概览", config: "配置参考", verknuepfungen: "链接", pdf: "PDF 工具" },
+  },
+  ja: {
+    titel: "ヘルプとドキュメント",
+    hinweis: "ドキュメントはサーバーがライブでレンダリング – スナップショットとして古くなりません。左で選び、右で読みます。翻訳のないものは正直にドイツ語のままです。",
+    nav: { scanner: "スキャナーを設定", mail: "メールを読み込む", sicherheit: "セキュリティとパスワード", backup: "バックアップと復元", migration: "移行と引っ越し", adressen: "アドレス判定", installation: "インストールとポータブル版", raspi: "Pi へのインストール", verteilt: "分散運用", ki: "AI：Ollama とモデル", grundoperation: "基本操作と概要", config: "設定リファレンス", verknuepfungen: "リンク", pdf: "PDF ツール" },
+  },
+};
+async function hilfe_i18n_anwenden() {
+  let s = 'de';
+  try {
+    const roh = await invoke('api_anfrage', { methode: 'GET', pfad: '/api/sprache' });
+    s = JSON.parse(roh).lang || 'de';
+  } catch (e) {}
+  const w = HILFE_I18N[s] || HILFE_I18N.de;
+  const titel = document.querySelector('h1');
+  if (titel) titel.textContent = w.titel;
+  const hinweis = document.querySelector('p.hinweis');
+  if (hinweis) hinweis.textContent = w.hinweis;
+  knoepfe.forEach(k => {
+    const label = w.nav[k.dataset.doku];
+    if (label) k.textContent = label;
+  });
+}
+window.addEventListener('focus', () => { zeige(aktuelle_doku); hilfe_i18n_anwenden(); });
 zeige('scanner');
+hilfe_i18n_anwenden();
 </script>
 </body>
 </html>

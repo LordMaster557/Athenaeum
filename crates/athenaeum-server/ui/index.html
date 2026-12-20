@@ -1450,6 +1450,11 @@ aktualisieren();
     location.reload();
   });
   sprache_markieren_wechsel();
+  // Die App-Shell braucht die Sprache fuer das Menueband: beim Laden
+  // melden, damit Menue und Flaggen von Anfang an dieselbe Sprache tragen.
+  if (window.parent !== window) {
+    window.parent.postMessage({ athenaeum_sprache: sprache_aktiv() }, "*");
+  }
   // Erster sichtbarer Übersetzungs-Schnitt: Kopf, Sidebar und Suche tragen
   // data-i18n; das Cookie steuert, welche Fassung geladen wird. Die tieferen
   // Flächen (Listen, Details, Meldungen) folgen mit der Programm-Etappe.
