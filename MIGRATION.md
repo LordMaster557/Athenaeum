@@ -1,6 +1,8 @@
 # Migration, Umzug und Passwoerter – Design-Entwurf
 
-Stand 20.12.2026, noch nicht umgesetzt; bauen, sobald die App-Bruecke steht.
+Stand 20.12.2026, **vom Nutzer freigegeben als Plan** (20.12.); noch nicht
+umgesetzt – Bau folgt mit der App-Bruecke. Nach der Umsetzung wird dieser
+Punkt in der nutzerseitigen Doku vermerkt (Doku-Pflege, siehe README).
 
 ## Das Problem, ehrlich auf den Punkt
 

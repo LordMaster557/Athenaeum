@@ -61,6 +61,14 @@ Ohne Config gelten die eingebauten Standards in `crates/athenaeum-server/src/rul
 Das Design der UI besteht den automatischen Kontrast-/Layout-Audit
 (0 Beanstandungen, Stand 17.12.2026).
 
+## Doku-Pflege (verbindlich)
+
+Jeder wichtige Punkt – Features, Sicherheits-Entscheidungen, Migration,
+Fehlerhistorien – wird **nach der Umsetzung in der nutzerseitigen Doku
+vermerkt** (Anleitungen, UI-Vertrag, IDEEN-Roadmap), nicht nur im Commit.
+Entwürfe und freigegebene Pläne tragen ihren Status in der eigenen Datei
+(z. B. `MIGRATION.md`), damit niemand einen Entwurf für umgesetzt hält.
+
 ## Status (19.12.2026, Feierabend)
 
 - **Mail-Weg komplett durchgearbeitet:** GUI-Knopf „Mails abrufen" legt einen
