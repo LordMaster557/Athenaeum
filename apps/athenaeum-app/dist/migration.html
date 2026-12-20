@@ -78,9 +78,10 @@
 
   <div class="karte">
     <h2>Import (neue Maschine)</h2>
-    <p class="hinweis">Zuerst den Dienst auf der neuen Maschine stoppen, dann das Bündel in einen
-    frischen Daten-Ordner entpacken. Auf diesem Rechner gibt es keinen Windows-Dienst – dann ist
-    nichts zu stoppen und der Import läuft sofort; die App selbst ist davon nie betroffen.</p>
+    <p class="hinweis">Der Import entpackt in den gewählten Ordner. Zwei Fälle: Geht es in einen
+    <b>frischen</b> Daten-Ordner, ist nichts zu stoppen – auch nicht die App. Geht es dagegen in den
+    Daten-Ordner einer <b>laufenden</b> Instanz (etwa nach einem Umzug auf dieselbe Maschine), stoppe
+    deren Dienst zuerst – mit dem Knopf unten oder auf dem Server per systemd.</p>
     <div class="zeile" style="margin-top:8px">
       <button class="klein" id="dienst-stopp">Dienst hier stoppen</button>
       <button class="klein" id="dienst-start">Dienst hier starten</button>

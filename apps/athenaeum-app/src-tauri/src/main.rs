@@ -214,7 +214,7 @@ async fn dienst_umschalten(aktion: String) -> Result<String, String> {
         return Err("Unbekannte Aktion".to_string());
     }
     let befehl = format!(
-        "if (-not (Get-Service -Name athenaeum -ErrorAction SilentlyContinue)) {{ Write-Output 'Auf diesem Rechner läuft kein Athenaeum-Dienst (Windows-Dienst) – gemeint ist nicht die App, die läuft hier und bleibt unberührt. Der Import schreibt in den gewählten Ordner, ohne dass etwas gestoppt werden müsste. Ein Server auf einer anderen Maschine (z. B. dem Pi) wird ebenfalls nicht angefasst.' }} else {{ {aktion} -Service athenaeum; Write-Output 'Athenaeum-Dienst: {aktion} erledigt.' }}"
+        "if (-not (Get-Service -Name athenaeum -ErrorAction SilentlyContinue)) {{ Write-Output 'Auf diesem Rechner ist kein Athenaeum-Dienst installiert – es ist nichts zu stoppen. (Die App selbst bleibt offen.)' }} else {{ {aktion} -Service athenaeum; Write-Output 'Athenaeum-Dienst: {aktion} erledigt.' }}"
     );
     let mut cmd = tokio::process::Command::new("powershell.exe");
     cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &befehl]);
