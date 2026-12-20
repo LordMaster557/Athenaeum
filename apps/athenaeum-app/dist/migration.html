@@ -49,26 +49,26 @@
 </style>
 </head>
 <body>
-  <h1>Migration &amp; Umzug</h1>
-  <p class="hinweis">Ein Bündel pro Umzug: das Server-Archiv (Daten-Ordner inklusive Bibliothek und
+  <h1 data-i18n="mig_titel">Migration &amp; Umzug</h1>
+  <p class="hinweis" data-i18n="mig_hinweis">Ein Bündel pro Umzug: das Server-Archiv (Daten-Ordner inklusive Bibliothek und
   Config, plus Mail-Ablage) als einmalig verschlüsselte Kapsel. Das Bündel-Passwort wird nirgends
   gespeichert – es kommt nur hier zum Einsatz. Details in MIGRATION.md.</p>
 
   <div class="karte">
-    <h2>Export (alte Maschine)</h2>
-    <div class="warnung">
+    <h2 data-i18n="mig_export_karte">Export (alte Maschine)</h2>
+    <div class="warnung" data-i18n="mig_warnung_export">
       <b>Bitte beachten:</b> Lege das Bündel auf ein träges Medium und bewahre das Passwort im
       Passwortmanager auf. Ohne das Passwort ist das Bündel später nicht zu öffnen – ein Vergessen
       ist endgültig.
     </div>
-    <label>Ziel-Datei für das Bündel</label>
+    <label data-i18n="mig_ziel_datei">Ziel-Datei für das Bündel</label>
     <div class="zeile">
       <input type="text" id="export-ziel" placeholder="D:\Temp\athenaeum-migration.tar.enc">
-      <button class="klein" id="waehle-export">Ordner wählen…</button>
+      <button class="klein" id="waehle-export" data-i18n="mig_ordner_waehlen">Ordner wählen…</button>
     </div>
-    <label>Passwort für das Bündel (mindestens 8 Zeichen)</label>
+    <label data-i18n="mig_buendel_passwort">Passwort für das Bündel (mindestens 8 Zeichen)</label>
     <input type="password" id="export-passwort" maxlength="64">
-    <button id="exportieren">Bündel exportieren</button>
+    <button id="exportieren" data-i18n="mig_exportieren">Bündel exportieren</button>
     <div id="export-fortschritt" hidden>
       <div class="balken"><div class="fuellung" id="export-balken"></div></div>
       <div class="fortschritt-text" id="export-text"></div>
@@ -77,29 +77,29 @@
   </div>
 
   <div class="karte">
-    <h2>Import (neue Maschine)</h2>
-    <p class="hinweis">Entpackt das Bündel in den gewählten Ordner. In einen neuen, leeren
+    <h2 data-i18n="mig_import_karte">Import (neue Maschine)</h2>
+    <p class="hinweis" data-i18n="mig_import_hinweis">Entpackt das Bündel in den gewählten Ordner. In einen neuen, leeren
     Daten-Ordner kannst du direkt importieren. Überschreibst du dagegen den Daten-Ordner einer
     laufenden Instanz (z. B. beim Umzug auf derselben Maschine), stoppe deren Dienst zuerst – oben
     mit „Dienst hier stoppen" oder auf dem Server per systemd.</p>
     <div class="zeile" style="margin-top:8px">
-      <button class="klein" id="dienst-stopp">Dienst hier stoppen</button>
-      <button class="klein" id="dienst-start">Dienst hier starten</button>
+      <button class="klein" id="dienst-stopp" data-i18n="mig_dienst_stopp">Dienst hier stoppen</button>
+      <button class="klein" id="dienst-start" data-i18n="mig_dienst_start">Dienst hier starten</button>
     </div>
     <div class="fortschritt-text" id="dienst-text"></div>
-    <label>Bündel-Datei</label>
+    <label data-i18n="mig_buendel_datei">Bündel-Datei</label>
     <div class="zeile">
       <input type="text" id="import-buendel" placeholder="D:\Temp\athenaeum-migration.tar.enc">
-      <button class="klein" id="waehle-buendel">Datei wählen…</button>
+      <button class="klein" id="waehle-buendel" data-i18n="mig_datei_waehlen">Datei wählen…</button>
     </div>
-    <label>Ziel-Ordner für den Import</label>
+    <label data-i18n="mig_ziel_import_label">Ziel-Ordner für den Import</label>
     <div class="zeile">
       <input type="text" id="import-ziel" placeholder="D:\Athenaeum\daten">
-      <button class="klein" id="waehle-import-ziel">Ordner wählen…</button>
+      <button class="klein" id="waehle-import-ziel" data-i18n="mig_ordner_waehlen">Ordner wählen…</button>
     </div>
-    <label>Passwort für das Bündel</label>
+    <label data-i18n="mig_passwort_import">Passwort für das Bündel</label>
     <input type="password" id="import-passwort" maxlength="64">
-    <button id="importieren">Bündel importieren</button>
+    <button id="importieren" data-i18n="mig_importieren">Bündel importieren</button>
     <div id="import-fortschritt" hidden>
       <div class="balken"><div class="fuellung" id="import-balken"></div></div>
       <div class="fortschritt-text" id="import-text"></div>
@@ -107,7 +107,9 @@
     <pre class="ausgabe" id="import-ausgabe" hidden></pre>
   </div>
 
+<script src="i18n-app.js"></script>
 <script>
+i18n_app_anwenden();
 const feld = (id) => document.getElementById(id);
 const { invoke } = window.__TAURI__.core;
 

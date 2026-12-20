@@ -26,6 +26,25 @@ fn fenster_bei_sprachwechsel_schliessen(app: &AppHandle, label: &str, sprache: &
     }
 }
 
+/// App-eigene Seite (Backup, Migration, Sicherheit) in der aktuellen
+/// Sprache oeffnen: die Sprache wandert als URL-Parameter mit (Cookies
+/// zwischen WebView-Fenstern sind nicht immer verlaesslich), ein altes
+/// Fenster mit abweichender Sprach-URL wird vorher geschlossen.
+fn oeffne_app_seite(app: &AppHandle, label: &str, datei: &str, titel: &str) {
+    let sprache = app
+        .state::<std::sync::Mutex<String>>()
+        .lock()
+        .map(|z| z.clone())
+        .unwrap_or_else(|_| "de".to_string());
+    fenster_bei_sprachwechsel_schliessen(app, label, &sprache);
+    seite_oeffnen(
+        app,
+        label,
+        WebviewUrl::App(format!("{datei}?lang={sprache}").into()),
+        titel,
+    );
+}
+
 fn seite_server(app: &AppHandle, label: &str, seite: &str, titel: &str) {
     // Die Sprache wandert explizit mit in die URL (Cookies sind zwischen
     // WebView-Fenstern nicht immer geteilt); die Seite uebersetzt sich
@@ -685,24 +704,24 @@ fn main() {
             "cfg-pfade" => seite_server(app, "cfg-pfade", "pfade", "Konfiguration · Datenbank"),
             // Backup-Maske liegt lokal in der App: sie waehlt die Ordner
             // dieses Rechners und startet die Jobs hier.
-            "cfg-backup" => seite_oeffnen(
+            "cfg-backup" => oeffne_app_seite(
                 app,
                 "cfg-backup",
-                WebviewUrl::App("backup.html".into()),
+                "backup.html",
                 "Konfiguration · Backup & Wiederherstellung",
             ),
-            "cfg-migration" => seite_oeffnen(
+            "cfg-migration" => oeffne_app_seite(
                 app,
                 "cfg-migration",
-                WebviewUrl::App("migration.html".into()),
+                "migration.html",
                 "Konfiguration · Migration",
             ),
             // Sicherheits-Maske liegt lokal: Master-Passwort setzen und auf
             // diesem Rechner hinterlegen (DPAPI-Anmeldespeicher).
-            "cfg-sicherheit" => seite_oeffnen(
+            "cfg-sicherheit" => oeffne_app_seite(
                 app,
                 "cfg-sicherheit",
-                WebviewUrl::App("sicherheit.html".into()),
+                "sicherheit.html",
                 "Konfiguration · Sicherheit",
             ),
             "hilfe-dokus" => {

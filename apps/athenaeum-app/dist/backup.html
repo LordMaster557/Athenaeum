@@ -51,31 +51,31 @@
 </style>
 </head>
 <body>
-  <h1>Backup &amp; Wiederherstellung</h1>
-  <p class="hinweis">Diese Maske liegt in der App und arbeitet auf diesem Rechner: Ziele waehlen,
+  <h1 data-i18n="bkapp_titel">Backup &amp; Wiederherstellung</h1>
+  <p class="hinweis" data-i18n="bkapp_hinweis">Diese Maske liegt in der App und arbeitet auf diesem Rechner: Ziele waehlen,
   Sicherungen ansehen, Jobs starten. Die Einstellungen (Zeitplan, Ziel, Anzahl, Verschlüsselung)
   liegen auf dem Server und werden hiermit verwaltet.</p>
 
   <div class="karte">
-    <h2>Zeitplan und Ziel</h2>
-    <label>Tägliche Sicherung um (HH:MM)</label>
+    <h2 data-i18n="bkapp_zeit_karte">Zeitplan und Ziel</h2>
+    <label data-i18n="bkapp_zeit_label">Tägliche Sicherung um (HH:MM)</label>
     <input type="text" id="zeit" placeholder="03:30">
-    <label><input type="checkbox" id="bei-anmeldung" style="width:auto"> Zusätzlich bei Anmeldung am Rechner</label>
-    <label>Ziel-Pfad für die Sicherungen</label>
+    <label><input type="checkbox" id="bei-anmeldung" style="width:auto"> <span data-i18n="bkapp_anmeldung">Zusätzlich bei Anmeldung am Rechner</span></label>
+    <label data-i18n="bkapp_ziel_label">Ziel-Pfad für die Sicherungen</label>
     <div class="zeile">
       <input type="text" id="ziel" placeholder="P:\Athenaeum_Backup">
-      <button class="klein" id="waehle-ziel">Ordner wählen…</button>
+      <button class="klein" id="waehle-ziel" data-i18n="bkapp_waehle">Ordner wählen…</button>
     </div>
     <div class="standard" id="ziel-standard"></div>
-    <label>Anzahl der vorgehaltenen Sicherungen (1–99)</label>
+    <label data-i18n="bkapp_anzahl_label">Anzahl der vorgehaltenen Sicherungen (1–99)</label>
     <input type="number" id="anzahl" min="1" max="99" value="7">
-    <button id="speichern">Backup-Einstellungen speichern</button>
+    <button id="speichern" data-i18n="bkapp_speichern">Backup-Einstellungen speichern</button>
     <div id="status"></div>
   </div>
 
   <div class="karte">
-    <h2>Verschlüsselung</h2>
-    <div class="warnung">
+    <h2 data-i18n="bkapp_verschluesselung">Verschlüsselung</h2>
+    <div class="warnung" data-i18n="bkapp_verschluesselung_warnung">
       <b>Bitte beachten:</b> Verschlüsselte Sicherungen schützen deine Daten vor fremden Blicken am
       Zielort. Das Passwort wird beim ersten Sicherungslauf auf diesem Rechner in den
       DPAPI-Anmeldespeicher übernommen (pro Windows-Benutzer verschlüsselt, nur dort enthüllbar);
@@ -85,41 +85,43 @@
       Passwort (Passwortmanager!) und leere das Server-Feld nach der ersten Migration. Ohne
       Verschlüsselung ruht die Sicherung unverschlüsselt am Ziel.
     </div>
-    <label><input type="checkbox" id="verschluesseln" style="width:auto"> Sicherungen verschlüsseln</label>
-    <label>Passwort für die Verschlüsselung</label>
+    <label><input type="checkbox" id="verschluesseln" style="width:auto"> <span data-i18n="bkapp_verschluesseln">Sicherungen verschlüsseln</span></label>
+    <label data-i18n="bkapp_passwort_label">Passwort für die Verschlüsselung</label>
     <input type="password" id="passwort" maxlength="64">
     <div class="standard">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
     Zahlen und Groß-/Kleinschreibung (max. 64 Zeichen).</div>
   </div>
 
   <div class="karte">
-    <h2>Sicherungslauf</h2>
-    <p class="hinweis">Der Task-Planer läuft täglich zur eingestellten Zeit (plus optional bei
+    <h2 data-i18n="bkapp_lauf_karte">Sicherungslauf</h2>
+    <p class="hinweis" data-i18n="bkapp_lauf_hinweis">Der Task-Planer läuft täglich zur eingestellten Zeit (plus optional bei
     Anmeldung); hier kann der Lauf jederzeit von Hand gestartet werden.</p>
-    <button id="sichern">Jetzt sichern</button>
+    <button id="sichern" data-i18n="bkapp_jetzt">Jetzt sichern</button>
     <div id="lauf"></div>
   </div>
 
   <div class="karte">
-    <h2>Sicherungen &amp; Wiederherstellung</h2>
-    <button id="liste" class="klein">Liste laden</button>
+    <h2 data-i18n="bkapp_sicherungen_karte">Sicherungen &amp; Wiederherstellung</h2>
+    <button id="liste" class="klein" data-i18n="bkapp_liste_laden">Liste laden</button>
     <table>
-      <thead><tr><th>Sicherung</th><th>Größe</th><th>Stand</th><th></th></tr></thead>
+      <thead><tr><th data-i18n="bkapp_th_sicherung">Sicherung</th><th data-i18n="bkapp_th_groesse">Größe</th><th data-i18n="bkapp_th_stand">Stand</th><th></th></tr></thead>
       <tbody id="sicherungs-zeilen"></tbody>
     </table>
-    <label>Ziel für die Wiederherstellung (Test-Ordner!)</label>
+    <label data-i18n="bkapp_wieder_ziel_label">Ziel für die Wiederherstellung (Test-Ordner!)</label>
     <div class="zeile">
       <input type="text" id="wieder-ziel" placeholder="D:\Temp\wiederherstellung">
-      <button class="klein" id="waehle-wieder">Ordner wählen…</button>
+      <button class="klein" id="waehle-wieder" data-i18n="bkapp_waehle">Ordner wählen…</button>
     </div>
-    <div class="standard">Der „Wähle Ordner…"-Knopf öffnet den nativen Auswahldialog dieses
+    <div class="standard" data-i18n="bkapp_waehle_hinweis">Der „Wähle Ordner…"-Knopf öffnet den nativen Auswahldialog dieses
     Rechners (Explorer-ähnlich), nicht die Seiten-Struktur.</div>
-    <label>Passwort (nur bei verschlüsselten Sicherungen; sonst leer – der Anmeldespeicher greift)</label>
+    <label data-i18n="bkapp_wieder_passwort_label">Passwort (nur bei verschlüsselten Sicherungen; sonst leer – der Anmeldespeicher greift)</label>
     <input type="password" id="wieder-passwort" maxlength="64">
     <div id="wieder-status" class="standard"></div>
   </div>
 
+<script src="i18n-app.js"></script>
 <script>
+i18n_app_anwenden();
 const feld = (id) => document.getElementById(id);
 const flucht = (z) => String(z).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const { invoke } = window.__TAURI__.core;

@@ -46,93 +46,95 @@
 </style>
 </head>
 <body>
-  <h1>Sicherheit</h1>
-  <p class="hinweis">Geheimnisse liegen auf dem Server verschlüsselt (gesichert durch ein
+  <h1 data-i18n="sich_titel">Sicherheit</h1>
+  <p class="hinweis" data-i18n="sich_hinweis">Geheimnisse liegen auf dem Server verschlüsselt (gesichert durch ein
   Master-Passwort). Auf diesem Rechner kann das Passwort im Windows-Anmeldespeicher (DPAPI)
   abgelegt werden, damit der Sicherungs-Job es ohne Eingriff abrufen kann. Details siehe
   <code>MIGRATION.md</code>.</p>
 
   <div class="karte">
-    <h2>Zustand</h2>
+    <h2 data-i18n="sich_zustand">Zustand</h2>
     <div class="status" id="status"><span class="ampel amber"></span>…</div>
   </div>
 
   <div class="karte">
-    <h2>Sitzung entsperren</h2>
-    <p class="hinweis">Nach einem Server-Neustart ist die Sitzung gesperrt (rote Ampel): mit dem
+    <h2 data-i18n="sich_ent_karte">Sitzung entsperren</h2>
+    <p class="hinweis" data-i18n="sich_ent_hinweis">Nach einem Server-Neustart ist die Sitzung gesperrt (rote Ampel): mit dem
     Master-Passwort wird sie wieder entsperrt. Der Sicherungs-Job kommt auch ohne diese Eingabe
     zurecht, sobald das Master-Passwort auf diesem Rechner hinterlegt ist.</p>
-    <label>Master-Passwort</label>
+    <label data-i18n="sich_master_label">Master-Passwort</label>
     <div class="zeile-pass">
       <input type="password" id="master-entsperren" maxlength="64">
       <button class="auge" id="auge-entsperren" title="Passwort ein-/ausblenden">👁</button>
     </div>
-    <button id="entsperren">Sitzung entsperren</button>
+    <button id="entsperren" data-i18n="sich_ent_button">Sitzung entsperren</button>
     <div class="status" id="status-entsperren"></div>
   </div>
 
   <div class="karte">
-    <h2>Master-Passwort auf dem Server setzen</h2>
-    <div class="warnung">
+    <h2 data-i18n="sich_setzen_karte">Master-Passwort auf dem Server setzen</h2>
+    <div class="warnung" data-i18n="sich_setzen_warnung">
       <b>Bitte beachten:</b> Beim Setzen wandern vorhandene Klartext-Geheimnisse einmalig in den
       verschlüsselten Blob, danach steht in der Server-Datei kein Klartext mehr. Das Master-Passwort
       ist ein einmaliger, unverzichtbarer Schlüssel: geht es verloren, ist der Blob später nicht zu
       öffnen – es gibt keinen Reset und keine Recovery. Bewahre es im Passwortmanager auf!
     </div>
-    <label>Master-Passwort (mindestens 8 Zeichen)</label>
+    <label data-i18n="sich_setzen_label">Master-Passwort (mindestens 8 Zeichen)</label>
     <div class="zeile-pass">
       <input type="password" id="master-setzen" maxlength="64">
       <button class="auge" id="auge-setzen" title="Passwort ein-/ausblenden">👁</button>
     </div>
-    <label>Master-Passwort wiederholen</label>
+    <label data-i18n="sich_wiederholen_label">Master-Passwort wiederholen</label>
     <div class="zeile-pass">
       <input type="password" id="master-wiederholen" maxlength="64">
       <button class="auge" id="auge-wiederholen" title="Passwort ein-/ausblenden">👁</button>
     </div>
-    <button id="setzen">Master-Passwort setzen</button>
+    <button id="setzen" data-i18n="sich_setzen_button">Master-Passwort setzen</button>
     <div class="status" id="status-setzen"></div>
   </div>
 
   <div class="karte" id="karte-aendern">
-    <h2>Master-Passwort ändern</h2>
-    <p class="hinweis">Wechselt das Master-Passwort: das Geheimnis bleibt dasselbe, nur der Blob
+    <h2 data-i18n="sich_aendern_karte">Master-Passwort ändern</h2>
+    <p class="hinweis" data-i18n="sich_aendern_hinweis">Wechselt das Master-Passwort: das Geheimnis bleibt dasselbe, nur der Blob
     wird mit dem neuen Material neu verschlüsselt. Danach das neue Master-Passwort auf jedem
     Rechner neu hinterlegen – der alte Eintrag im Anmeldespeicher passt dann nicht mehr.</p>
-    <label>Aktuelles Master-Passwort</label>
+    <label data-i18n="sich_aktuell_label">Aktuelles Master-Passwort</label>
     <div class="zeile-pass">
       <input type="password" id="master-aktuell" maxlength="64">
       <button class="auge" id="auge-aktuell" title="Passwort ein-/ausblenden">👁</button>
     </div>
-    <label>Neues Master-Passwort (mindestens 8 Zeichen)</label>
+    <label data-i18n="sich_neu_label">Neues Master-Passwort (mindestens 8 Zeichen)</label>
     <div class="zeile-pass">
       <input type="password" id="master-neu" maxlength="64">
       <button class="auge" id="auge-neu" title="Passwort ein-/ausblenden">👁</button>
     </div>
-    <label>Neues Master-Passwort wiederholen</label>
+    <label data-i18n="sich_neu_wieder_label">Neues Master-Passwort wiederholen</label>
     <div class="zeile-pass">
       <input type="password" id="master-neu-wiederholen" maxlength="64">
       <button class="auge" id="auge-neu-wiederholen" title="Passwort ein-/ausblenden">👁</button>
     </div>
-    <button id="aendern">Master-Passwort ändern</button>
+    <button id="aendern" data-i18n="sich_aendern_button">Master-Passwort ändern</button>
     <div class="status" id="status-aendern"></div>
   </div>
 
   <div class="karte">
-    <h2>Auf diesem Rechner hinterlegen</h2>
-    <p class="hinweis">Legt das Master-Passwort im Windows-Anmeldespeicher dieses Benutzers ab
+    <h2 data-i18n="sich_hinterlegen_karte">Auf diesem Rechner hinterlegen</h2>
+    <p class="hinweis" data-i18n="sich_hinterlegen_hinweis">Legt das Master-Passwort im Windows-Anmeldespeicher dieses Benutzers ab
     (<code>%APPDATA%\Athenaeum\master.bin</code>). Der Sicherungs-Job holt es dort, sobald der
     Server das gespeicherte Geheimnis nachfragt. Die Reihenfolge ist egal: hinterlegen kannst du
     jederzeit – genutzt wird es erst, wenn der Server danach fragt.</p>
-    <label>Master-Passwort</label>
+    <label data-i18n="sich_master_label">Master-Passwort</label>
     <div class="zeile-pass">
       <input type="password" id="master-hinterlegen" maxlength="64">
       <button class="auge" id="auge-hinterlegen" title="Passwort ein-/ausblenden">👁</button>
     </div>
-    <button id="hinterlegen">Im Anmeldespeicher hinterlegen</button>
+    <button id="hinterlegen" data-i18n="sich_hinterlegen_button">Im Anmeldespeicher hinterlegen</button>
     <div class="status" id="status-hinterlegen"></div>
   </div>
 
+<script src="i18n-app.js"></script>
 <script>
+i18n_app_anwenden();
 const feld = (id) => document.getElementById(id);
 const { invoke } = window.__TAURI__.core;
 
