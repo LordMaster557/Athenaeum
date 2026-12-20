@@ -446,7 +446,7 @@ fn main() {
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,
             // Konfiguration, Hilfe.
-            let reload = MenuItem::with_id(app, "neu-laden", "⟳ Oberfläche neu laden", true, None::<&str>)?;
+            let reload = MenuItem::with_id(app, "neu-laden", "🔄 Oberfläche neu laden", true, None::<&str>)?;
             let drucker = MenuItem::with_id(app, "cfg-drucker", "Drucker/Scanner", true, None::<&str>)?;
             let postfaecher = MenuItem::with_id(app, "cfg-mail", "Postfächer", true, None::<&str>)?;
             let datenbank = MenuItem::with_id(app, "cfg-pfade", "Datenbank", true, None::<&str>)?;
