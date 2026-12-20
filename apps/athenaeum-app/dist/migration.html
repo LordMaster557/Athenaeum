@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konfiguration · Migration</title>
+<style>
+  :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:26px 32px; }
+  h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
+  h2 { color:var(--gold); font-size:15px; margin:0 0 6px; }
+  .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
+  .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  .warnung {
+    border:1px solid rgba(217,184,120,.55);
+    background:rgba(217,184,120,.07);
+    border-radius:9px; padding:10px 14px; margin:10px 0 4px;
+    font-size:13.5px; line-height:1.55; color:var(--text);
+  }
+  label { display:block; margin:10px 0 4px; font-size:13px; color:var(--gedimmt); }
+  input[type=text], input[type=password] {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid #3b2f55;
+    background:#1b1526; color:var(--text); font-size:14px;
+  }
+  button {
+    margin:12px 8px 0 0; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
+  }
+  button:hover { background:rgba(217,184,120,.22); }
+  button.klein { margin:0 6px 0 0; padding:4px 12px; font-size:12.5px; }
+  .zeile { display:flex; gap:8px; align-items:center; }
+  .zeile input { flex:1; }
+  #ausgabe {
+    background:#120e1a; border:1px solid #35294a; border-radius:8px;
+    padding:10px 12px; font-family:Consolas,monospace; font-size:12px;
+    white-space:pre-wrap; max-height:220px; overflow-y:auto; margin-top:12px; display:none;
+  }
+  #ausgabe.offen { display:block; }
+</style>
+</head>
+<body>
+  <h1>Migration &amp; Umzug</h1>
+  <p class="hinweis">Ein Buendel pro Umzug: das Server-Archiv (Daten-Ordner inklusive Bibliothek und
+  Config, plus Mail-Ablage) als einmalig verschlüsselte Kapsel. Das Buendel-Passwort wird nirgends
+  gespeichert – es kommt nur hier zum Einsatz. Details in MIGRATION.md.</p>
+
+  <div class="karte">
+    <h2>Export (alte Maschine)</h2>
+    <div class="warnung">
+      <b>Bitte beachten:</b> Lege das Buendel auf ein traegres Medium und bewahre das Passwort im
+      Passwortmanager auf. Ohne das Passwort ist das Buendel spaeter nicht zu oeffnen – ein
+      Vergessen ist endgueltig.
+    </div>
+    <label>Ziel-Datei fuer das Buendel</label>
+    <div class="zeile">
+      <input type="text" id="export-ziel" placeholder="D:\Temp\athenaeum-migration.tar.enc">
+      <button class="klein" id="waehle-export">Wähle Ordner…</button>
+    </div>
+    <label>Passwort fuer das Buendel (mindestens 8 Zeichen)</label>
+    <input type="password" id="export-passwort" maxlength="64">
+    <button id="exportieren">Buendel exportieren</button>
+  </div>
+
+  <div class="karte">
+    <h2>Import (neue Maschine)</h2>
+    <p class="hinweis">Zuerst den Dienst auf der neuen Maschine stoppen, dann das Buendel in einen
+    frischen Daten-Ordner entpacken.</p>
+    <label>Buendel-Datei</label>
+    <div class="zeile">
+      <input type="text" id="import-buendel" placeholder="D:\Temp\athenaeum-migration.tar.enc">
+      <button class="klein" id="waehle-buendel">Wähle Datei…</button>
+    </div>
+    <label>Ziel-Ordner (frischer Daten-Ordner)</label>
+    <div class="zeile">
+      <input type="text" id="import-ziel" placeholder="D:\Athenaeum\daten">
+      <button class="klein" id="waehle-import-ziel">Wähle Ordner…</button>
+    </div>
+    <label>Passwort fuer das Buendel</label>
+    <input type="password" id="import-passwort" maxlength="64">
+    <button id="importieren">Buendel importieren</button>
+  </div>
+
+  <div id="ausgabe"></div>
+
+<script>
+const feld = (id) => document.getElementById(id);
+const { invoke } = window.__TAURI__.core;
+
+async function datei_dialogn(aktuell) {
+  try {
+    return await invoke('plugin:dialog|open', {
+      options: { directory: false, defaultPath: aktuell || null, title: 'Datei waehlen' },
+    });
+  } catch { return null; }
+}
+async function ordner_dialogn(aktuell) {
+  try {
+    return await invoke('plugin:dialog|open', {
+      options: { directory: true, defaultPath: aktuell || null, title: 'Ordner waehlen' },
+    });
+  } catch { return null; }
+}
+feld('waehle-export').onclick = async () => {
+  const ordner = await ordner_dialogn('D:\\Temp');
+  if (ordner) {
+    const zeit = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+    feld('export-ziel').value = ordner.replace(/\\+$/, '') + '\\athenaeum-migration-' + zeit + '.tar.enc';
+  }
+};
+feld('waehle-buendel').onclick = async () => {
+  const pfad = await datei_dialogn(feld('import-buendel').value.trim());
+  if (pfad) feld('import-buendel').value = pfad;
+};
+feld('waehle-import-ziel').onclick = async () => {
+  const pfad = await ordner_dialogn(feld('import-ziel').value.trim());
+  if (pfad) feld('import-ziel').value = pfad;
+};
+function zeige(text) {
+  feld('ausgabe').classList.add('offen');
+  feld('ausgabe').textContent = text || 'Keine Ausgabe.';
+}
+feld('exportieren').onclick = async () => {
+  const ziel = feld('export-ziel').value.trim();
+  const passwort = feld('export-passwort').value;
+  if (!ziel) { zeige('Bitte ein Ziel fuer das Buendel waehlen.'); return; }
+  zeige('Export laeuft… einen Moment bitte.');
+  zeige(await invoke('migration_export', { ziel, passwort }));
+  feld('export-passwort').value = '';
+};
+feld('importieren').onclick = async () => {
+  const buendel = feld('import-buendel').value.trim();
+  const ziel = feld('import-ziel').value.trim();
+  const passwort = feld('import-passwort').value;
+  if (!buendel || !ziel) { zeige('Bitte Buendel und Ziel-Ordner waehlen.'); return; }
+  zeige('Import laeuft… einen Moment bitte.');
+  zeige(await invoke('migration_import', { buendel, ziel, passwort }));
+  feld('import-passwort').value = '';
+};
+</script>
+</body>
+</html>

@@ -137,6 +137,61 @@ async fn sync_jetzt() -> Result<String, String> {
     ))
 }
 
+/// Migrations-Buendel exportieren: Archiv vom Server holen und mit dem
+/// einmaligen Passwort verschluesseln ablegen.
+#[tauri::command]
+async fn migration_export(ziel: String, passwort: String) -> Result<String, String> {
+    if passwort.len() < 8 {
+        return Err("Bitte ein Passwort mit mindestens 8 Zeichen waehlen".to_string());
+    }
+    let mut cmd = tokio::process::Command::new("powershell.exe");
+    cmd.args([
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        skript_pfad("migration-export.ps1").to_str().unwrap_or(""),
+        "-Ziel",
+        &ziel,
+        "-Passwort",
+        &passwort,
+    ]);
+    ohne_konsole(&mut cmd);
+    let ausgabe = cmd.output().await.map_err(|e| e.to_string())?;
+    Ok(format!(
+        "{}{}",
+        String::from_utf8_lossy(&ausgabe.stdout),
+        String::from_utf8_lossy(&ausgabe.stderr)
+    ))
+}
+
+/// Migrations-Buendel importieren: MAC und Hash pruefen, in frischen
+/// Daten-Ordner entpacken.
+#[tauri::command]
+async fn migration_import(buendel: String, ziel: String, passwort: String) -> Result<String, String> {
+    let mut cmd = tokio::process::Command::new("powershell.exe");
+    cmd.args([
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        skript_pfad("migration-import.ps1").to_str().unwrap_or(""),
+        "-Buendel",
+        &buendel,
+        "-Ziel",
+        &ziel,
+        "-Passwort",
+        &passwort,
+    ]);
+    ohne_konsole(&mut cmd);
+    let ausgabe = cmd.output().await.map_err(|e| e.to_string())?;
+    Ok(format!(
+        "{}{}",
+        String::from_utf8_lossy(&ausgabe.stdout),
+        String::from_utf8_lossy(&ausgabe.stderr)
+    ))
+}
+
 /// Eine Sicherung wiederherstellen: Skript prueft MAC und Hash und entpackt.
 #[tauri::command]
 async fn wiederherstellen(
@@ -248,7 +303,9 @@ fn main() {
             pc_ordner_lesen,
             backups_listen,
             sync_jetzt,
-            wiederherstellen
+            wiederherstellen,
+            migration_export,
+            migration_import
         ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,
@@ -258,6 +315,7 @@ fn main() {
             let postfaecher = MenuItem::with_id(app, "cfg-mail", "Postfächer", true, None::<&str>)?;
             let datenbank = MenuItem::with_id(app, "cfg-pfade", "Datenbank", true, None::<&str>)?;
             let backup = MenuItem::with_id(app, "cfg-backup", "Backup", true, None::<&str>)?;
+            let migration = MenuItem::with_id(app, "cfg-migration", "Migration", true, None::<&str>)?;
             let dokus = MenuItem::with_id(app, "hilfe-dokus", "Dokus", true, None::<&str>)?;
             let hilfe = Submenu::with_items(app, "Hilfe", true, &[&dokus])?;
             // E-Mails konfiguriert man zentral (Postfächer); ein eigener
@@ -266,7 +324,7 @@ fn main() {
                 app,
                 "Konfiguration",
                 true,
-                &[&drucker, &postfaecher, &datenbank, &backup],
+                &[&drucker, &postfaecher, &datenbank, &backup, &migration],
             )?;
             let menue = Menu::with_items(app, &[&reload, &konfig, &hilfe])?;
             // Das Menueband gehoert nur dem Hauptfenster; Hilfs- und
@@ -358,6 +416,12 @@ fn main() {
                 "cfg-backup",
                 WebviewUrl::App("backup.html".into()),
                 "Konfiguration · Backup & Wiederherstellung",
+            ),
+            "cfg-migration" => seite_oeffnen(
+                app,
+                "cfg-migration",
+                WebviewUrl::App("migration.html".into()),
+                "Konfiguration · Migration",
             ),
             "hilfe-dokus" => seite_oeffnen(
                 app,
