@@ -3,7 +3,7 @@
 Selbsthosted Dokumentenmanagement – eine schlanke Rust-Binary für den eigenen RasPi
 oder Jellyfin-Server. Keine Cloud, keine Telemetrie.
 
-Details und Roadmap: [KONZEPT.md](KONZEPT.md)
+Details und Roadmap: [KONZEPT.md](Language/DE/KONZEPT.md)
 
 ## Bauen & Starten
 
@@ -67,7 +67,7 @@ Jeder wichtige Punkt – Features, Sicherheits-Entscheidungen, Migration,
 Fehlerhistorien – wird **nach der Umsetzung in der nutzerseitigen Doku
 vermerkt** (Anleitungen, UI-Vertrag, IDEEN-Roadmap), nicht nur im Commit.
 Entwürfe und freigegebene Pläne tragen ihren Status in der eigenen Datei
-(z. B. `MIGRATION.md`), damit niemand einen Entwurf für umgesetzt hält.
+(z. B. `Language/DE/MIGRATION.md`), damit niemand einen Entwurf für umgesetzt hält.
 Geht ein neuer Roadmap-Punkt an, bekommt er **gleich bei Umsetzung seine
 eigene Doku** (Renderer-Route plus Navigation), nicht später (User-Wunsch,
 20.12.).
@@ -79,7 +79,7 @@ eigene Doku** (Renderer-Route plus Navigation), nicht später (User-Wunsch,
   Rotation mit Prüfung des aktuellen Passworts), App-Seite
   „Konfiguration → Sicherheit" mit Zustands-Ampel, Gegencheck und DPAPI-
   Hinterlegung; Sicherungs- und Wiederherstellungslauf entsperrt sich über
-  `master.bin`. Doku: ANLEITUNG-SICHERHEIT.md, MIGRATION.md.
+  `master.bin`. Doku: Language/DE/ANLEITUNG-SICHERHEIT.md, Language/DE/MIGRATION.md.
 - **App-Brücke:** lokale Masken für Backup und Migration (Ordner-/Datei-
   Dialoge, Sicherungs-Liste, „Jetzt sichern", Wiederherstellung,
   Fortschrittsbalken mit Prozent und Restzeit); Task-Planer läuft auf dem
@@ -111,7 +111,7 @@ eigene Doku** (Renderer-Route plus Navigation), nicht später (User-Wunsch,
   Ablagen sich bei jedem Start nicht in die Quere kommen.
 - **Adress-Ermittlung:** Der Helper ermittelt je Konto die Mail-Adresse aus
   den Mbox-Inhalten (Mehrheitsentscheid über die letzten fünf Mails);
-  Rezept und Outlook-Wege in [ADRESSEN-ERMITTLUNG.md](ADRESSEN-ERMITTLUNG.md).
+  Rezept und Outlook-Wege in [ADRESSEN-ERMITTLUNG.md](Language/DE/ADRESSEN-ERMITTLUNG.md).
 - **Ein-Knopf-Akzeptanzkriterium (UI-Vertrag §4):** Ein Knopfdruck soll
   künftig den ganzen Ablauf tragen; bis dahin ist der Helper die Brücke,
   der Dauerlauf-Runner arbeitet jeden Auftrag automatisch ab.

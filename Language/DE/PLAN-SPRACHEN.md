@@ -18,8 +18,8 @@ Installation**. Reihenfolge wie vom Nutzer genannt: erst prüfen, dann
 
 ## Architektur je Oberfläche
 
-1. **Doku:** Pro Sprache ein Ordner (`doku/de`, `doku/en`, `doku/zh`,
-   `doku/ja`); der Doku-Renderer serviert `/doku/<sprache>/<name>` und
+1. **Doku:** Pro Sprache ein Ordner (`Language/DE`, `Language/EN`, `Language/ZH`,
+   `Language/JA`); der Doku-Renderer serviert `/doku/<sprache>/<name>` und
    fällt auf Deutsch zurück. Die Hilfe-Navigation bekommt eine
    Sprachwahl; Standard ist die browsersprachliche, sonst gewählte.
 2. **Programm:** Die UI-Seiten (Server und App) markieren Text-Stellen;

@@ -1,4 +1,4 @@
-﻿# Baut ein einziges PDF mit allen deutschen Dokus des Repos fuer die
+# Baut ein einziges PDF mit allen deutschen Dokus des Repos fuer die
 # Pruefrunde (Gemini-Lektorat): Deckblatt mit Befund und Arbeitsauftrag,
 # danach jede Doku als eigener Abschnitt mit Seitenumbruch.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-doku-pdf.ps1
@@ -11,12 +11,12 @@ $ziel_pdf = Join-Path $ziel_ordner "Doku-Check.pdf"
 $html_pfad = Join-Path $env:TEMP "athenaeum-doku-check.html"
 
 $dokumente = @(
-    "README.md", "IDEEN.md", "KONZEPT.md", "UI-VERTRAG.md", "BEDIENUNG.md", "ADRESSEN-ERMITTLUNG.md",
-    "ANLEITUNG-GRUNDOPERATION.md", "ANLEITUNG-SCANNER.md", "ANLEITUNG-MAIL-IMPORT.md",
-    "ANLEITUNG-BACKUP.md", "ANLEITUNG-SICHERHEIT.md", "ANLEITUNG-PDF-WERKZEUGE.md",
-    "ANLEITUNG-INSTALLATION.md", "ANLEITUNG-RASPI.md", "ANLEITUNG-VERTEILT.md",
-    "ANLEITUNG-KI.md", "ANLEITUNG-VERKNUEPFUNGEN.md", "ANLEITUNG-CONFIG.md",
-    "MIGRATION.md", "PLAN-INSTALLATION.md", "PLAN-SPRACHEN.md"
+    "README.md", "Language/DE/IDEEN.md", "Language/DE/KONZEPT.md", "Language/DE/UI-VERTRAG.md", "Language/DE/BEDIENUNG.md", "Language/DE/ADRESSEN-ERMITTLUNG.md",
+    "Language/DE/ANLEITUNG-GRUNDOPERATION.md", "Language/DE/ANLEITUNG-SCANNER.md", "Language/DE/ANLEITUNG-MAIL-IMPORT.md",
+    "Language/DE/ANLEITUNG-BACKUP.md", "Language/DE/ANLEITUNG-SICHERHEIT.md", "Language/DE/ANLEITUNG-PDF-WERKZEUGE.md",
+    "Language/DE/ANLEITUNG-INSTALLATION.md", "Language/DE/ANLEITUNG-RASPI.md", "Language/DE/ANLEITUNG-VERTEILT.md",
+    "Language/DE/ANLEITUNG-KI.md", "Language/DE/ANLEITUNG-VERKNUEPFUNGEN.md", "Language/DE/ANLEITUNG-CONFIG.md",
+    "Language/DE/MIGRATION.md", "Language/DE/PLAN-INSTALLATION.md", "Language/DE/PLAN-SPRACHEN.md"
 )
 
 function Esc([string]$s) {
