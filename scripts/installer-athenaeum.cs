@@ -95,6 +95,9 @@ static class AthenaeumSetup
             new[] { "log_master", "Schreibe Master-Passwort-Konfiguration: {0}" },
             new[] { "master_fehler_lang", "Master-Passwort zu kurz (mindestens 8 Zeichen) - uebersprungen." },
             new[] { "master_fehler_abweich", "Master-Passwoerter stimmen nicht ueberein - uebersprungen." },
+            new[] { "werk_ollama_t", "Ollama und die Modelle sind optional: Athenaeum laeuft auch ohne. Der Check meldet, ob Ollama antwortet, und nennt den Pull-Befehl fuer das empfohlene Modell." },
+            new[] { "werk_check_nichts", "Der Check installiert nichts - er benennt nur, was da ist und was fehlt. Nachholen ueber winget oder die Paketquelle deines Systems, sichtbar im Protokoll." },
+            new[] { "install_ollama", "Schritt 6 installiert Server, App, Config und Kuerzel - Ollama und die Modelle bewusst NICHT: die holst du dir optional selbst (siehe Werkzeuge-Schritt)." },
         });
         Add("en", new[] {
             new[] { "schritt", "Step {0} of 7" },
@@ -144,6 +147,9 @@ static class AthenaeumSetup
             new[] { "log_master", "Writing master password configuration: {0}" },
             new[] { "master_fehler_lang", "Master password too short (at least 8 characters) - skipped." },
             new[] { "master_fehler_abweich", "Master passwords do not match - skipped." },
+            new[] { "werk_ollama_t", "Ollama and the models are optional: Athenaeum also runs without. The check reports whether Ollama answers and names the pull command for the recommended model." },
+            new[] { "werk_check_nichts", "The check installs nothing - it only names what is there and what is missing. Fetch missing parts via winget or your system's package source, visibly in the log." },
+            new[] { "install_ollama", "Step 6 installs server, app, config and shortcuts - Ollama and the models deliberately NOT: you fetch them optionally yourself (see tools step)." },
         });
         Add("zh", new[] {
             new[] { "schritt", "第 {0} / 7 步" },
@@ -193,6 +199,9 @@ static class AthenaeumSetup
             new[] { "log_master", "写入主密码配置：{0}" },
             new[] { "master_fehler_lang", "主密码太短（至少 8 个字符）– 已跳过。" },
             new[] { "master_fehler_abweich", "主密码不一致 – 已跳过。" },
+            new[] { "werk_ollama_t", "Ollama 与模型是可选的：Athenaeum 没有它们也能运行。检查会报告 Ollama 是否应答，并给出推荐模型的拉取命令。" },
+            new[] { "werk_check_nichts", "检查不安装任何东西 – 它只说明存在什么、缺什么。缺失部分通过 winget 或系统包来源补齐，并在日志中可见。" },
+            new[] { "install_ollama", "第 6 步安装服务器、应用、配置和快捷方式 – Ollama 与模型刻意不安装：请自行可选获取（见工具步骤）。" },
         });
         Add("ja", new[] {
             new[] { "schritt", "ステップ {0} / 7" },
@@ -242,6 +251,9 @@ static class AthenaeumSetup
             new[] { "log_master", "マスターパスワード設定を書き込み：{0}" },
             new[] { "master_fehler_lang", "マスター パスワードが短すぎます（8 文字以上）– スキップしました。" },
             new[] { "master_fehler_abweich", "マスター パスワードが一致しません – スキップしました。" },
+            new[] { "werk_ollama_t", "Ollama とモデルは任意：Athenaeum はなくても動きます。チェックは Ollama が応答するかどうかを報告し、推奨モデルの pull コマンドを示します。" },
+            new[] { "werk_check_nichts", "チェックは何もインストールしません – あるものと欠けているものだけを名指しします。欠けているものは winget またはシステムの package source から、ログに見えて追ってください。" },
+            new[] { "install_ollama", "ステップ 6 はサーバー、アプリ、設定、ショートカットをインストールします – Ollama とモデルは意図的にインストールしません：任意で自分で取得してください（ツールステップ参照）。" },
         });
     }
 
@@ -451,12 +463,14 @@ static class AthenaeumSetup
         // Erst das Was und Warum, dann der Check: die Werkzeug-Liste steht
         // vor dem Knopf, nicht hinter ihm.
         MakeLabel(T("werk_t_text"), 0, 60, Gedaempft);
-        MakeLabel(T("werk_intro"), 0, 66, Hell);
-        MakeLabel(T("werk_ocr"), 0, 92, Gedaempft);
-        MakeLabel(T("werk_vorschau"), 0, 114, Gedaempft);
-        MakeLabel(T("werk_pdf"), 0, 136, Gedaempft);
-        MakeLabel(T("werk_scan"), 0, 158, Gedaempft);
-        MakeButton(T("werk_pruefen"), new Point(0, 190), new Size(200, 30), delegate {
+        MakeLabel(T("werk_intro"), 66, 24, Hell);
+        MakeLabel(T("werk_ocr"), 92, 22, Gedaempft);
+        MakeLabel(T("werk_vorschau"), 114, 22, Gedaempft);
+        MakeLabel(T("werk_pdf"), 136, 22, Gedaempft);
+        MakeLabel(T("werk_scan"), 158, 22, Gedaempft);
+        MakeLabel(T("werk_ollama_t"), 186, 26, Gedaempft);
+        MakeLabel(T("werk_check_nichts"), 214, 26, Hell);
+        MakeButton(T("werk_pruefen"), new Point(0, 246), new Size(200, 30), delegate {
             Log(T("werk_ergebnis"));
             foreach (string w in new[] { "tesseract", "pdftoppm", "qpdf", "scanimage" })
             {
@@ -473,6 +487,27 @@ static class AthenaeumSetup
                 }
                 catch { da = false; }
                 Log("  " + w.PadRight(12) + " " + (da ? T("werk_ok") : T("werk_fehlt")));
+                if (!da) Log("     nachholen: winget search " + w + " (oder Paketquelle des Systems)");
+            }
+            // Ollama: optional, aber der Check soll ehrlich melden, ob es
+            // antwortet - und den Pull-Befehl fuer das empfohlene Modell nennen.
+            bool ollamaDa = false;
+            try
+            {
+                using (var tcp = new System.Net.Sockets.TcpClient())
+                {
+                    ollamaDa = tcp.ConnectAsync("127.0.0.1", 11434).Wait(400);
+                }
+            }
+            catch { ollamaDa = false; }
+            if (ollamaDa)
+            {
+                Log("  ollama       OK (127.0.0.1:11434)");
+                Log("     Modell (optional): ollama pull qwen2.5:7b-instruct-q4_K_M");
+            }
+            else
+            {
+                Log("  ollama       FEHLT (optional) - https://ollama.com; Modell danach: ollama pull qwen2.5:7b-instruct-q4_K_M");
             }
         });
     }
@@ -517,9 +552,10 @@ static class AthenaeumSetup
     static void Seite5()
     {
         ClearPanel();
-        MakeLabel(T("install_t_text"), 0, 80, Gedaempft);
+        MakeLabel(T("install_t_text"), 0, 60, Gedaempft);
+        MakeLabel(T("install_ollama"), 66, 40, Hell);
         var chk = new CheckBox();
-        chk.Location = new Point(0, 90);
+        chk.Location = new Point(0, 116);
         chk.Size = new Size(420, 26);
         chk.Text = T("server_starten");
         chk.Checked = serverStart;
@@ -655,6 +691,9 @@ static class AthenaeumSetup
             case 6: lblTitel.Text = T("fertig_t"); Seite6(); break;
         }
         knZurueck.Text = T("zurueck");
+        // Auf der ersten Seite gibt es kein Zurueck: der Knopf fehlt dort
+        // ganz, statt verblassen zu duerfen.
+        knZurueck.Visible = schritt > 0;
         knZurueck.Enabled = schritt > 0 && schritt < 6;
         // Deaktivierte Knöpfe bleiben sichtbar ordentlich statt verblassen.
         knZurueck.ForeColor = knZurueck.Enabled ? Gold : Deaktiviert;
