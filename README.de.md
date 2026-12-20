@@ -1,146 +1,124 @@
-<p align="center">
-  <img src="Screenshots/icon.png" alt="Athenaeum" width="96">
-</p>
+<div align="center">
 
-<h1 align="center">Athenaeum</h1>
+# 🦉 Athenaeum
 
-<p align="center">
-  <strong>Ein lokales Dokumentenmanagement – zu Hause auf deiner eigenen
-  Hardware, zu Hause mit deinen eigenen Dokumenten.</strong>
-</p>
+**Ein lokales Dokumentenmanagement – zu Hause auf deiner eigenen Hardware, zu Hause mit deinen eigenen Dokumenten.**
 
-<p align="center">Built with Rust · Axum · Tauri 2 · SQLite</p>
+Built with Rust · Axum · Tauri 2 · SQLite
 
-<p align="center">
-  <img src="https://img.shields.io/badge/VERSION-1.0.0-8a7a52" alt="version">
-  <img src="https://img.shields.io/badge/PLATFORM-WINDOWS_x64-444" alt="platform">
-  <img src="https://img.shields.io/badge/RUST-stable-ce9178" alt="rust">
-  <img src="https://img.shields.io/badge/AXUM_%2B_TAURI-2-6a5acd" alt="stack">
-  <img src="https://img.shields.io/badge/LICENSE-MIT-d4af6a" alt="license">
-  <img src="https://img.shields.io/badge/MADE_WITH-%E2%9D%A4-c8102e" alt="made with love">
-</p>
+[![Version](https://img.shields.io/badge/version-1.0.0-d4af6a?style=for-the-badge)](https://github.com/LordMaster557/Athenaeum/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-444444?style=for-the-badge)]()
+[![Rust](https://img.shields.io/badge/Rust-stable-ce9178?style=for-the-badge)]()
+[![Axum + Tauri](https://img.shields.io/badge/axum%20%2B%20tauri-2-6a5acd?style=for-the-badge)]()
+[![License](https://img.shields.io/badge/license-MIT-d4af6a?style=for-the-badge)](LICENSE)
+[![Made with love](https://img.shields.io/badge/made%20with-%E2%99%A5-c8102e?style=for-the-badge)]()
 
-<p align="center">
-  🌐 <a href="README.md">English</a> ·
-  <strong>de Deutsch</strong> ·
-  <a href="README.zh.md">cn 中文</a> ·
-  <a href="README.ja.md">ja 日本語</a>
-</p>
+[🇬🇧 English](README.md) · **🇩🇪 Deutsch** · [🇨🇳 中文](README.zh.md) · [🇯🇵 日本語](README.ja.md)
 
-<p align="center">
-  <a href="https://github.com/LordMaster557/Athenaeum/releases">
-    <img src="https://img.shields.io/badge/%E2%AC%87_DOWNLOAD-1.0.0-d4af6a?style=for-the-badge" alt="download">
-  </a>
-</p>
+### ⬇ Download
 
-<p align="center">
-  Der Release enthält vier Teile:
-  <code>Athenaeum-Setup.exe</code> (Wizard mit sieben Schritten, Sprachwahl
-  auf Seite eins) ·
-  <code>Athenaeum_v1.0.0_portable.zip</code> (Ordner entpacken,
-  <code>Athenaeum-Start.cmd</code> doppelklicken, fertig) ·
-  <code>Athenaeum_v1.0.0_Source-Code.zip</code> (kompletter Quellcode) ·
-  <code>Doku\</code> (Handbuch in vier Sprachen).
-</p>
+[![Download the latest release](https://img.shields.io/badge/%E2%AC%87%20Download-Athenaeum%20v1.0.0-d4af6a?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LordMaster557/Athenaeum/releases/latest)
+
+Der Release enthält vier Teile:
+`Athenaeum-Setup.exe` (Wizard mit sieben Schritten, Sprachwahl auf Seite eins) · `Athenaeum_v1.0.0_portable.zip` (Ordner entpacken, `Athenaeum-Start.cmd` doppelklicken, fertig) · `Athenaeum_v1.0.0_Source-Code.zip` (kompletter Quellcode) · `Doku\` (Handbuch in vier Sprachen)
+
+</div>
 
 ---
 
 ## Warum Athenaeum?
 
-Es gibt seit Jahren Dokumentenverwalter für Windows und das Web – und die
-meisten schicken deine Papiere auf fremde Server, nehmen monatlich Geld und
-hören mit, während du arbeitest. Dateien landen in fremden Clouds, die Suche
-lebt auf Anbieter-Maschinen, und die KI, die deine Dokumente 'ordnet', läuft
-irgendwo, wo du nicht hinsiehst.
+Es gibt seit Jahren Dokumentenverwalter für Windows und das Web – und die meisten schicken deine Papiere auf fremde Server, nehmen monatlich Geld und hören mit, während du arbeitest. Dateien landen in fremden Clouds, die Suche lebt auf Anbieter-Maschinen, und die KI, die deine Dokumente 'ordnet', läuft irgendwo, wo du nicht hinsiehst. Und deine eigene Bibliothek hat kein Zuhause, das dir wirklich gehört.
 
-Athenaeum ist der Gegenentwurf: ein selbst gehosteter Ordner, der alles
-offline auf deiner Maschine hält – Bibliothek, Volltextsuche (FTS5),
-OCR-Textebene, deterministische Regeln und, wenn du willst, ein lokales
-KI-Modell (Ollama), das nur *Vorschläge* in die Bestätigungs-Queue wirft.
-Mails kommen aus deinen eigenen Postfächern (Thunderbird-mbox ohne Passwort
-oder IMAP, das du konfigurierst); Scans treffen treiberlos per eSCL ein;
-PDFs teilen, umbauen und führen qpdf zusammen. Keine Konten, keine
-Telemetrie, kein Abo. Ein Ordner, Doppelklick, fertig.
+Athenaeum ist der Gegenentwurf: ein selbst gehosteter Ordner, der alles offline auf deiner Maschine hält – Bibliothek, Volltextsuche (FTS5), OCR-Textebene, deterministische Regeln und, wenn du willst, ein lokales KI-Modell (Ollama), das nur *Vorschläge* in die Bestätigungs-Queue wirft. Mails kommen aus deinen eigenen Postfächern (Thunderbird-mbox ohne Passwort oder IMAP, das du konfigurierst); Scans treffen treiberlos per eSCL ein; PDFs teilen, umbauen und führen qpdf zusammen. Keine Konten, keine Telemetrie, kein Abo. Ein Ordner, Doppelklick, fertig.
 
-Und der Name sagt es alles: Athenaeum ist Latein für die Bibliothek der
-Athene – Hüterin des Schriftguts. Die zwei Hälften, die diese App vereint:
-das Archiv und der Leser.
+Und der Name sagt es alles: *Athenaeum* ist Latein für die Bibliothek der Athene – der Sinn, für den wir diese App gebaut haben: das Schriftgut sicher, findbar und dein zu bewahren. Einfach, ohne Schnörkel, fokussiert auf das Wesentliche: deine Dokumente.
 
-## Looks
+---
 
-Dunkel und Gold, derselbe Haus-Stil wie unsere anderen Releases (Auris,
-Captor Sonus) – glass-dunkle Flächen, Gold-Akzente, und Deutsch, Englisch,
-中文 und Japanisch durch die Oberfläche und die Doku.
+## 🎨 Looks
+
+Athenaeum hat einen ruhigen Haus-Look – glass-dunkle Flächen mit Gold-Akzenten – und spricht Deutsch, Englisch, 中文 und Japanisch durch die Oberfläche und die Doku. Die Eule auf der Säule ist das Zeichen; die Bibliothek ist das Regal.
+
+|  Start – Bibliothek und Mail-Leiste  |  App mit Dokus und Hilfe  |
+|:---:|:---:|
+| ![Start](Screenshots/Athenaeum-Start.png) | ![App](Screenshots/Athenaeum-App+Dokus.png) |
+
+|  Dokumentenvorschau  |  Die Eule auf der Säule  |
+|:---:|:---:|
+| ![Vorschau](Screenshots/Athenaeum-Dokumentenvorschau.png) | ![Icon](Screenshots/icon.png) |
+
+Die ganze Oberfläche folgt der Sprache, die du wählst – der Setup-Wizard fragt sie auf Seite eins ab.
+
+---
+
+## ✨ Funktionen
 
 <table>
-  <tr>
-    <td align="center"><img src="Screenshots/Athenaeum-Start.png" width="300" alt="Start"><br><em>Start – Bibliothek und Mail-Leiste</em></td>
-    <td align="center"><img src="Screenshots/Athenaeum-App+Dokus.png" width="300" alt="App und Dokus"><br><em>App mit Dokus und Hilfe</em></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="Screenshots/Athenaeum-Dokumentenvorschau.png" width="300" alt="Vorschau"><br><em>Dokumentenvorschau</em></td>
-    <td align="center"><img src="Screenshots/icon.png" width="120" alt="Icon"><br><em>Die Eule auf der Säule</em></td>
-  </tr>
-</table>
+<tr>
+<td width="50%" valign="top">
 
-## Funktionen
-
-**Einzug & Mail**
+### 📥 Einzug & Mail
 - Upload per Drag & Drop oder Dateidialog, sha256-Duplikat-Check
 - Treiberloser Scanner-Pull über eSCL/AirScan (ADF oder Glas, pdf oder png)
 - Mail-Import aus Thunderbird-Profilen (mbox, ohne Passwort) oder IMAP
 - Mails werden Dokumente mit Anhängen und Volltext; Mail-Leiste je Postfach
+- Archiv, Datenbank und deterministische Regeln halten die Bibliothek ordentlich
 
-**Suchen & Lesen**
+### 🔍 Suchen & Lesen
 - Lokale Volltextsuche (FTS5) mit Auszug
 - OCR-Textebene via tesseract (standardmäßig deu+eng)
 - Seitenvorschau (erste Seite als png), Detailansicht je Dokument
 - Bereiche und Typen, umbenennen, mergen, löschen
+- Suche, Vorschläge und Verlauf bleiben auf deiner Maschine
 
-**Regeln & optionale KI**
+</td>
+<td width="50%" valign="top">
+
+### 🧠 Regeln & optionale KI
 - Deterministische Schlüsselwort-Regeln zuerst, kostenlos und sofort
-- Lokale Ollama-Modelle schlagen nur in die Bestätigungs-Queue vor – nie
-  automatisch
+- Lokale Ollama-Modelle schlagen nur in die Bestätigungs-Queue vor – nie automatisch
 - Hauptquelle und Fallback (PC ↔ Pi) ohne Neu-Build umschaltbar
 
-**PDF & Verknüpfungen**
-- PDFs teilen, umbauen und zusammenführen (qpdf); Ergebnisse werden eigene
-  Dokumente
-- Verknüpfungen zwischen Dokumenten, von Hand gepflegt, in beide Richtungen
-  gültig
+### 📄 PDF & Verknüpfungen
+- PDFs teilen, umbauen und zusammenführen (qpdf); Ergebnisse werden eigene Dokumente
+- Verknüpfungen zwischen Dokumenten, von Hand gepflegt, in beide Richtungen gültig
 
-**Souveränität**
+### 🛡️ Souveränität
 - Master-Passwort (AES-256-CBC + HMAC-SHA256, Encrypt-then-MAC)
 - Verschlüsselte Sicherungen und Migrations-Bündel
 - Alles reist mit dir – kein Lock-in
 
-**Sprachen**
+### 🌍 Sprachen
 - Oberfläche in Deutsch, Englisch, Chinesisch und Japanisch – alle vier lebendig
-- Doku und Installer in vier Sprachen
-- Die README: Deutsch · English · 中文 · 日本語
+- Diese README: Deutsch · English · 中文 · 日本語
 
-## Install
+</td>
+</tr>
+</table>
 
-**Weg 1 – Installer:** `Athenaeum-Setup.exe` ausführen. Der Wizard fragt den
-Ziel-Ordner ab, prüft die Werkzeuge (tesseract, poppler, qpdf,
-sane-airscan) und bietet für fehlende ein sichtbares winget-Nachholen an;
-installiert Server, App, Config und Kürzel, startet optional den Server.
+---
 
-**Weg 2 – Portable:** `Athenaeum_v1.0.0_portable.zip` entpacken,
-`Athenaeum-Start.cmd` doppelklicken. Der Erststart fragt die Sprache, startet
-den Server miniuriert und öffnet die App. Kein Install, kein Konto.
+## 📥 Install
 
-**Weg 3 – aus dem Quellcode:** `cargo build --release`, dann
-`./target/release/athenaeum-server` – läuft auf http://localhost:8420.
+**Weg 1 – Installer:** `Athenaeum-Setup.exe` ausführen. Der Wizard fragt den Ziel-Ordner ab, prüft die Werkzeuge (tesseract, poppler, qpdf, sane-airscan) und bietet für fehlende ein sichtbares winget-Nachholen an; installiert Server, App, Config und Kürzel, startet optional den Server.
 
-Athenaeum ist self-contained gebaut: du brauchst eine Windows-10/11-x64-
-Maschine und optional tesseract/poppler/qpdf/sane-airscan für Scan- und
-PDF-Arbeit. Alle persönlichen Daten (Einstellungen, Archiv, Cache) liegen
-im Ordner `daten/` – verschiebe den Ordner, und alles zieht mit.
+**Weg 2 – Portable:** `Athenaeum_v1.0.0_portable.zip` entpacken, `Athenaeum-Start.cmd` doppelklicken. Der Erststart fragt die Sprache, startet den Server miniuriert und öffnet die App. Kein Install, keine Admin-Rechte – perfekt auf dem USB-Stick.
 
-### Für Entwickler: aus dem Quellcode bauen
+**Weg 3 – aus dem Quellcode:** `cargo build --release`, dann `./target/release/athenaeum-server` – läuft auf http://localhost:8420.
 
-```sh
+Athenaeum ist self-contained gebaut: du brauchst eine Windows-10/11-x64-Maschine und optional tesseract/poppler/qpdf/sane-airscan für Scan- und PDF-Arbeit.
+
+Alle persönlichen Daten (Einstellungen, Datenbank, Archiv, Cache) liegen im Ordner `daten\` neben dem Server – verschiebe den Ordner, und alles zieht mit.
+
+---
+
+<details>
+<summary><b>🛠️ Für Entwickler: aus dem Quellcode bauen</b></summary>
+
+```
+git clone <repo>
+cd Athenaeum
 cargo build --release
 ./target/release/athenaeum-server
 # läuft auf http://localhost:8420
@@ -148,20 +126,30 @@ cargo build --release
 #   /api/status  → Version, Laufzeit, Dokumentanzahl
 ```
 
-### Stimmt etwas nicht? Sag es.
+- **Ziel:** Rust-Workspace (core, server, runner) + Tauri-2-Windows-App; der Server ist eine einzelne Binary.
+- **Speicher:** SQLite (FTS5) plus Archiv-Ordner; sha256-Duplikat-Check beim Einzug.
+- **OCR & PDF:** tesseract für die Textebene, qpdf für Teilen/Umbauen/Zusammenführen, poppler für Vorschauen.
+- **Scan:** eSCL/AirScan via sane-airscan – treiberlos, ohne Vendor-Tools.
+- **Geheimnisse:** Master-Passwort-Kern (PBKDF2-SHA256, AES-256-CBC + HMAC-SHA256, Encrypt-then-MAC).
 
-Athenaeum hat keine geschlossenen Türen – die App wächst aus dem, was Leute
-tatsächlich damit machen. Wenn etwas crasht, falsch ablegt oder sich falsch
-anfühlt: öffne ein Issue mit Schritten zur Reproduktion. Feature-Wünsche
-wohnen am gleichen Ort.
+</details>
 
-## Lizenz
+---
 
-Athenaeum ist Open Source unter der [MIT-Lizenz](LICENSE) – frei für Nutzung,
-Änderung und Weitergabe, mit Namensnennung. © 2026 Athenaeum.
+## 🐞 Stimmt etwas nicht? Sag es.
 
-Athenaeum v1.0 – made with ❤ for people whose documents Microsoft broke.
+Athenaeum hat keine gegossene Roadmap – die App wächst aus dem, was Leute tatsächlich damit machen. Wenn etwas crasht, falsch ablegt oder sich nur falsch anfühlt: [öffne ein Issue](https://github.com/LordMaster557/Athenaeum/issues); Deutsch und Englisch sind beide willkommen. Ein Screenshot plus Schritte zur Reproduktion hilft enorm.
 
-Teil unserer eigenen Familie: auch [Auris](https://github.com/LordMaster557/Auris)
-der Musik-Player und [Captor-Sonus](https://github.com/LordMaster557/Captor-Sonus)
-der YouTube-Downloader & Sorter – und die README, die du liest.
+Feature-Wünsche wohnen am gleichen Ort.
+
+## 📄 Lizenz
+
+Athenaeum ist Open Source unter der [MIT-Lizenz](LICENSE): frei für Nutzung, Änderung und Weitergabe. © 2026 Athenaeum.
+
+<div align="center">
+
+**Athenaeum v1.0.0 · made with ♥ for people whose documents Microsoft broke**
+
+Teil unserer eigenen Familie – probiere auch [Auris](https://github.com/LordMaster557/Auris), den Musik-Player, und [Captor-Sonus](https://github.com/LordMaster557/Captor-Sonus), den YouTube-Downloader & Sorter – und die README, die du liest.
+
+</div>
