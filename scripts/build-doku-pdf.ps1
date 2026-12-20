@@ -1,4 +1,4 @@
-# Baut ein einziges PDF mit allen deutschen Dokus des Repos fuer die
+﻿# Baut ein einziges PDF mit allen deutschen Dokus des Repos fuer die
 # Pruefrunde (Gemini-Lektorat): Deckblatt mit Befund und Arbeitsauftrag,
 # danach jede Doku als eigener Abschnitt mit Seitenumbruch.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-doku-pdf.ps1

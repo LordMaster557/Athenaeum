@@ -26,14 +26,19 @@ fn fenster_bei_sprachwechsel_schliessen(app: &AppHandle, label: &str, sprache: &
     }
 }
 
+/// Die aktuell gemeldete Sprache aus dem Zustand (die Flaggen melden sie
+/// ueber die Shell); ein zentraler Lookup, damit alle Fenster gleich lesen.
+fn aktuelle_sprache(app: &AppHandle) -> String {
+    app.state::<std::sync::Mutex<String>>()
+        .lock()
+        .map(|z| z.clone())
+        .unwrap_or_else(|_| "de".to_string())
+}
+
 /// Fenstertitel in der aktuellen Sprache: die Masken folgen den Flaggen,
 /// damit auch die Titelzeile nicht die eine Sprache fuer alle ist.
 fn titel_fuer(app: &AppHandle, basis: &str) -> String {
-    let sprache = app
-        .state::<std::sync::Mutex<String>>()
-        .lock()
-        .map(|z| z.clone())
-        .unwrap_or_else(|_| "de".to_string());
+    let sprache = aktuelle_sprache(app);
     let (prefix, hilfe_titel) = match sprache.as_str() {
         "en" => ("Configuration · ", "Help & Docs"),
         "zh" => ("配置 · ", "帮助与文档"),
@@ -80,11 +85,7 @@ fn titel_fuer(app: &AppHandle, basis: &str) -> String {
 /// zwischen WebView-Fenstern sind nicht immer verlaesslich), ein altes
 /// Fenster mit abweichender Sprach-URL wird vorher geschlossen.
 fn oeffne_app_seite(app: &AppHandle, label: &str, datei: &str) {
-    let sprache = app
-        .state::<std::sync::Mutex<String>>()
-        .lock()
-        .map(|z| z.clone())
-        .unwrap_or_else(|_| "de".to_string());
+    let sprache = aktuelle_sprache(app);
     fenster_bei_sprachwechsel_schliessen(app, label, &sprache);
     let titel = titel_fuer(app, datei.trim_end_matches(".html"));
     seite_oeffnen(
@@ -99,11 +100,7 @@ fn seite_server(app: &AppHandle, label: &str, seite: &str) {
     // Die Sprache wandert explizit mit in die URL (Cookies sind zwischen
     // WebView-Fenstern nicht immer geteilt); die Seite uebersetzt sich
     // selbst ueber das gemeinsame Wörterbuch i18n-konfig.js.
-    let sprache = app
-        .state::<std::sync::Mutex<String>>()
-        .lock()
-        .map(|z| z.clone())
-        .unwrap_or_else(|_| "de".to_string());
+    let sprache = aktuelle_sprache(app);
     fenster_bei_sprachwechsel_schliessen(app, label, &sprache);
     let titel = titel_fuer(app, seite);
     let url = format!("{}/config/{seite}.html?lang={}", server_url(), sprache);
@@ -243,7 +240,6 @@ struct Fortschritt {
 async fn ps_stromlauf(
     cmd: &mut tokio::process::Command,
     zustand: &std::sync::Mutex<Fortschritt>,
-    lauf: &str,
 ) -> Result<String, String> {
     cmd.stdout(std::process::Stdio::piped());
     cmd.stderr(std::process::Stdio::piped());
@@ -414,7 +410,7 @@ async fn migration_export(
         &passwort,
     ]);
     ohne_konsole(&mut cmd);
-    ps_stromlauf(&mut cmd, &zustand, "export").await
+    ps_stromlauf(&mut cmd, &zustand).await
 }
 
 /// Migrations-Buendel importieren: MAC und Hash pruefen, in frischen
@@ -448,7 +444,7 @@ async fn migration_import(
         &passwort,
     ]);
     ohne_konsole(&mut cmd);
-    ps_stromlauf(&mut cmd, &zustand, "import").await
+    ps_stromlauf(&mut cmd, &zustand).await
 }
 
 /// Eine Sicherung wiederherstellen: Skript prueft MAC und Hash und entpackt.
@@ -555,11 +551,7 @@ fn seite_oeffnen(app: &AppHandle, label: &str, url: WebviewUrl, titel: &str) {
 /// Menueband in der gewaehlten Sprache bauen: die Flaggen im Web-GUI
 /// melden ihre Sprache, und das native Menue folgt derselben Quelle.
 fn baue_menue(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let sprache = app
-        .state::<std::sync::Mutex<String>>()
-        .lock()
-        .map(|z| z.clone())
-        .unwrap_or_else(|_| "de".to_string());
+    let sprache = aktuelle_sprache(app);
     let (neu, konfig_titel, hilfe_titel, drucker_t, post_t, db_t, backup_t, mig_t, sich_t, dokus_t) =
         match sprache.as_str() {
             "en" => (
@@ -759,11 +751,7 @@ fn main() {
                 // Die Sprache wandert explizit mit in die URL: Cookies teilt
                 // der WebView2-Zustand ueber Fenster hinweg nicht immer
                 // verlaesslich, der Zustand hier kennt sie dagegen sicher.
-                let sprache = app
-                    .state::<std::sync::Mutex<String>>()
-                    .lock()
-                    .map(|z| z.clone())
-                    .unwrap_or_else(|_| "de".to_string());
+                let sprache = aktuelle_sprache(app);
                 fenster_bei_sprachwechsel_schliessen(app, "hilfe", &sprache);
                 seite_oeffnen(
                     app,

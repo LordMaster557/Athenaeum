@@ -1,4 +1,4 @@
-# Baut den Portable-Vollordner aus den Release-Binaeries des Workspace:
+﻿# Baut den Portable-Vollordner aus den Release-Binaeries des Workspace:
 #   target\release\athenaeum-server.exe  +  app-Exe  +  Skripte  +  Launcher
 # Der Ordner ist die tragbare Form von Athenaeum: ein Doppelklick auf
 # Athenaeum-Start.cmd richtet ein, was noetig ist, und startet alles.
