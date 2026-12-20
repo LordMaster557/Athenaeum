@@ -11,6 +11,13 @@
   h2 { color:var(--gold); font-size:15px; margin:0 0 6px; }
   .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
   .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  /*WAN-Hinweis: eigener Kasten mit Goldrand, damit er nicht untergeht. */
+  .warnung {
+    border:1px solid rgba(217,184,120,.55);
+    background:rgba(217,184,120,.07);
+    border-radius:9px; padding:10px 14px; margin:10px 0 4px;
+    font-size:13.5px; line-height:1.55; color:var(--text);
+  }
   label { display:block; margin:10px 0 4px; font-size:13px; color:var(--gedimmt); }
   input[type=text], input[type=password] {
     width:100%; padding:8px 10px; border-radius:8px; border:1px solid #3b2f55;
@@ -47,8 +54,13 @@
 
   <div class="karte">
     <h2>Neues Mailpostfach (externes IMAP, Server-Abruf)</h2>
-    <p class="hinweis">Das Postfach wird in <code>athenaeum-lokal.toml</code> abgelegt (Heimnetz-Datei,
-    Klartext-Hinweis: das Passwort liegt dort) und laeuft nach dem Speichern warm im Hintergrund-Abruf.</p>
+    <div class="warnung">
+      <b>Bitte beachten:</b> Mit einem externen IMAP-Postfach lädt Athenaeum Daten <b>von außen</b> in
+      deine Bibliothek. Damit hast du Kontakt ins WAN und zu anderen Diensten, Konten und Mailern –
+      der Rest des Systems (Thunderbird-Runner, Scanner, Vorschauen) bleibt bewusst lokal.
+      Überlege dir bewusst, ob du dieses Postfach hier anbindest; das Passwort liegt in der
+      Heimnetz-Datei <code>athenaeum-lokal.toml</code> im Klartext.
+    </div>
     <label>Name (Anzeige)</label>
     <input type="text" id="k-name" placeholder="z. B. Arbeitspostfach">
     <label>IMAP-Server</label>
@@ -73,17 +85,21 @@
 
   <div class="karte">
     <h2>Neues Postfach in Thunderbird / Outlook einrichten</h2>
-    <p class="hinweis">Clientseitig legt man Konten im Mail-Programm an; der Runner erkennt sie beim
-    naechsten Lauf von selbst. Kurzweg:</p>
+    <p class="hinweis">Ehrliche Antwort auf die haeufige Frage: <b>nein, nicht alles von allein.</b>
+    Der Runner liest das Thunderbird-Profil auf dem Rechner, auf dem er laeuft. Ein Konto muss also
+    einmalig in Thunderbird angelegt werden (wie ueblich: Adresse + Passwort, Thunderbird richtet
+    IMAP/SMTP selbst ein) – <b>danach</b> erkennt und bindet der Runner alle Profile-Konten automatisch
+    ein, ohne dass du hier noch etwas testest. Outlook wird <b>derzeit nicht</b> automatisch erkannt
+    (Outlook legt Mails nicht als lesbare Profil-Dateien ab): fuer Outlook nutze das IMAP-Formular
+    oben oder warte auf den Outlook-Leser als eigene Ausbaustufe.</p>
     <ol>
-      <li><b>Thunderbird:</b> Menü → Konto hinzufügen → E-Mail-Adresse und Passwort eintragen;
-          Thunderbird richtet IMAP/SMTP automatisch ein.</li>
-      <li><b>Outlook (neu):</b> Einstellungen → Konten → Konto hinzufügen; gleiche Adresse und
-          Passwort genuegen meist.</li>
-      <li><b>Hier:</b> „Jetzt Mails abrufen" drucken oder den Runner-Lauf abwarten – die Konten
-          erscheinen in der Tabelle oben und in der Mails-Leiste.</li>
+      <li><b>Thunderbird:</b> Konto einmalig wie ueblich anlegen (Adresse + Passwort).</li>
+      <li><b>Hier:</b> „Jetzt Mails abrufen" drucken oder den Runner-Lauf abwarten – das Konto
+          erscheint in der Tabelle oben und in der Mails-Leiste, ohne weitere Einrichtung.</li>
+      <li><b>Outlook:</b> Moment nicht automatisch – siehe Hinweis oben; alternativ IMAP-Formular.</li>
     </ol>
-    <p class="hinweis">Fuer reine Server-Abrufe ohne Mail-Programm: das Formular oben ausfuellen.</p>
+    <p class="hinweis">Fuer reine Server-Abrufe ohne Mail-Programm: das Formular weiter oben ausfuellen
+    (bitte den WAN-Hinweis dort beachten).</p>
   </div>
 
 <script>

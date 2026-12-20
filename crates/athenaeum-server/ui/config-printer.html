@@ -21,9 +21,17 @@
   }
   button:hover { background:rgba(217,184,120,.22); }
   #status { margin-top:10px; font-size:13.5px; min-height:18px; }
-  #geraete-liste { margin:8px 0 0; font-size:13px; color:var(--text); }
-  #geraete-liste div { padding:4px 8px; border-radius:6px; cursor:pointer; }
-  #geraete-liste div:hover { background:rgba(217,184,120,.12); }
+  /* Gefundene Geraete als Karten: Name und IP gross, Klick nimmt den URI. */
+  .geraet {
+    display:flex; align-items:baseline; gap:12px;
+    padding:9px 12px; margin-top:8px;
+    border:1px solid #3b2f55; border-radius:9px; cursor:pointer;
+    background:#1b1526;
+  }
+  .geraet:hover { border-color:rgba(217,184,120,.6); background:rgba(217,184,120,.07); }
+  .geraet .g-name { color:var(--gold); font-weight:600; font-size:14px; }
+  .geraet .g-ip { color:var(--text); font-size:13.5px; }
+  .geraet .g-hinweis { color:var(--gedimmt); font-size:12px; margin-left:auto; white-space:nowrap; }
   code { background:#2c2340; border:1px solid #3b2f55; border-radius:5px; padding:1px 6px; color:var(--gold); font-size:12.5px; }
 </style>
 </head>
@@ -51,6 +59,7 @@
 
 <script>
 const feld = (id) => document.getElementById(id);
+const flucht = (z) => String(z).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 async function laden() {
   const r = await fetch('/api/config/scan').then(r => r.json()).catch(() => ({}));
   const s = r.scan || {};
@@ -73,19 +82,43 @@ feld('speichern').onclick = async () => {
   const r = await fetch('/api/config/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper()) }).then(r => r.json()).catch(() => ({}));
   feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Gespeichert und uebernommen.' : 'Keine Antwort vom Server.');
 };
+/* Eine scanimage-_-L-Zeile fuer Menschen uebersetzen: Name und IP nach
+   vorn, die rohe Zeile bleibt nur als Titel-Hinweis versteckt. */
+function geraet_lesen(zeile) {
+  const uri = (zeile.match(/device '([^']+)'/) || [])[1] || '';
+  const rest = zeile.split(' is a ')[1] || zeile;
+  let name = rest
+    .replace(/\s*,?\s*(adf|platen|flatbed|duplex)?\s*scanner\s*$/i, '')
+    .replace(/,?\s*ip=.*$/i, '')
+    .trim();
+  let ip = (zeile.match(/ip=([0-9a-fA-F:.]+?)(?:,|$)/) || [])[1] || '';
+  if (!ip && uri) {
+    const m = uri.match(/\/\/([^\/:@]+)/);
+    ip = m ? m[1] : '';
+  }
+  if (!name) name = uri || 'Geraet';
+  return { name, ip, uri };
+}
 feld('suchen').onclick = async () => {
   feld('status').textContent = 'Suche Geraete…';
   const r = await fetch('/api/config/scan/geraete').then(r => r.json()).catch(() => ({}));
   if (r.fehler) { feld('status').textContent = 'Fehler: ' + r.fehler; return; }
-  const zeilen = (r.geraete || []);
-  feld('geraete-liste').innerHTML = zeilen.length
-    ? zeilen.map(z => `<div title="Klick uebernimmt den URI">${z.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('')
-    : '<div>Keine Geraete gefunden – laeuft der Drucker im Netz?</div>';
-  feld('geraete-liste').querySelectorAll('div').forEach(d => d.onclick = () => {
-    const m = d.textContent.match(/escl:\/\/[^\s']+/);
-    if (m) { feld('geraet').value = m[0]; feld('status').textContent = 'URI uebernommen – jetzt speichern.'; }
+  const geraete = (r.geraete || []).map(geraet_lesen).filter(g => g.uri);
+  feld('geraete-liste').innerHTML = geraete.length
+    ? geraete.map(g =>
+        `<div class="geraet" data-uri="${flucht(g.uri)}" title="${flucht(g.uri)}">
+           <span class="g-name">${flucht(g.name)}</span>
+           <span class="g-ip">${g.ip ? 'Adresse: ' + flucht(g.ip) : ''}</span>
+           <span class="g-hinweis">Klick uebernimmt die Adresse</span>
+         </div>`).join('')
+    : '<div class="hinweis">Keine Geraete gefunden – laeuft der Drucker im Netz?</div>';
+  feld('geraete-liste').querySelectorAll('.geraet').forEach(k => k.onclick = () => {
+    feld('geraet').value = k.dataset.uri;
+    feld('status').textContent = 'Adresse uebernommen – jetzt speichern.';
   });
-  feld('status').textContent = zeilen.length ? (zeilen.length + ' Geraet(e) gefunden – Klick uebernimmt den URI.') : 'Nichts gefunden.';
+  feld('status').textContent = geraete.length
+    ? (geraete.length + ' Geraet(e) gefunden – Klick auf eine Karte uebernimmt die Adresse.')
+    : 'Nichts gefunden.';
 };
 feld('testen').onclick = async () => {
   feld('status').textContent = 'Testlauf… ein Blatt kann dauern.';
