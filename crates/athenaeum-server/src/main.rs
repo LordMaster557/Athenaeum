@@ -31,6 +31,24 @@ const INDEX: &str = include_str!("../ui/index.html");
 /// Header und Browser-Tab – fest in die Binary eingebettet.
 const ICON_PNG: &[u8] = include_bytes!("../ui/icon.png");
 
+/// Das gemeinsame Wörterbuch fuer die Konfigurations-Seiten (Postfächer,
+/// Backup, Drucker/Scanner, Datenbank): fest in die Binary eingebettet und
+/// ohne Cache ausgeliefert, damit ein Deploy nie eine alte Fassung zeigt.
+async fn i18n_konfig_js() -> axum::response::Response {
+    use axum::response::IntoResponse;
+    (
+        [
+            (
+                axum::http::header::CONTENT_TYPE,
+                "application/javascript; charset=utf-8",
+            ),
+            (axum::http::header::CACHE_CONTROL, "no-cache"),
+        ],
+        include_str!("../ui/i18n-konfig.js"),
+    )
+        .into_response()
+}
+
 /// Aktuelle Sprache aus dem Cookie der Flaggen; Standard ist Deutsch.
 /// Die App-Hilfe und das Menüband fragen hierher, damit alle Oberflächen
 /// dieselbe Quelle haben.
@@ -316,6 +334,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/config/imap-konto/loeschen", post(config_imap_loeschen))
         .route("/api/mail/konten", get(mail_konten_list))
         .route("/config/{name}", get(config_seite))
+        .route("/i18n-konfig.js", get(i18n_konfig_js))
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
         .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))

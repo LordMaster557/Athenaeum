@@ -33,28 +33,28 @@
 </style>
 </head>
 <body>
-  <h1>Backup &amp; Wiederherstellung</h1>
-  <p class="hinweis">Der Sicherungs-Job auf deinem Rechner holt die Daten vom Server und spiegelt sie an
+  <h1 data-i18n="bk_titel">Backup &amp; Wiederherstellung</h1>
+  <p class="hinweis" data-i18n="bk_hinweis">Der Sicherungs-Job auf deinem Rechner holt die Daten vom Server und spiegelt sie an
   das gewählte Ziel. Diese Maske stellt den Zeitplan, das Ziel, die Aufbewahrung und die
   Verschlüsselung ein; der Job liest dieselben Werte.</p>
 
   <div class="karte">
-    <h2>Zeitplan und Ziel</h2>
-    <label>Tägliche Sicherung um (HH:MM)</label>
+    <h2 data-i18n="bk_zeit_karte">Zeitplan und Ziel</h2>
+    <label data-i18n="bk_zeit_label">Tägliche Sicherung um (HH:MM)</label>
     <input type="text" id="zeit" placeholder="03:30">
-    <label><input type="checkbox" id="bei-anmeldung" style="width:auto"> Zusätzlich bei Anmeldung am Rechner</label>
-    <label>Ziel-Pfad für die Sicherungen</label>
+    <label><input type="checkbox" id="bei-anmeldung" style="width:auto"> <span data-i18n="bk_anmeldung">Zusätzlich bei Anmeldung am Rechner</span></label>
+    <label data-i18n="bk_ziel_label">Ziel-Pfad für die Sicherungen</label>
     <input type="text" id="ziel" placeholder="P:\Athenaeum_Backup">
     <div class="standard" id="ziel-standard"></div>
-    <label>Anzahl der vorgehaltenen Sicherungen (1–99)</label>
+    <label data-i18n="bk_anzahl_label">Anzahl der vorgehaltenen Sicherungen (1–99)</label>
     <input type="number" id="anzahl" min="1" max="99" value="7">
-    <button id="speichern">Backup-Einstellungen speichern</button>
+    <button id="speichern" data-i18n="bk_speichern">Backup-Einstellungen speichern</button>
     <div id="status"></div>
   </div>
 
   <div class="karte">
-    <h2>Verschlüsselung</h2>
-    <div class="warnung">
+    <h2 data-i18n="bk_verschluesselung_karte">Verschlüsselung</h2>
+    <div class="warnung" data-i18n="bk_warnung">
       <b>Bitte beachten:</b> Verschlüsselte Sicherungen schützen deine Daten vor fremden Blicken am
       Zielort. Das Passwort wird beim ersten Sicherungslauf auf dem Sicherungs-Rechner in den
       DPAPI-Anmeldespeicher übernommen; danach kann dieses Feld leer bleiben. Solange hier noch ein
@@ -67,33 +67,34 @@
       danach kann das Feld auf dem Server leer bleiben – der Sicherungslauf holt es dann aus dem
       Anmeldespeicher.
     </div>
-    <label><input type="checkbox" id="verschluesseln" style="width:auto"> Sicherungen verschlüsseln</label>
-    <label>Passwort für die Verschlüsselung</label>
+    <label><input type="checkbox" id="verschluesseln" style="width:auto"> <span data-i18n="bk_verschluesseln">Sicherungen verschlüsseln</span></label>
+    <label data-i18n="bk_passwort">Passwort für die Verschlüsselung</label>
     <input type="password" id="passwort" maxlength="64">
-    <div class="standard">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
+    <div class="standard" data-i18n="bk_empfehlung">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
     Zahlen und Groß-/Kleinschreibung (max. 64 Zeichen). Umlaute und Sonderzeichen sind
     unterstützt. Aufbewahrung am besten im Passwortmanager – ohne dieses Passwort ist die
     Sicherung später nicht zu öffnen.</div>
   </div>
 
   <div class="karte">
-    <h2>Wiederherstellung – die logische Kette</h2>
+    <h2 data-i18n="bk_wiederherstellung_karte">Wiederherstellung – die logische Kette</h2>
     <ol>
-      <li><b>Sicherung wählen:</b> im Ziel-Ordner die gewünschte Sicherung aussuchen
+      <li data-i18n="bk_schritt1"><b>Sicherung wählen:</b> im Ziel-Ordner die gewünschte Sicherung aussuchen
           (die ältesten fallen mit der Aufbewahrungszahl von selbst weg).</li>
-      <li><b>Prüfen:</b> der Sicherungs-Job prüft den Hash-Wert der Datei, bevor er anfässt –
+      <li data-i18n="bk_schritt2"><b>Prüfen:</b> der Sicherungs-Job prüft den Hash-Wert der Datei, bevor er anfässt –
           eine beschädigte Sicherung wird abgelehnt, nicht installiert.</li>
-      <li><b>Erst an ein Test-Ziel:</b> die Wiederherstellung entpackt an einen freien Ort
+      <li data-i18n="bk_schritt3"><b>Erst an ein Test-Ziel:</b> die Wiederherstellung entpackt an einen freien Ort
           (z. B. einen Test-Ordner), nie sofort über die lebende Bibliothek.</li>
-      <li><b>Gegenprüfen:</b> der Integritäts-Check (<code>/api/integritaet</code>) vergleicht die
+      <li data-i18n="bk_schritt4"><b>Gegenprüfen:</b> der Integritäts-Check (<code>/api/integritaet</code>) vergleicht die
           wiederhergestellten Dateien mit den Hash-Werten der Datenbank.</li>
-      <li><b>Übernehmen:</b> erst wenn prüft und gegengeprüft sind, wird die Test-Ablage gegen die
+      <li data-i18n="bk_schritt5"><b>Übernehmen:</b> erst wenn prüft und gegengeprüft sind, wird die Test-Ablage gegen die
           lebende Bibliothek getauscht – ein Schritt, der bewusst bestätigt wird.</li>
     </ol>
-    <p class="hinweis">Die Knöpfe für diese Kette (Sicherung auflisten, prüfen, wiederherstellen)
+    <p class="hinweis" data-i18n="bk_kette_hinweis">Die Knöpfe für diese Kette (Sicherung auflisten, prüfen, wiederherstellen)
     folgen mit dem Sicherungs-Job als eigener Ausbauschritt; die Einstellungen hier laufen schon.</p>
   </div>
 </body>
+<script src="/i18n-konfig.js"></script>
 <script>
 const feld = (id) => document.getElementById(id);
 async function laden() {
@@ -103,8 +104,8 @@ async function laden() {
   feld('ziel').value = r.ziel || '';
   feld('anzahl').value = r.anzahl || 7;
   feld('verschluesseln').checked = !!r.verschluesseln;
-  feld('ziel-standard').textContent = 'Standard: P:\\Athenaeum_Backup (pCloud-Mount)';
-  if (r.passwort_gesetzt) feld('passwort').placeholder = 'ist gesetzt – zum Ändern neu eintragen';
+  feld('ziel-standard').textContent = T("bk_standard");
+  if (r.passwort_gesetzt) feld('passwort').placeholder = T("bk_passwort_setzt");
 }
 feld('speichern').onclick = async () => {
   const r = await fetch('/api/config/backup', {
@@ -123,6 +124,7 @@ feld('speichern').onclick = async () => {
   if (r.ok) feld('passwort').value = '';
   laden();
 };
+i18n_konfig_anwenden();
 laden();
 </script>
 </html>

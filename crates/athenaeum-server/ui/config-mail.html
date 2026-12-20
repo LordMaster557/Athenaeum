@@ -37,24 +37,24 @@
 </style>
 </head>
 <body>
-  <h1>Postfächer</h1>
-  <p class="hinweis">Zwei Wege zu neuen Mails: der Thunderbird-Runner liest die Profile des Rechners
+  <h1 data-i18n="mail_titel">Postfächer</h1>
+  <p class="hinweis" data-i18n="mail_hinweis">Zwei Wege zu neuen Mails: der Thunderbird-Runner liest die Profile des Rechners
   (Konten tauchen automatisch auf), und externe IMAP-Postfächer ruft der Server selbst ab – ohne Runner.</p>
 
   <div class="karte">
-    <h2>Bekannte Konten (Runner-Meldung)</h2>
+    <h2 data-i18n="mail_konten_karte">Bekannte Konten (Runner-Meldung)</h2>
     <table>
-      <thead><tr><th>Konto</th><th>Adresse</th><th>Ordner gemeldet</th></tr></thead>
+      <thead><tr><th data-i18n="mail_sp_konto">Konto</th><th data-i18n="mail_sp_adresse">Adresse</th><th data-i18n="mail_sp_ordner">Ordner gemeldet</th></tr></thead>
       <tbody id="zeilen"></tbody>
     </table>
-    <button id="abrufen">Jetzt Mails abrufen</button>
-    <button id="neu">Liste neu laden</button>
+    <button id="abrufen" data-i18n="mail_abrufen">Jetzt Mails abrufen</button>
+    <button id="neu" data-i18n="mail_neu_laden">Liste neu laden</button>
     <div id="status"></div>
   </div>
 
   <div class="karte">
-    <h2>Neues Mailpostfach (externes IMAP, Server-Abruf)</h2>
-    <div class="warnung">
+    <h2 data-i18n="mail_neu_karte">Neues Mailpostfach (externes IMAP, Server-Abruf)</h2>
+    <div class="warnung" data-i18n="mail_warnung">
       <b>Bitte beachten:</b> Mit einem externen IMAP-Postfach lädt Athenaeum Daten <b>von außen</b> in
       deine Bibliothek. Damit hast du Kontakt ins WAN und zu anderen Diensten, Konten und Mailern –
       der Rest des Systems (Thunderbird-Runner, Scanner, Vorschauen) bleibt bewusst lokal.
@@ -65,46 +65,47 @@
       Konten missbraucht werden. Nutze daher nach Möglichkeit App-Passwörter oder eigene,
       zweckgebundene Konten – und halte den Server zugriffsgeschützt.
     </div>
-    <label>Name (Anzeige)</label>
-    <input type="text" id="k-name" placeholder="z. B. Arbeitspostfach">
-    <label>IMAP-Server</label>
+    <label data-i18n="mail_name">Name (Anzeige)</label>
+    <input type="text" id="k-name" placeholder="z. B. Arbeitspostfach" data-i18n-ph="mail_name_ph">
+    <label data-i18n="mail_server">IMAP-Server</label>
     <input type="text" id="k-server" placeholder="imap.example.org">
-    <label>Benutzer</label>
+    <label data-i18n="mail_benutzer">Benutzer</label>
     <input type="text" id="k-benutzer" placeholder="konto@example.org">
-    <label>Ordner</label>
+    <label data-i18n="mail_ordner">Ordner</label>
     <input type="text" id="k-ordner" value="INBOX">
-    <label>Passwort (leer lassen = Konto bleibt aus)</label>
+    <label data-i18n="mail_passwort">Passwort (leer lassen = Konto bleibt aus)</label>
     <input type="password" id="k-passwort" maxlength="64">
-    <div class="standard">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
+    <div class="standard" data-i18n="mail_empfehlung">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
     Zahlen und Groß-/Kleinschreibung (max. 64 Zeichen). Umlaute und Sonderzeichen sind
     unterstützt. Aufbewahrung am besten im Passwortmanager – nie im Klartext am Schreibtisch.</div>
-    <label><input type="checkbox" id="k-aktiv" style="width:auto" checked> Abruf aktiv</label>
-    <button id="k-speichern">Postfach speichern</button>
+    <label><input type="checkbox" id="k-aktiv" style="width:auto" checked> <span data-i18n="mail_aktiv">Abruf aktiv</span></label>
+    <button id="k-speichern" data-i18n="mail_speichern">Postfach speichern</button>
   </div>
 
   <div class="karte">
-    <h2>Hinterlegte IMAP-Postfächer</h2>
+    <h2 data-i18n="mail_hinterlegt_karte">Hinterlegte IMAP-Postfächer</h2>
     <table>
-      <thead><tr><th>Name</th><th>Server</th><th>Benutzer</th><th>Aktiv</th><th>Passwort</th><th></th></tr></thead>
+      <thead><tr><th data-i18n="mail_sp_name">Name</th><th data-i18n="mail_sp_server">Server</th><th data-i18n="mail_sp_benutzer">Benutzer</th><th data-i18n="mail_sp_aktiv">Aktiv</th><th data-i18n="mail_sp_passwort">Passwort</th><th></th></tr></thead>
       <tbody id="imap-zeilen"></tbody>
     </table>
   </div>
 
   <div class="karte">
-    <h2>Neues Postfach anlegen – Thunderbird oder Outlook</h2>
-    <p><b>Thunderbird – danach läuft alles automatisch:</b> Öffne Thunderbird einmalig und lege das
+    <h2 data-i18n="mail_anlegen_karte">Neues Postfach anlegen – Thunderbird oder Outlook</h2>
+    <p data-i18n="mail_tb"><b>Thunderbird – danach läuft alles automatisch:</b> Öffne Thunderbird einmalig und lege das
     Postfach dort an (Menü → „Konto hinzufügen", Adresse und Passwort eingeben; Thunderbird verbindet
     das Postfach selbst). Athenaeum übernimmt ab da selbst: beim nächsten Lauf werden <b>alle</b>
     Mailkästen aus Thunderbird automatisch erkannt, gelesen und hier sowie in der Mails-Leiste
     angezeigt. Du musst in Athenaeum danach nichts einrichten, verbinden oder testen.</p>
-    <p><b>Outlook – aktuell noch nicht automatisch:</b> Outlook legt Mails in eigene Datei-Postfächer
+    <p data-i18n="mail_outlook"><b>Outlook – aktuell noch nicht automatisch:</b> Outlook legt Mails in eigene Datei-Postfächer
     (PST/OST), die Athenaeum derzeit nicht lesen kann. Zwei Wege stehen dir offen: das IMAP-Formular
     weiter oben verwenden (Server-Abruf, bitte den Hinweis dort beachten) – oder warten, bis der
     Outlook-Leser als eigene Ausbaustufe dazukommt.</p>
-    <p><b>Überhaupt kein Mail-Programm?</b> Dann füll das IMAP-Formular oben aus; der Server ruft
+    <p data-i18n="mail_kein"><b>Überhaupt kein Mail-Programm?</b> Dann füll das IMAP-Formular oben aus; der Server ruft
     das Postfach dann ganz allein ab.</p>
   </div>
 
+<script src="/i18n-konfig.js"></script>
 <script>
 const feld = (id) => document.getElementById(id);
 async function laden() {
@@ -112,21 +113,21 @@ async function laden() {
   const konten = r.konten || [];
   feld('zeilen').innerHTML = konten.length
     ? konten.map(k => `<tr><td>${k.konto}</td><td>${k.addy || '—'}</td><td>${k.ordner}</td></tr>`).join('')
-    : '<tr><td colspan="3">Noch keine Konten gemeldet – Runner-Lauf ausführen.</td></tr>';
+    : `<tr><td colspan="3">${T("mail_keine_konten")}</td></tr>`;
   const i = await fetch('/api/config/imap-konten').then(r => r.json()).catch(() => ({}));
   const imap = i.konten || [];
   feld('imap-zeilen').innerHTML = imap.length
-    ? imap.map(k => `<tr><td>${k.name}</td><td>${k.server}</td><td>${k.benutzer}</td><td>${k.aktiv ? 'ja' : 'nein'}</td><td>${k.passwort_gesetzt ? 'gesetzt' : '—'}</td><td><button class="klein" data-name="${k.name}">Löschen</button></td></tr>`).join('')
-    : '<tr><td colspan="6">Noch keine externen IMAP-Postfächer hinterlegt.</td></tr>';
+    ? imap.map(k => `<tr><td>${k.name}</td><td>${k.server}</td><td>${k.benutzer}</td><td>${k.aktiv ? T("mail_ja") : T("mail_nein")}</td><td>${k.passwort_gesetzt ? T("mail_gesetzt") : '—'}</td><td><button class="klein" data-name="${k.name}">${T("mail_loeschen")}</button></td></tr>`).join('')
+    : `<tr><td colspan="6">${T("mail_keine_imap")}</td></tr>`;
   feld('imap-zeilen').querySelectorAll('button').forEach(b => b.onclick = async () => {
     const r = await fetch('/api/config/imap-konto/loeschen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: b.dataset.name }) }).then(r => r.json()).catch(() => ({}));
-    feld('status').textContent = r.ok ? ('Gelöscht: ' + b.dataset.name + ' — ' + (r.hinweis || '')) : ('Fehler: ' + (r.fehler || 'keine Antwort'));
+    feld('status').textContent = r.ok ? ('Gelöscht: ' + b.dataset.name + ' — ' + (r.hinweis || '')) : ('Fehler: ' + (r.fehler || T("mail_keine_antwort")));
     laden();
   });
 }
 feld('abrufen').onclick = async () => {
   const r = await fetch('/api/mail/abrufen', { method: 'POST' }).then(r => r.json()).catch(() => ({}));
-  feld('status').textContent = r.ok ? 'Auftrag liegt in der Queue – der Runner zieht gleich.' : ('Fehler: ' + (r.fehler || 'keine Antwort'));
+  feld('status').textContent = r.ok ? T("mail_queue") : ('Fehler: ' + (r.fehler || T("mail_keine_antwort")));
 };
 feld('neu').onclick = laden;
 feld('k-speichern').onclick = async () => {
@@ -139,9 +140,10 @@ feld('k-speichern').onclick = async () => {
     aktiv: feld('k-aktiv').checked,
   };
   const r = await fetch('/api/config/imap-konto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) }).then(r => r.json()).catch(() => ({}));
-  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Postfach gespeichert – Abruf läuft warm.' : 'Keine Antwort vom Server.');
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? T("mail_gespeichert_imap") : T("mail_keine_antwort"));
   laden();
 };
+i18n_konfig_anwenden();
 laden();
 </script>
 </body>

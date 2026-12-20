@@ -15,7 +15,15 @@ use tauri::menu::{Menu, MenuItem, Submenu};
 /// Konfigurationsfenster fuer eine Server-Seite: die Maske liegt auf dem
 /// Server (gleiche Origin wie die API), damit Formulare ohne CORS speichern.
 fn seite_server(app: &AppHandle, label: &str, seite: &str, titel: &str) {
-    let url = format!("{}/config/{seite}.html", server_url());
+    // Die Sprache wandert explizit mit in die URL (Cookies sind zwischen
+    // WebView-Fenstern nicht immer geteilt); die Seite uebersetzt sich
+    // selbst ueber das gemeinsame Wörterbuch i18n-konfig.js.
+    let sprache = app
+        .state::<std::sync::Mutex<String>>()
+        .lock()
+        .map(|z| z.clone())
+        .unwrap_or_else(|_| "de".to_string());
+    let url = format!("{}/config/{seite}.html?lang={}", server_url(), sprache);
     match url.parse::<tauri::Url>() {
         Ok(z) => seite_oeffnen(app, label, tauri::WebviewUrl::External(z), titel),
         Err(_) => logzeile(&format!("Konfigurations-URL unbrauchbar: {url}")),
