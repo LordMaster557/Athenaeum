@@ -868,7 +868,7 @@ async function oeffnen(id){
     </div>
     <div class="zeile" style="margin-top:6px">
       <input id="neuer-bereich" type="text" placeholder="Neuer Bereich …" style="min-width:130px;padding:7px 12px">
-      <button onclick="bereichHinzufuegen()">Hinzufügen</button>
+      <button title="Bereich hinzufügen" style="min-width:38px" onclick="bereichHinzufuegen()">+</button>
     </div>
     <div class="navkopf" style="margin:12px 0 0">Stichworte</div>
     <div class="chip-zeile">
@@ -876,7 +876,7 @@ async function oeffnen(id){
     </div>
     <div class="zeile" style="margin-top:6px">
       <input id="neues-stichwort" type="text" placeholder="Stichwort …" style="min-width:130px;padding:7px 12px">
-      <button onclick="stichwortHinzufuegen(${id})">Hinzufügen</button>
+      <button title="Stichwort hinzufügen" style="min-width:38px" onclick="stichwortHinzufuegen(${id})">+</button>
     </div>
     <div class="navkopf" style="margin:12px 0 0">Verknüpfungen</div>
     <div class="meta" style="margin-top:4px">Beziehung zu einem anderen Dokument: Titel eingeben, Treffer wählen – die Verknüpfung gilt in beide Richtungen.</div>
@@ -886,7 +886,8 @@ async function oeffnen(id){
       <div id="verknuepfung-treffer" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--karte);border:1px solid var(--hairline);border-radius:9px;max-height:220px;overflow:auto;z-index:30"></div>
     </div>
     ${d.titel.toLowerCase().endsWith('.pdf') ? `
-    <div class="navkopf" style="margin:12px 0 0">PDF-Werkzeuge</div>
+    <details style="margin-top:12px">
+    <summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:13.5px">PDF bearbeiten …</summary>
     <div class="meta" style="margin-top:4px">Teilen und Umbauen schneiden Seiten aus diesem PDF heraus. Zusammennehmen legt mehrere PDFs in der gewählten Reihenfolge zu einem neuen Dokument zusammen: im Feld darunter Titel tippen, Treffer anklicken – jedes hängt sich an die Liste, die Reihenfolge ist von Hand nachordbar. Das Ergebnis wird ein eigenes Dokument; das Original bleibt unangetastet.</div>
     <div class="zeile" style="margin-top:6px">
       <input id="pdf-seiten" type="text" placeholder="Seiten (z. B. 1-3 oder 3,1,2)" style="min-width:150px;padding:7px 12px">
@@ -899,7 +900,8 @@ async function oeffnen(id){
     </div>
     <div class="zeile" style="margin-top:6px">
       <button onclick="pdfZusammenfuehren(${id})">Zusammenführen</button>
-    </div>` : ''}
+    </div>
+    </details>` : ''}
     <img src="/api/dokumente/${id}/vorschau" alt="Seitenvorschau"
       onerror="this.remove()"
       style="width:100%;border-radius:10px;margin-top:10px;border:1px solid var(--hairline);box-shadow:0 8px 24px rgba(0,0,0,.35)">
