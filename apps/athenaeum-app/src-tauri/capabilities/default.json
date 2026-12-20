@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Athenaeum-App-Fenster: Standard-Rechte des WebView-Fensters",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

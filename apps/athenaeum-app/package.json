@@ -1,0 +1,12 @@
+{
+  "name": "athenaeum-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Windows-App von Athenaeum: Ein-Knopf-Prinzip, Runner im Prozess, Menueband fuer Konfiguration und Hilfe",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
