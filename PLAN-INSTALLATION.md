@@ -129,7 +129,7 @@ Lizenz – damit der Nutzer weiss, wo was herkommt:
 | qpdf | qpdf.sourceforge.io, github.com/qpdf/qpdf | ~5 MB | Apache-2.0 |
 | sane-airscan | github.com/alexpevzner/sane-airscan (Debian-Paket) | ~1 MB | GPL-2+ |
 | LibreOffice (optional) | libreoffice.org | ~350 MB | MPL-2.0 |
-| App + Server | eigenes Repo (Platzhalter bis oeffentlich) | ~30 MB | eigene Lizenz (noch festzulegen) |
+| App + Server | eigenes Repo (Platzhalter bis oeffentlich) | ~30 MB | MIT (Nutzer-Entscheidung 20.12.) |
 
 Die Groessen sind Naehrungen und werden im Bauskript gegen die echten
 Artefakte geprueft; der Installer zeigt dann exakte Zahlen plus die
@@ -137,8 +137,9 @@ URL der Original-Repo je Posten.
 
 ## Pruef-Runde (20.12.): Kompatibilitaet und vergessene Punkte
 
-- **Eigene Lizenz fehlt noch:** MIT oder Apache-2.0 vorschlagen; noetig
-  vor dem oeffentlichen Repo und dem Update-Kanal.
+- **Lizenz steht: MIT** (Nutzer-Entscheidung 20.12.); README und
+  Repo-Texte tragen sie, bevor das Repo oeffentlich wird und der
+  Update-Kanal lebt.
 - **Pi-Architektur:** aarch64 (Pi 5); der Remote-Pfad baut auf dem Pi
   selbst (bewaehrt), Vorbau-Binaeries spaeter.
 - **SSH-Geheimnisse:** nie persistieren; sudo auf dem Pi als Voraussetzung
@@ -147,7 +148,9 @@ URL der Original-Repo je Posten.
   Server verdeckt starten, auf den Port warten, App zeigt auf 127.0.0.1;
   die Maschinen-Config schreibt nur der erste Lauf.
 - **Mail-Runner nur Windows/Thunderbird:** auf Linux-Portables laeuft der
-  IMAP-Weg statt des mbox-Readers – in der Doku nennen.
+  IMAP-Weg statt des mbox-Readers – in der Doku nennen. Im Portable-
+  Ordner (Windows) ist der Runner selbstverstaendlich mit dabei
+  (Nutzer-Wunsch 20.12.); Thunderbird bleibt Voraussetzung.
 - **Plattform-Grenzen:** Tauri braucht Windows 10+; Pi OS 64 Bit.
 - **Deinstallation:** Ordner, Dienst, Verknuepfungen; Daten nur nach
   ausdruecklicher Bestaetigung mitloeschen.
@@ -157,6 +160,22 @@ URL der Original-Repo je Posten.
   .deb-Bundeln bleibt spaetere Option.
 - **Größen:** im Bauskript gegen echte Artefakte pruefen und exakt
   anzeigen.
+
+## Markenbild und Skript-Sichtbarkeit
+
+- **Icon und Schrift ueberall:** Die Eule (`icon.png`, `icon-tray.png`,
+  `icon.ico`) ist das Gesicht von Installer, Verknuepfungen, Tray und
+  App; die Markenschriften EB Garamond (Schulzeile) und Inter (Fliess-
+  text) liegen bereits im Repo (`ui/ebgaramond.woff2`, `ui/inter.woff2`)
+  und tragen alle HTML-Oberflaechen. Der Installer nimmt Icon und
+  Farbpalette (Pflaume/Gold) mit; wo eine Technik eine Schrift einbettet,
+  tut sie das, sonst faellt sie wuerdevoll zurueck.
+- **Skripte sichtbar:** Was der Installer ausloest (Nachziehen,
+  Konfigurieren, Prüfen), laeuft in sichtbaren Konsolen-Fenstern mit
+  Live-Ausgabe und schreibt zusaetzlich ein Log-File – keine verdeckten
+  Fenster, keine stille Arbeit. Transparenz ist Vertrauensfrage.
+- **Doku nach Verifikation:** ReadMe, Anleitungen und die Doku-Strecke
+  folgen, sobald die Etappe getestet und verifiziert ist – nicht vor.
 
 ## Reifegrad-Fazit
 
