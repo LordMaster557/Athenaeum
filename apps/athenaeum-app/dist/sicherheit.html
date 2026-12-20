@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konfiguration · Sicherheit</title>
+<style>
+  :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:26px 32px; }
+  h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
+  h2 { color:var(--gold); font-size:15px; margin:0 0 6px; }
+  .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
+  .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  .warnung {
+    border:1px solid rgba(217,184,120,.55);
+    background:rgba(217,184,120,.07);
+    border-radius:9px; padding:10px 14px; margin:10px 0 4px;
+    font-size:13.5px; line-height:1.55; color:var(--text);
+  }
+  label { display:block; margin:10px 0 4px; font-size:13px; color:var(--gedimmt); }
+  input[type=password] {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid #3b2f55;
+    background:#1b1526; color:var(--text); font-size:14px;
+  }
+  button {
+    margin:12px 8px 0 0; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
+  }
+  button:hover { background:rgba(217,184,120,.22); }
+  .status { margin-top:10px; font-size:13.5px; }
+  .ampel { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  .ampel.gruen { background:#7ec98f; }
+  .ampel.rot { background:#d98b8b; }
+  .ampel.grau { background:#5a5068; }
+</style>
+</head>
+<body>
+  <h1>Sicherheit</h1>
+  <p class="hinweis">Geheimnisse ruhen auf dem Server verschlüsselt (Master-Passwort-Kern); auf
+  diesem Rechner liegt das Master-Passwort im DPAPI-Anmeldespeicher, damit der
+  Sicherungs-Job es ohne Eingriff holen kann. Details in MIGRATION.md.</p>
+
+  <div class="karte">
+    <h2>Zustand</h2>
+    <div class="status" id="status"><span class="ampel grau"></span>…</div>
+  </div>
+
+  <div class="karte">
+    <h2>Master-Passwort auf dem Server setzen</h2>
+    <div class="warnung">
+      <b>Bitte beachten:</b> Beim Setzen wandern vorhandene Klartext-Geheimnisse einmalig in den
+      verschlüsselten Blob, danach steht in der Server-Datei kein Klartext mehr. Ohne das
+      Master-Passwort ist der Blob später nicht zu öffnen – im Passwortmanager aufbewahren!
+    </div>
+    <label>Master-Passwort (mindestens 8 Zeichen)</label>
+    <input type="password" id="master-setzen" maxlength="64">
+    <button id="setzen">Master-Passwort setzen</button>
+    <div class="status" id="status-setzen"></div>
+  </div>
+
+  <div class="karte">
+    <h2>Auf diesem Rechner hinterlegen</h2>
+    <p class="hinweis">Legt das Master-Passwort im DPAPI-Anmeldespeicher dieses Windows-Benutzers
+    ab (%APPDATA%\Athenaeum\master.bin). Der Sicherungs-Job holt es dort, wenn der Server
+    gemeldet hat, dass das Geheimnis gesperrt ist.</p>
+    <label>Master-Passwort</label>
+    <input type="password" id="master-hinterlegen" maxlength="64">
+    <button id="hinterlegen">Im Anmeldespeicher hinterlegen</button>
+    <div class="status" id="status-hinterlegen"></div>
+  </div>
+
+<script>
+const feld = (id) => document.getElementById(id);
+const { invoke } = window.__TAURI__.core;
+
+async function api(methode, pfad, body) {
+  const roh = await invoke('api_anfrage', { methode, pfad, body: body ? JSON.stringify(body) : null });
+  try { return JSON.parse(roh); } catch { return {}; }
+}
+async function zustand() {
+  const r = await api('GET', '/api/config/master/status');
+  const ampel = r.gesetzt ? (r.entsperrt ? 'gruen' : 'rot') : 'grau';
+  const text = r.gesetzt
+    ? (r.entsperrt
+        ? 'Master-Passwort gesetzt und diese Sitzung entsperrt.'
+        : 'Master-Passwort gesetzt – diese Sitzung ist gesperrt (erst entsperren, dann läuft der Job mit).')
+    : 'Kein Master-Passwort gesetzt – Geheimnisse ruhen (noch) im Klartext auf dem Server.';
+  feld('status').innerHTML = '<span class="ampel ' + ampel + '"></span>' + text;
+}
+feld('setzen').onclick = async () => {
+  const master = feld('master-setzen').value;
+  feld('status-setzen').textContent = '…';
+  const r = await api('POST', '/api/config/master/setzen', { master });
+  feld('status-setzen').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Gesetzt – Klartext-Felder wurden geleert.' : 'Keine Antwort vom Server.');
+  feld('master-setzen').value = '';
+  zustand();
+};
+feld('hinterlegen').onclick = async () => {
+  const master = feld('master-hinterlegen').value;
+  feld('status-hinterlegen').textContent = '…';
+  try {
+    const ausgabe = await invoke('master_hinterlegen', { passwort: master });
+    feld('status-hinterlegen').textContent = ausgabe.includes('ok')
+      ? 'Im Anmeldespeicher hinterlegt.'
+      : ('Antwort: ' + ausgabe);
+  } catch (e) {
+    feld('status-hinterlegen').textContent = 'Fehler: ' + e;
+  }
+  feld('master-hinterlegen').value = '';
+};
+zustand();
+</script>
+</body>
+</html>

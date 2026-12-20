@@ -1287,5 +1287,15 @@ document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Ente
 aktualisieren();
 </script>
 <div id="toast-stapel" class="toast-stapel"></div>
+<script>
+  // Kopf als Reload-Flaeche: ein Klick auf "Athenaeum" laedt die Oberflaeche
+  // neu – derselbe Effekt wie der Menuepunkt "Oberflaeche neu laden".
+  const marke = document.querySelector('header.kopf');
+  if (marke) {
+    marke.style.cursor = 'pointer';
+    marke.title = 'Oberflaeche neu laden';
+    marke.addEventListener('click', () => location.reload());
+  }
+</script>
 </body>
 </html>

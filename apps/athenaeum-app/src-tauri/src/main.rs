@@ -206,6 +206,35 @@ fn fortschritt_holen(zustand: tauri::State<'_, std::sync::Mutex<Fortschritt>>) -
     zustand.lock().unwrap().clone()
 }
 
+/// Master-Passwort in den DPAPI-Anmeldespeicher dieses Rechners legen
+/// (fuer den Sicherungs-Job). Das Passwort kommt per Stand-in und nicht als
+/// Argument – die Process-Liste darf es nicht lesen.
+#[tauri::command]
+async fn master_hinterlegen(passwort: String) -> Result<String, String> {
+    if passwort.chars().count() < 8 {
+        return Err("Master-Passwort mindestens 8 Zeichen".to_string());
+    }
+    let ps = "$in = [Console]::In.ReadToEnd().TrimEnd(); Add-Type -AssemblyName System.Security; $ordner = Join-Path $env:APPDATA 'Athenaeum'; if (-not (Test-Path $ordner)) { New-Item -ItemType Directory -Path $ordner -Force | Out-Null }; $blob = [System.Security.Cryptography.ProtectedData]::Protect([System.Text.Encoding]::UTF8.GetBytes($in), $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser); [System.IO.File]::WriteAllBytes((Join-Path $ordner 'master.bin'), $blob); Write-Output 'ok'";
+    let mut cmd = tokio::process::Command::new("powershell.exe");
+    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps]);
+    cmd.stdin(std::process::Stdio::piped());
+    ohne_konsole(&mut cmd);
+    let mut kind = cmd.spawn().map_err(|e| e.to_string())?;
+    use tokio::io::AsyncWriteExt;
+    kind.stdin
+        .as_mut()
+        .ok_or("kein Stand-in")?
+        .write_all(passwort.as_bytes())
+        .await
+        .map_err(|e| e.to_string())?;
+    let ausgabe = kind.wait_with_output().await.map_err(|e| e.to_string())?;
+    Ok(format!(
+        "{}{}",
+        String::from_utf8_lossy(&ausgabe.stdout),
+        String::from_utf8_lossy(&ausgabe.stderr)
+    ))
+}
+
 /// Dienst auf diesem Rechner stoppen/starten: der Import braucht freie
 /// Dateien im Daten-Ordner; laeuft hier kein Dienst, sagt die App das klar.
 #[tauri::command]
@@ -411,17 +440,19 @@ fn main() {
             migration_export,
             migration_import,
             fortschritt_holen,
-            dienst_umschalten
+            dienst_umschalten,
+            master_hinterlegen
         ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,
             // Konfiguration, Hilfe.
-            let reload = MenuItem::with_id(app, "neu-laden", "Oberfläche neu laden", true, None::<&str>)?;
+            let reload = MenuItem::with_id(app, "neu-laden", "⟳ Oberfläche neu laden", true, None::<&str>)?;
             let drucker = MenuItem::with_id(app, "cfg-drucker", "Drucker/Scanner", true, None::<&str>)?;
             let postfaecher = MenuItem::with_id(app, "cfg-mail", "Postfächer", true, None::<&str>)?;
             let datenbank = MenuItem::with_id(app, "cfg-pfade", "Datenbank", true, None::<&str>)?;
             let backup = MenuItem::with_id(app, "cfg-backup", "Backup", true, None::<&str>)?;
             let migration = MenuItem::with_id(app, "cfg-migration", "Migration", true, None::<&str>)?;
+            let sicherheit = MenuItem::with_id(app, "cfg-sicherheit", "Sicherheit", true, None::<&str>)?;
             let dokus = MenuItem::with_id(app, "hilfe-dokus", "Dokus", true, None::<&str>)?;
             let hilfe = Submenu::with_items(app, "Hilfe", true, &[&dokus])?;
             // E-Mails konfiguriert man zentral (Postfächer); ein eigener
@@ -430,7 +461,7 @@ fn main() {
                 app,
                 "Konfiguration",
                 true,
-                &[&drucker, &postfaecher, &datenbank, &backup, &migration],
+                &[&drucker, &postfaecher, &datenbank, &backup, &migration, &sicherheit],
             )?;
             let menue = Menu::with_items(app, &[&reload, &konfig, &hilfe])?;
             // Das Menueband gehoert nur dem Hauptfenster; Hilfs- und
@@ -528,6 +559,14 @@ fn main() {
                 "cfg-migration",
                 WebviewUrl::App("migration.html".into()),
                 "Konfiguration · Migration",
+            ),
+            // Sicherheits-Maske liegt lokal: Master-Passwort setzen und auf
+            // diesem Rechner hinterlegen (DPAPI-Anmeldespeicher).
+            "cfg-sicherheit" => seite_oeffnen(
+                app,
+                "cfg-sicherheit",
+                WebviewUrl::App("sicherheit.html".into()),
+                "Konfiguration · Sicherheit",
             ),
             "hilfe-dokus" => seite_oeffnen(
                 app,
