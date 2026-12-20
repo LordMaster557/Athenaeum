@@ -3081,23 +3081,40 @@ fn md_zu_html(md: &str) -> String {
 
 /// Eine Doku aus dem Repo als gestyltes HTML: die App-Hilfe bettet diese
 /// Seiten ein, damit Dokus lebendig bleiben statt als Snapshot zu altern.
-async fn dokus_seite(axum::extract::Path(name): axum::extract::Path<String>) -> axum::response::Html<String> {
-    let inhalt = match name.as_str() {
-        "scanner" => include_str!("../../../Language/DE/ANLEITUNG-SCANNER.md"),
-        "mail" => include_str!("../../../Language/DE/ANLEITUNG-MAIL-IMPORT.md"),
-        "sicherheit" => include_str!("../../../Language/DE/ANLEITUNG-SICHERHEIT.md"),
-        "backup" => include_str!("../../../Language/DE/ANLEITUNG-BACKUP.md"),
-        "installation" => include_str!("../../../Language/DE/ANLEITUNG-INSTALLATION.md"),
-        "raspi" => include_str!("../../../Language/DE/ANLEITUNG-RASPI.md"),
-        "verteilt" => include_str!("../../../Language/DE/ANLEITUNG-VERTEILT.md"),
-        "ki" => include_str!("../../../Language/DE/ANLEITUNG-KI.md"),
-        "grundoperation" => include_str!("../../../Language/DE/ANLEITUNG-GRUNDOPERATION.md"),
-        "config" => include_str!("../../../Language/DE/ANLEITUNG-CONFIG.md"),
-        "verknuepfungen" => include_str!("../../../Language/DE/ANLEITUNG-VERKNUEPFUNGEN.md"),
-        "pdf" => include_str!("../../../Language/DE/ANLEITUNG-PDF-WERKZEUGE.md"),
-        "migration" => include_str!("../../../Language/DE/MIGRATION.md"),
-        "adressen" => include_str!("../../../Language/DE/ADRESSEN-ERMITTLUNG.md"),
-        _ => "# Unbekannte Doku\n\nDiese Seite gibt es nicht.",
+async fn dokus_seite(
+    axum::extract::Path(name): axum::extract::Path<String>,
+    axum::extract::Query(felder): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> axum::response::Html<String> {
+    // Sprache: ?lang=en|zh|ja serviert die uebersetzte Fassung, sobald sie
+    // existiert; fehlt sie, faellt die Doku ehrlich ins Deutsche zurueck.
+    let lang = felder
+        .get("lang")
+        .map(|z| z.to_lowercase())
+        .unwrap_or_else(|| "de".to_string());
+    let inhalt = match (lang.as_str(), name.as_str()) {
+        // Englisch: die Stuecke, die bisher uebersetzt sind.
+        ("en", "scanner") => include_str!("../../../Language/EN/ANLEITUNG-SCANNER.md"),
+        ("en", "sicherheit") => include_str!("../../../Language/EN/ANLEITUNG-SICHERHEIT.md"),
+        ("en", "backup") => include_str!("../../../Language/EN/ANLEITUNG-BACKUP.md"),
+        ("en", "installation") => include_str!("../../../Language/EN/ANLEITUNG-INSTALLATION.md"),
+        ("en", "grundoperation") => include_str!("../../../Language/EN/ANLEITUNG-GRUNDOPERATION.md"),
+        _ => match name.as_str() {
+            "scanner" => include_str!("../../../Language/DE/ANLEITUNG-SCANNER.md"),
+            "mail" => include_str!("../../../Language/DE/ANLEITUNG-MAIL-IMPORT.md"),
+            "sicherheit" => include_str!("../../../Language/DE/ANLEITUNG-SICHERHEIT.md"),
+            "backup" => include_str!("../../../Language/DE/ANLEITUNG-BACKUP.md"),
+            "installation" => include_str!("../../../Language/DE/ANLEITUNG-INSTALLATION.md"),
+            "raspi" => include_str!("../../../Language/DE/ANLEITUNG-RASPI.md"),
+            "verteilt" => include_str!("../../../Language/DE/ANLEITUNG-VERTEILT.md"),
+            "ki" => include_str!("../../../Language/DE/ANLEITUNG-KI.md"),
+            "grundoperation" => include_str!("../../../Language/DE/ANLEITUNG-GRUNDOPERATION.md"),
+            "config" => include_str!("../../../Language/DE/ANLEITUNG-CONFIG.md"),
+            "verknuepfungen" => include_str!("../../../Language/DE/ANLEITUNG-VERKNUEPFUNGEN.md"),
+            "pdf" => include_str!("../../../Language/DE/ANLEITUNG-PDF-WERKZEUGE.md"),
+            "migration" => include_str!("../../../Language/DE/MIGRATION.md"),
+            "adressen" => include_str!("../../../Language/DE/ADRESSEN-ERMITTLUNG.md"),
+            _ => "# Unbekannte Doku\n\nDiese Seite gibt es nicht.",
+        },
     };
     let stil = r#"
     :root { --grund:#17121f; --text:#e8e2f0; --gedimmt:#9a8fa8; --gold:#d4af6a; }

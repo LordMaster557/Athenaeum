@@ -461,6 +461,7 @@ fn main() {
             let backup = MenuItem::with_id(app, "cfg-backup", "Backup", true, None::<&str>)?;
             let migration = MenuItem::with_id(app, "cfg-migration", "Migration", true, None::<&str>)?;
             let sicherheit = MenuItem::with_id(app, "cfg-sicherheit", "Sicherheit", true, None::<&str>)?;
+            let sprache = MenuItem::with_id(app, "cfg-sprache", "Sprache", true, None::<&str>)?;
             let dokus = MenuItem::with_id(app, "hilfe-dokus", "Dokus", true, None::<&str>)?;
             let hilfe = Submenu::with_items(app, "Hilfe", true, &[&dokus])?;
             // E-Mails konfiguriert man zentral (Postfächer); ein eigener
@@ -469,7 +470,7 @@ fn main() {
                 app,
                 "Konfiguration",
                 true,
-                &[&drucker, &postfaecher, &datenbank, &backup, &migration, &sicherheit],
+                &[&drucker, &postfaecher, &datenbank, &backup, &migration, &sicherheit, &sprache],
             )?;
             let menue = Menu::with_items(app, &[&reload, &konfig, &hilfe])?;
             // Das Menueband gehoert nur dem Hauptfenster; Hilfs- und
@@ -575,6 +576,14 @@ fn main() {
                 "cfg-sicherheit",
                 WebviewUrl::App("sicherheit.html".into()),
                 "Konfiguration · Sicherheit",
+            ),
+            // Sprach-Umstellung: lokale Seite, teilt sich den Schluessel im
+            // Anmeldespeicher-Schlüsselraum der App-Seiten (localStorage).
+            "cfg-sprache" => seite_oeffnen(
+                app,
+                "cfg-sprache",
+                WebviewUrl::App("sprache.html".into()),
+                "Sprache",
             ),
             "hilfe-dokus" => seite_oeffnen(
                 app,

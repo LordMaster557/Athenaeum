@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Sprache</title>
+<style>
+  :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:26px 32px; }
+  h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
+  p.hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
+  .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  label { display:flex; gap:10px; align-items:center; margin:10px 0; font-size:14px; cursor:pointer; }
+  input[type=radio] { accent-color:var(--gold); width:16px; height:16px; }
+  button {
+    margin-top:12px; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
+  }
+  #status { margin-top:10px; font-size:13.5px; color:var(--gedimmt); }
+</style>
+</head>
+<body>
+  <h1>Sprache</h1>
+  <p class="hinweis">Die Wahl gilt für die Doku-Ansicht in der App und wird hier im
+  App-Fenster gespeichert. Fehlt eine Übersetzung, bleibt die Doku
+  ehrlicherweise in der Sprache, die existiert (zuerst Deutsch, dann Englisch).</p>
+
+  <div class="karte">
+    <label><input type="radio" name="sprache" value="de"> Deutsch</label>
+    <label><input type="radio" name="sprache" value="en"> English</label>
+    <label><input type="radio" name="sprache" value="zh"> 中文 (Chinesisch)</label>
+    <label><input type="radio" name="sprache" value="ja"> 日本語 (Japanisch)</label>
+    <button id="speichern">Sprache übernehmen</button>
+    <div id="status"></div>
+  </div>
+
+  <p class="hinweis">Web-Oberfläche und Installer bekommen ihre Sprachseite in späteren
+  Etappen (siehe Language/PLAN-SPRACHEN.md); bis dahin trägt diese Wahl die
+  Doku-Ansicht.</p>
+<script>
+const feld = (id) => document.getElementById(id);
+function sprache() { return localStorage.getItem('athenaeum-sprache') || 'de'; }
+function markieren() {
+  document.querySelectorAll('input[name=sprache]').forEach(r => { r.checked = r.value === sprache(); });
+}
+feld('speichern').onclick = () => {
+  const gewaehlt = document.querySelector('input[name=sprache]:checked');
+  if (!gewaehlt) return;
+  localStorage.setItem('athenaeum-sprache', gewaehlt.value);
+  feld('status').textContent = 'Übernommen: ' + gewaehlt.value + ' – die Doku-Ansicht nutzt die Wahl ab dem nächsten Öffnen.';
+};
+markieren();
+</script>
+</body>
+</html>

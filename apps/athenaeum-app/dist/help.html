@@ -22,13 +22,26 @@
   nav button:hover { border-color:rgba(217,184,120,.5); }
   nav button.aktiv { border-color:var(--gold); background:rgba(217,184,120,.12); color:var(--gold); font-weight:600; }
   iframe { flex:1; border:none; border-left:1px solid #35294a; background:var(--grund); }
+  .sprache { display:flex; gap:6px; margin-top:8px; }
+  .sprache button {
+    padding:4px 12px; border-radius:999px; border:1px solid #35294a; background:var(--karte);
+    color:var(--gedimmt); font-size:12px; cursor:pointer;
+  }
+  .sprache button.aktiv { border-color:var(--gold); background:rgba(217,184,120,.12); color:var(--gold); font-weight:600; }
 </style>
 </head>
 <body>
   <header>
     <h1>Hilfe und Dokus</h1>
     <p class="hinweis">Die Dokus werden live vom Server gerendert – sie altern nicht mehr als
-    Snapshot. Links waehlen, rechts lesen.</p>
+    Snapshot. Links waehlen, rechts lesen. Die Sprachwahl gilt fuer die Doku; fehlt eine
+    Uebersetzung, bleibt die Doku ehrlicherweise deutsch.</p>
+    <div class="sprache" id="sprache">
+      <button data-lang="de">Deutsch</button>
+      <button data-lang="en">English</button>
+      <button data-lang="zh">中文</button>
+      <button data-lang="ja">日本語</button>
+    </div>
   </header>
   <div class="layout">
     <nav id="nav">
@@ -52,12 +65,26 @@
 <script>
 const { invoke } = window.__TAURI__.core;
 const knoepfe = document.querySelectorAll('#nav button');
+const sprache_knoepfe = document.querySelectorAll('#sprache button');
+let aktuelle_doku = 'scanner';
+function sprache() {
+  return localStorage.getItem('athenaeum-sprache') || 'de';
+}
+function sprache_markieren() {
+  sprache_knoepfe.forEach(b => b.classList.toggle('aktiv', b.dataset.lang === sprache()));
+}
 async function zeige(name) {
+  aktuelle_doku = name;
   const server = await invoke('server_url_holen');
-  document.getElementById('viewer').src = server + '/dokus/' + name;
+  document.getElementById('viewer').src = server + '/dokus/' + name + '?lang=' + sprache();
   knoepfe.forEach(k => k.classList.toggle('aktiv', k.dataset.doku === name));
+  sprache_markieren();
 }
 knoepfe.forEach(k => k.onclick = () => zeige(k.dataset.doku));
+sprache_knoepfe.forEach(b => b.onclick = () => {
+  localStorage.setItem('athenaeum-sprache', b.dataset.lang);
+  zeige(aktuelle_doku);
+});
 zeige('scanner');
 </script>
 </body>
