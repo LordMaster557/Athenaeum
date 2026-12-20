@@ -6,9 +6,38 @@
 // - Der Thunderbird-Runner (Crate athenaeum-runner) lebt im Prozess und
 //   traegt den Ein-Knopf-Vertrag; nicht erreichbare Server werden alle
 //   30 s erneut versucht.
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// Immer ohne Konsolen-Fenster (auch im Debug-Build): der Nutzer sieht am
+// Ende nur das App-Fenster; Lauefe laufen nach %APPDATA%\Athenaeum\app.log.
+#![windows_subsystem = "windows"]
 
 use tauri::menu::{Menu, MenuItem, Submenu};
+
+/// Eine Zeile ins App-Log (Prozess-Log statt Konsolen-Fenster).
+fn logzeile(what: &str) {
+    let Some(appdata) = std::env::var("APPDATA").ok() else {
+        return;
+    };
+    let ordner = std::path::Path::new(&appdata).join("Athenaeum");
+    if std::fs::create_dir_all(&ordner).is_err() {
+        return;
+    }
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(ordner.join("app.log"))
+    {
+        let _ = writeln!(f, "{} {}", chrono_stempel(), what);
+    }
+}
+
+/// Zeitstempel ohne externe Crate: Sekunden seit Epoch als grobe Marke.
+fn chrono_stempel() -> String {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs().to_string())
+        .unwrap_or_else(|_| "?".to_string())
+}
 // get_webview_window und Co. wohnen im Manager-Trait (Tauri v2).
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -74,17 +103,36 @@ fn main() {
             let menue = Menu::with_items(app, &[&reload, &konfig, &hilfe])?;
             app.set_menu(menue)?;
 
-            // Oberflaeche als WebView gegen den Server laden; faellt der
-            // Server aus, bleibt die Platzhalter-Seite mit Hinweis stehen.
-            if let Some(w) = app.get_webview_window("main") {
-                match url.parse::<tauri::Url>() {
-                    Ok(z) => {
-                        if let Err(e) = w.navigate(z) {
-                            eprintln!("Server-UI nicht erreichbar ({e}) – Platzhalter bleibt sichtbar");
+            // Oberflaeche: die Shell-Seite (dist/index.html) bettet die
+            // Server-UI per iframe ein – der iframe laeuft in der Server-
+            // Origin, damit alle API-Aufrufe derselben Herkunft bleiben.
+            // Ein leichter Thread setzt die URL aus der Config, sobald die
+            // Shell-Seite existiert (idempotent, also gefahrlos erneut).
+            {
+                let app2 = app.handle().clone();
+                let u = url.clone();
+                std::thread::spawn(move || {
+                    let js = format!(
+                        "var r=document.getElementById('ramme');if(r&&r.src.indexOf('{}')!==0)r.src='{}';",
+                        u.replace('\\', "\\\\").replace('\'', "\\'"),
+                        u.replace('\\', "\\\\").replace('\'', "\\'")
+                    );
+                    for _ in 0..60 {
+                        if let Some(w) = app2.get_webview_window("main") {
+                            if w.eval(js.clone()).is_ok() {
+                                // eval läuft auch ohne Element; der Retry-
+                                // Loop laeuft kurze Zeit weiter und ist
+                                // dann fertig, sobald die URL sitzt.
+                                std::thread::sleep(std::time::Duration::from_millis(500));
+                                if let Some(w) = app2.get_webview_window("main") {
+                                    let _ = w.eval(js.clone());
+                                    break;
+                                }
+                            }
                         }
+                        std::thread::sleep(std::time::Duration::from_millis(500));
                     }
-                    Err(e) => eprintln!("Server-URL unbrauchbar ({e}) – Platzhalter bleibt sichtbar"),
-                }
+                });
             }
 
             // Runner im Prozess: eigener Thread mit eigener Runtime; nicht
@@ -97,7 +145,7 @@ fn main() {
                 {
                     Ok(rt) => rt,
                     Err(e) => {
-                        eprintln!("Runner-Runtime fehlgeschlagen: {e}");
+                        logzeile(&format!("Runner-Runtime fehlgeschlagen: {e}"));
                         return;
                     }
                 };
@@ -105,7 +153,7 @@ fn main() {
                     match rt.block_on(athenaeum_runner::helper_loop(&u, false, 0)) {
                         Ok(()) => break,
                         Err(e) => {
-                            eprintln!("Runner-Abbruch ({e}) – neuer Versuch in 30 s");
+                            logzeile(&format!("Runner-Abbruch ({e}) – neuer Versuch in 30 s"));
                             std::thread::sleep(std::time::Duration::from_secs(30));
                         }
                     }
@@ -116,9 +164,11 @@ fn main() {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "neu-laden" => {
                 if let Some(w) = app.get_webview_window("main") {
-                    if let Ok(z) = server_url().parse::<tauri::Url>() {
-                        let _ = w.navigate(z);
-                    }
+                    let js = format!(
+                        "var r=document.getElementById('ramme');if(r)r.src='{}';",
+                        server_url().replace('\\', "\\\\").replace('\'', "\\'")
+                    );
+                    let _ = w.eval(js);
                 }
             }
             "cfg-drucker" => seite_oeffnen(
