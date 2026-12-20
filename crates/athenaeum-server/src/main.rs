@@ -262,6 +262,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/config/scan", get(config_scan_holen).post(config_scan_speichern))
         .route("/api/config/scan/geraete", get(config_scan_geraete))
         .route("/api/config/scan/testlauf", post(config_scan_testlauf))
+        .route("/api/config/pfade", get(config_pfade_holen).post(config_pfade_speichern))
+        .route("/api/config/backup", get(config_backup_holen).post(config_backup_speichern))
         .route("/api/config/imap-konten", get(config_imap_holen))
         .route("/api/config/imap-konto", post(config_imap_speichern))
         .route("/api/config/imap-konto/loeschen", post(config_imap_loeschen))
@@ -1964,6 +1966,150 @@ async fn config_imap_loeschen(
     }))
 }
 
+/// Aktuelle Pfade (Bibliothek und Mails) samt Standard-Werten für die
+/// Datenbank-Maske der App.
+async fn config_pfade_holen(State(zustand): State<Geteilter>) -> Json<Value> {
+    let konfig = &zustand.konfig;
+    Json(json!({
+        "daten_ordner": konfig.data_dir.display().to_string(),
+        "bibliothek_pfad": konfig.bibliothek_pfad.as_ref().map(|p| p.display().to_string()).unwrap_or_default(),
+        "bibliothek_standard": konfig.bibliothek_root().display().to_string(),
+        "mail_pfad": konfig.mail_pfad.as_ref().map(|p| p.display().to_string()).unwrap_or_default(),
+        "mail_standard": mail_wurzel(konfig).display().to_string(),
+    }))
+}
+
+/// Pfade der Datenbank-Maske speichern: in die Maschinen-Datei schreiben;
+/// greifen beim nächsten Server-Start (die Migrationen laufen dann von selbst).
+async fn config_pfade_speichern(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let mut paare: Vec<(String, String)> = Vec::new();
+    for schluessel in ["bibliothek_pfad", "mail_pfad"] {
+        if let Some(wert) = felder.get(schluessel).and_then(|v| v.as_str()) {
+            let wert = wert.trim();
+            if !wert.is_empty() {
+                paare.push((schluessel.to_string(), wert.to_string()));
+            }
+        }
+    }
+    if paare.is_empty() {
+        return Json(json!({ "fehler": "keine Pfadangabe enthalten" }));
+    }
+    if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
+        if let Some(tabelle) = wert.as_table_mut() {
+            for (schluessel, inhalt) in paare {
+                tabelle.insert(schluessel, toml::Value::String(inhalt));
+            }
+        }
+    }) {
+        return Json(json!({ "fehler": e.to_string() }));
+    }
+    Json(json!({
+        "ok": true,
+        "hinweis": "Pfade gelten beim nächsten Server-Start; die Migrationen laufen dann von selbst."
+    }))
+}
+
+/// Backup-Konfiguration (Zeitplan, Ziel, Anzahl, Verschlüsselung) für die
+/// Maske der App und den Sicherungs-Job auf dem Rechner.
+async fn config_backup_holen(State(zustand): State<Geteilter>) -> Json<Value> {
+    let pfad = Config::lokal_pfad(&zustand.konfig.data_dir);
+    let mut zeit = "03:30".to_string();
+    let mut bei_anmeldung = false;
+    let mut ziel = "P:\\Athenaeum_Backup".to_string();
+    let mut anzahl = 7i64;
+    let mut verschluesseln = false;
+    let mut passwort_gesetzt = false;
+    if let Ok(text) = std::fs::read_to_string(&pfad) {
+        if let Ok(wert) = toml::from_str::<toml::Value>(&text) {
+            if let Some(tabelle) = wert.as_table().and_then(|t| t.get("backup")) {
+                let zeile = |schluessel: &str| {
+                    tabelle.get(schluessel).and_then(|v| v.as_str()).unwrap_or("").to_string()
+                };
+                if let Some(z) = tabelle.get("zeit").and_then(|v| v.as_str()) {
+                    if !z.is_empty() {
+                        zeit = z.to_string();
+                    }
+                }
+                bei_anmeldung = tabelle.get("bei_anmeldung").and_then(|v| v.as_bool()).unwrap_or(false);
+                if let Some(z) = tabelle.get("ziel").and_then(|v| v.as_str()) {
+                    if !z.is_empty() {
+                        ziel = z.to_string();
+                    }
+                }
+                anzahl = tabelle.get("anzahl").and_then(|v| v.as_integer()).unwrap_or(7);
+                verschluesseln = tabelle.get("verschlüsseln").and_then(|v| v.as_bool()).unwrap_or(false);
+                passwort_gesetzt = tabelle
+                    .get("passwort")
+                    .and_then(|v| v.as_str())
+                    .map(|p| !p.is_empty())
+                    .unwrap_or(false);
+            }
+        }
+    }
+    Json(json!({
+        "zeit": zeit,
+        "bei_anmeldung": bei_anmeldung,
+        "ziel": ziel,
+        "anzahl": anzahl,
+        "verschlüsseln": verschluesseln,
+        "passwort_gesetzt": passwort_gesetzt,
+    }))
+}
+
+/// Backup-Konfiguration speichern (Zeitplan, Ziel, Anzahl, Verschlüsselung);
+/// der Sicherungs-Job auf dem Rechner liest dieselbe Stelle.
+async fn config_backup_speichern(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let zeit = felder.get("zeit").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let ziel = felder.get("ziel").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let anzahl = felder.get("anzahl").and_then(|v| v.as_i64()).unwrap_or(7).clamp(1, 99);
+    let bei_anmeldung = felder.get("bei_anmeldung").and_then(|v| v.as_bool()).unwrap_or(false);
+    let verschluesseln = felder.get("verschlüsseln").and_then(|v| v.as_bool()).unwrap_or(false);
+    let passwort = felder.get("passwort").and_then(|v| v.as_str()).map(|z| z.to_string());
+    if zeit.is_empty() || ziel.is_empty() {
+        return Json(json!({ "fehler": "Zeit und Ziel werden gebraucht" }));
+    }
+    let stunden_minuten: Vec<&str> = zeit.split(':').collect();
+    if stunden_minuten.len() != 2
+        || stunden_minuten[0].parse::<u32>().map(|z| !(5..24).contains(&z)).unwrap_or(true)
+        || stunden_minuten[1].parse::<u32>().map(|z| z > 59).unwrap_or(true)
+    {
+        return Json(json!({ "fehler": "Zeit bitte im Format HH:MM" }));
+    }
+    if verschluesseln && passwort.as_ref().map(|p| p.is_empty()).unwrap_or(true) {
+        return Json(json!({ "fehler": "Verschlüsselung braucht ein Passwort" }));
+    }
+    if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
+        if let Some(tabelle) = wert.as_table_mut() {
+            let mut backup = tabelle
+                .remove("backup")
+                .and_then(|v| v.as_table().cloned())
+                .unwrap_or_default();
+            backup.insert("zeit".to_string(), toml::Value::String(zeit.clone()));
+            backup.insert("bei_anmeldung".to_string(), toml::Value::Boolean(bei_anmeldung));
+            backup.insert("ziel".to_string(), toml::Value::String(ziel.clone()));
+            backup.insert("anzahl".to_string(), toml::Value::Integer(anzahl));
+            backup.insert("verschlüsseln".to_string(), toml::Value::Boolean(verschluesseln));
+            backup.insert(
+                "passwort".to_string(),
+                toml::Value::String(passwort.clone().unwrap_or_default()),
+            );
+            tabelle.insert("backup".to_string(), toml::Value::Table(backup));
+        }
+    }) {
+        return Json(json!({ "fehler": e.to_string() }));
+    }
+    Json(json!({
+        "ok": true,
+        "hinweis": "Gespeichert; der Sicherungs-Job übernimmt die Werte beim nächsten Lauf."
+    }))
+}
+
 /// Die Konfigurations-Seiten der App: gleiche Origin wie die API, damit
 /// die Formulare ohne CORS-Krimskrams speichern können.
 async fn config_seite(Path(name): Path<String>) -> axum::response::Html<&'static str> {
@@ -1973,6 +2119,8 @@ async fn config_seite(Path(name): Path<String>) -> axum::response::Html<&'static
     match name {
         "printer" => axum::response::Html(include_str!("../ui/config-printer.html")),
         "mail" => axum::response::Html(include_str!("../ui/config-mail.html")),
+        "pfade" => axum::response::Html(include_str!("../ui/config-pfade.html")),
+        "backup" => axum::response::Html(include_str!("../ui/config-backup.html")),
         _ => axum::response::Html("<h1>Seite unbekannt</h1>"),
     }
 }

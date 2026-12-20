@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konfiguration · Datenbank</title>
+<style>
+  :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:26px 32px; }
+  h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
+  .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
+  .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  label { display:block; margin:10px 0 4px; font-size:13px; color:var(--gedimmt); }
+  input[type=text] {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid #3b2f55;
+    background:#1b1526; color:var(--text); font-size:14px;
+  }
+  input[readonly] { color:var(--gedimmt); background:#191322; }
+  button {
+    margin:14px 8px 0 0; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
+  }
+  button:hover { background:rgba(217,184,120,.22); }
+  #status { margin-top:10px; font-size:13.5px; min-height:18px; }
+  .standard { color:var(--gedimmt); font-size:12.5px; margin-top:4px; }
+</style>
+</head>
+<body>
+  <h1>Datenbank &amp; Speicherorte</h1>
+  <p class="hinweis">Wo Athenaeum seine Schätze ablegt: Datenbank-Ordner, Dokumenten-Bibliothek und
+  Mail-Ablage. Änderungen greifen beim nächsten Server-Start – die Migrationen ordnen die Dateien
+  dann von selbst um.</p>
+
+  <div class="karte">
+    <label>Daten-Ordner (Datenbank, Archiv, Konfiguration)</label>
+    <input type="text" id="daten" readonly>
+    <label>Speicherort der Dokumente (Bibliothek)</label>
+    <input type="text" id="bibliothek" placeholder="leer = Standard">
+    <div class="standard" id="bibliothek-standard"></div>
+    <label>Speicherort der Mails (Mail-Ablage)</label>
+    <input type="text" id="mail" placeholder="leer = Standard">
+    <div class="standard" id="mail-standard"></div>
+    <button id="speichern">Pfade speichern</button>
+    <div id="status"></div>
+  </div>
+</body>
+<script>
+const feld = (id) => document.getElementById(id);
+async function laden() {
+  const r = await fetch('/api/config/pfade').then(r => r.json()).catch(() => ({}));
+  feld('daten').value = r.daten_ordner || '';
+  feld('bibliothek').value = r.bibliothek_pfad || '';
+  feld('mail').value = r.mail_pfad || '';
+  feld('bibliothek-standard').textContent = 'Standard: ' + (r.bibliothek_standard || '—');
+  feld('mail-standard').textContent = 'Standard: ' + (r.mail_standard || '—');
+}
+feld('speichern').onclick = async () => {
+  const r = await fetch('/api/config/pfade', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bibliothek_pfad: feld('bibliothek').value, mail_pfad: feld('mail').value }),
+  }).then(r => r.json()).catch(() => ({}));
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? (r.hinweis || 'Gespeichert.') : 'Keine Antwort vom Server.');
+  laden();
+};
+laden();
+</script>
+</html>

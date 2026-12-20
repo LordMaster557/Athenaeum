@@ -21,7 +21,7 @@
   }
   button:hover { background:rgba(217,184,120,.22); }
   #status { margin-top:10px; font-size:13.5px; min-height:18px; }
-  /* Gefundene Geraete als Karten: Name und IP gross, Klick nimmt den URI. */
+  /* Gefundene Geräte als Karten: Name und Adresse groß, Klick übernimmt sie. */
   .geraet {
     display:flex; align-items:baseline; gap:12px;
     padding:9px 12px; margin-top:8px;
@@ -38,8 +38,8 @@
 <body>
   <h1>Drucker / Scanner</h1>
   <p class="hinweis">Treiberlos per eSCL-Pull: der Server zieht vom Drucker. Deine Einstellungen gelten
-  sofort; Athenaeum speichert sie in der Datei <code>athenaeum-lokal.toml</code> im Datenordner des
-  Servers. Anleitung unter Hilfe → Dokus.</p>
+  sofort; Athenaeum überschreibt damit die bestehende Konfiguration und speichert sie in der Datei
+  <code>athenaeum-lokal.toml</code> im Datenordner des Servers. Anleitung unter Hilfe → Dokus.</p>
 
   <div class="karte">
     <label><input type="checkbox" id="aktiv" style="width:auto"> Scanner aktiv</label>
@@ -47,11 +47,11 @@
     <input type="text" id="geraet" placeholder="escl:http://192.0.2.30:80">
     <button id="suchen">Geräte suchen</button>
     <div id="geraete-liste"></div>
-    <label>Quelle (Voreinstellung; pro Aufruf waehlbar)</label>
+    <label>Quelle (Voreinstellung; pro Aufruf wählbar)</label>
     <select id="quelle"><option>ADF</option><option>Flatbed</option></select>
     <label>Format</label>
     <select id="format"><option>pdf</option><option>png</option></select>
-    <label>Aufloesung in dpi (75–1200)</label>
+    <label>Auflösung in dpi (75–1200)</label>
     <input type="number" id="auflosung" min="75" max="1200" step="25" value="300">
     <button id="speichern">Speichern</button>
     <button id="testen">Testlauf (ein Blatt)</button>
@@ -81,9 +81,9 @@ function koerper() {
 }
 feld('speichern').onclick = async () => {
   const r = await fetch('/api/config/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper()) }).then(r => r.json()).catch(() => ({}));
-  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Gespeichert und uebernommen.' : 'Keine Antwort vom Server.');
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Gespeichert und übernommen.' : 'Keine Antwort vom Server.');
 };
-/* Eine scanimage-_-L-Zeile fuer Menschen uebersetzen: Name und IP nach
+/* Eine scanimage_-L-Zeile für Menschen übersetzen: Name und Adresse nach
    vorn, die rohe Zeile bleibt nur als Titel-Hinweis versteckt. */
 function geraet_lesen(zeile) {
   const uri = (zeile.match(/device '([^']+)'/) || [])[1] || '';
@@ -98,16 +98,16 @@ function geraet_lesen(zeile) {
     const m = uri.match(/\/\/([^\/:@]+)/);
     ip = m ? m[1] : '';
   }
-  if (!name) name = uri || 'Geraet';
+  if (!name) name = uri || 'Gerät';
   return { name, ip, uri };
 }
 feld('suchen').onclick = async () => {
-  feld('status').textContent = 'Suche Geraete…';
+  feld('status').textContent = 'Suche Geräte…';
   const antwort = await fetch('/api/config/scan/geraete').catch(() => null);
   if (!antwort || !antwort.ok) {
     feld('status').textContent = 'Der Server hat nicht richtig geantwortet (Status ' +
       (antwort ? antwort.status : 'keine Verbindung') +
-      ') – laeuft der Dienst mit der neuen Fassung?';
+      ') – läuft der Dienst mit der neuen Fassung?';
     return;
   }
   const r = await antwort.json().catch(() => ({}));
@@ -118,15 +118,15 @@ feld('suchen').onclick = async () => {
         `<div class="geraet" data-uri="${flucht(g.uri)}" title="${flucht(g.uri)}">
            <span class="g-name">${flucht(g.name)}</span>
            <span class="g-ip">${g.ip ? 'Adresse: ' + flucht(g.ip) : ''}</span>
-           <span class="g-hinweis">Klick uebernimmt die Adresse</span>
+           <span class="g-hinweis">Klick übernimmt die Adresse</span>
          </div>`).join('')
-    : '<div class="hinweis">Keine Geraete gefunden – laeuft der Drucker im Netz?</div>';
+    : '<div class="hinweis">Keine Geräte gefunden – läuft der Drucker im Netz?</div>';
   feld('geraete-liste').querySelectorAll('.geraet').forEach(k => k.onclick = () => {
     feld('geraet').value = k.dataset.uri;
-    feld('status').textContent = 'Adresse uebernommen – jetzt speichern.';
+    feld('status').textContent = 'Adresse übernommen – jetzt speichern.';
   });
   feld('status').textContent = geraete.length
-    ? (geraete.length + ' Geraet(e) gefunden – Klick auf eine Karte uebernimmt die Adresse.')
+    ? (geraete.length + ' Gerät(e) gefunden – Klick auf eine Karte übernimmt die Adresse.')
     : 'Nichts gefunden.';
 };
 feld('testen').onclick = async () => {

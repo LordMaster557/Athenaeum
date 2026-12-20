@@ -11,7 +11,7 @@
   h2 { color:var(--gold); font-size:15px; margin:0 0 6px; }
   .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
   .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
-  /*WAN-Hinweis: eigener Kasten mit Goldrand, damit er nicht untergeht. */
+  /* WAN-Hinweis: eigener Kasten mit Goldrand, damit er nicht untergeht. */
   .warnung {
     border:1px solid rgba(217,184,120,.55);
     background:rgba(217,184,120,.07);
@@ -33,7 +33,6 @@
   button:hover { background:rgba(217,184,120,.22); }
   button.klein { padding:4px 12px; font-size:12.5px; }
   #status { margin-top:10px; font-size:13.5px; min-height:18px; }
-  ol { margin:6px 0 0 18px; padding:0; font-size:13.5px; line-height:1.6; }
 </style>
 </head>
 <body>
@@ -58,12 +57,12 @@
       <b>Bitte beachten:</b> Mit einem externen IMAP-Postfach lädt Athenaeum Daten <b>von außen</b> in
       deine Bibliothek. Damit hast du Kontakt ins WAN und zu anderen Diensten, Konten und Mailern –
       der Rest des Systems (Thunderbird-Runner, Scanner, Vorschauen) bleibt bewusst lokal.
-      Ueberlege dir bewusst, ob du dieses Postfach hier anbindest.<br><br>
+      Überlege dir bewusst, ob du dieses Postfach hier anbindest.<br><br>
       <b>Sicherheitshinweis:</b> Das Passwort liegt in der Datei <code>athenaeum-lokal.toml</code> im
       <b>Klartext</b> auf dem Server. Das ist ein Sicherheitsproblem: bei fremdem Zugriff auf den
-      Server (boesartige Dritte, Schadprogramme, verlorene Backups) koennten dieses und weitere
-      Konten missbraucht werden. Nutze daher nach Moeglichkeit App-Passwoerter oder eigene,
-      zweckgebundene Konten – und halte den Server zugriffsgeschuetzt.
+      Server (bösartige Dritte, Schadprogramme, verlorene Backups) könnten dieses und weitere
+      Konten missbraucht werden. Nutze daher nach Möglichkeit App-Passwörter oder eigene,
+      zweckgebundene Konten – und halte den Server zugriffsgeschützt.
     </div>
     <label>Name (Anzeige)</label>
     <input type="text" id="k-name" placeholder="z. B. Arbeitspostfach">
@@ -89,16 +88,16 @@
 
   <div class="karte">
     <h2>Neues Postfach anlegen – Thunderbird oder Outlook</h2>
-    <p><b>Thunderbird – danach laeuft alles automatisch:</b> Oeffne Thunderbird einmalig und lege das
+    <p><b>Thunderbird – danach läuft alles automatisch:</b> Öffne Thunderbird einmalig und lege das
     Postfach dort an (Menü → „Konto hinzufügen", Adresse und Passwort eingeben; Thunderbird verbindet
-    das Postfach selbst). Athenaeum uebernimmt ab da selbst: beim naechsten Lauf werden <b>alle</b>
-    Mailkaesten aus Thunderbird automatisch erkannt, gelesen und hier sowie in der Mails-Leiste
+    das Postfach selbst). Athenaeum übernimmt ab da selbst: beim nächsten Lauf werden <b>alle</b>
+    Mailkästen aus Thunderbird automatisch erkannt, gelesen und hier sowie in der Mails-Leiste
     angezeigt. Du musst in Athenaeum danach nichts einrichten, verbinden oder testen.</p>
-    <p><b>Outlook – aktuell noch nicht automatisch:</b> Outlook legt Mails in eigene Datei-Postaecher
+    <p><b>Outlook – aktuell noch nicht automatisch:</b> Outlook legt Mails in eigene Datei-Postfächer
     (PST/OST), die Athenaeum derzeit nicht lesen kann. Zwei Wege stehen dir offen: das IMAP-Formular
     weiter oben verwenden (Server-Abruf, bitte den Hinweis dort beachten) – oder warten, bis der
     Outlook-Leser als eigene Ausbaustufe dazukommt.</p>
-    <p><b>Ueberhaupt kein Mail-Programm?</b> Dann fuell das IMAP-Formular oben aus; der Server ruft
+    <p><b>Überhaupt kein Mail-Programm?</b> Dann füll das IMAP-Formular oben aus; der Server ruft
     das Postfach dann ganz allein ab.</p>
   </div>
 
@@ -109,7 +108,7 @@ async function laden() {
   const konten = r.konten || [];
   feld('zeilen').innerHTML = konten.length
     ? konten.map(k => `<tr><td>${k.konto}</td><td>${k.addy || '—'}</td><td>${k.ordner}</td></tr>`).join('')
-    : '<tr><td colspan="3">Noch keine Konten gemeldet – Runner-Lauf ausfuehren.</td></tr>';
+    : '<tr><td colspan="3">Noch keine Konten gemeldet – Runner-Lauf ausführen.</td></tr>';
   const i = await fetch('/api/config/imap-konten').then(r => r.json()).catch(() => ({}));
   const imap = i.konten || [];
   feld('imap-zeilen').innerHTML = imap.length
@@ -136,7 +135,7 @@ feld('k-speichern').onclick = async () => {
     aktiv: feld('k-aktiv').checked,
   };
   const r = await fetch('/api/config/imap-konto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) }).then(r => r.json()).catch(() => ({}));
-  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Postfach gespeichert – Abruf laeuft warm.' : 'Keine Antwort vom Server.');
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Postfach gespeichert – Abruf läuft warm.' : 'Keine Antwort vom Server.');
   laden();
 };
 laden();

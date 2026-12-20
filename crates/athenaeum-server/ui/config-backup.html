@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konfiguration · Backup &amp; Wiederherstellung</title>
+<style>
+  :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:26px 32px; }
+  h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
+  h2 { color:var(--gold); font-size:15px; margin:0 0 6px; }
+  .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
+  .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  .warnung {
+    border:1px solid rgba(217,184,120,.55);
+    background:rgba(217,184,120,.07);
+    border-radius:9px; padding:10px 14px; margin:10px 0 4px;
+    font-size:13.5px; line-height:1.55; color:var(--text);
+  }
+  label { display:block; margin:10px 0 4px; font-size:13px; color:var(--gedimmt); }
+  input[type=text], input[type=password], input[type=number] {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid #3b2f55;
+    background:#1b1526; color:var(--text); font-size:14px;
+  }
+  button {
+    margin:14px 8px 0 0; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
+  }
+  button:hover { background:rgba(217,184,120,.22); }
+  #status { margin-top:10px; font-size:13.5px; min-height:18px; }
+  .standard { color:var(--gedimmt); font-size:12.5px; margin-top:4px; }
+  ol { margin:6px 0 0 18px; padding:0; font-size:13.5px; line-height:1.6; }
+</style>
+</head>
+<body>
+  <h1>Backup &amp; Wiederherstellung</h1>
+  <p class="hinweis">Der Sicherungs-Job auf deinem Rechner holt die Daten vom Server und spiegelt sie an
+  das gewählte Ziel. Diese Maske stellt den Zeitplan, das Ziel, die Aufbewahrung und die
+  Verschlüsselung ein; der Job liest dieselben Werte.</p>
+
+  <div class="karte">
+    <h2>Zeitplan und Ziel</h2>
+    <label>Tägliche Sicherung um (HH:MM)</label>
+    <input type="text" id="zeit" placeholder="03:30">
+    <label><input type="checkbox" id="bei-anmeldung" style="width:auto"> Zusätzlich bei Anmeldung am Rechner</label>
+    <label>Ziel-Pfad für die Sicherungen</label>
+    <input type="text" id="ziel" placeholder="P:\Athenaeum_Backup">
+    <div class="standard" id="ziel-standard"></div>
+    <label>Anzahl der vorgehaltenen Sicherungen (1–99)</label>
+    <input type="number" id="anzahl" min="1" max="99" value="7">
+    <button id="speichern">Backup-Einstellungen speichern</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="karte">
+    <h2>Verschlüsselung</h2>
+    <div class="warnung">
+      <b>Bitte beachten:</b> Verschlüsselte Sicherungen schützen deine Daten vor fremden Blicken am
+      Zielort – das Passwort selbst wird (wie beim externen IMAP) in der Server-Datei
+      <code>athenaeum-lokal.toml</code> im Klartext abgelegt und ist damit ein Sicherheitsrisiko bei
+      fremdem Zugriff auf den Server. Nutze ein eigenes, zweckgebundenes Passwort und halte den
+      Server zugriffsgeschützt. Ohne Verschlüsselung ruht die Sicherung unverschlüsselt am Ziel.
+    </div>
+    <label><input type="checkbox" id="verschluesseln" style="width:auto"> Sicherungen verschlüsseln</label>
+    <label>Passwort für die Verschlüsselung</label>
+    <input type="password" id="passwort">
+  </div>
+
+  <div class="karte">
+    <h2>Wiederherstellung – die logische Kette</h2>
+    <ol>
+      <li><b>Sicherung wählen:</b> im Ziel-Ordner die gewünschte Sicherung aussuchen
+          (die ältesten fallen mit der Aufbewahrungszahl von selbst weg).</li>
+      <li><b>Prüfen:</b> der Sicherungs-Job prüft den Hash-Wert der Datei, bevor er anfässt –
+          eine beschädigte Sicherung wird abgelehnt, nicht installiert.</li>
+      <li><b>Erst an ein Test-Ziel:</b> die Wiederherstellung entpackt an einen freien Ort
+          (z. B. einen Test-Ordner), nie sofort über die lebende Bibliothek.</li>
+      <li><b>Gegenprüfen:</b> der Integritäts-Check (<code>/api/integritaet</code>) vergleicht die
+          wiederhergestellten Dateien mit den Hash-Werten der Datenbank.</li>
+      <li><b>Übernehmen:</b> erst wenn prüft und gegengeprüft sind, wird die Test-Ablage gegen die
+          lebende Bibliothek getauscht – ein Schritt, der bewusst bestätigt wird.</li>
+    </ol>
+    <p class="hinweis">Die Knöpfe für diese Kette (Sicherung auflisten, prüfen, wiederherstellen)
+    folgen mit dem Sicherungs-Job als eigener Ausbauschritt; die Einstellungen hier laufen schon.</p>
+  </div>
+</body>
+<script>
+const feld = (id) => document.getElementById(id);
+async function laden() {
+  const r = await fetch('/api/config/backup').then(r => r.json()).catch(() => ({}));
+  feld('zeit').value = r.zeit || '03:30';
+  feld('bei-anmeldung').checked = !!r.bei_anmeldung;
+  feld('ziel').value = r.ziel || '';
+  feld('anzahl').value = r.anzahl || 7;
+  feld('verschluesseln').checked = !!r.verschlüsseln;
+  feld('ziel-standard').textContent = 'Standard: P:\\Athenaeum_Backup (pCloud-Mount)';
+  if (r.passwort_gesetzt) feld('passwort').placeholder = 'ist gesetzt – zum Ändern neu eintragen';
+}
+feld('speichern').onclick = async () => {
+  const r = await fetch('/api/config/backup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      zeit: feld('zeit').value.trim(),
+      bei_anmeldung: feld('bei-anmeldung').checked,
+      ziel: feld('ziel').value.trim(),
+      anzahl: parseInt(feld('anzahl').value, 10) || 7,
+      verschlüsseln: feld('verschluesseln').checked,
+      passwort: feld('passwort').value || null,
+    }),
+  }).then(r => r.json()).catch(() => ({}));
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? (r.hinweis || 'Gespeichert.') : 'Keine Antwort vom Server.');
+  if (r.ok) feld('passwort').value = '';
+  laden();
+};
+laden();
+</script>
+</html>

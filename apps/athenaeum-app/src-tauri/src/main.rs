@@ -102,11 +102,18 @@ fn main() {
             let reload = MenuItem::with_id(app, "neu-laden", "Oberfläche neu laden", true, None::<&str>)?;
             let drucker = MenuItem::with_id(app, "cfg-drucker", "Drucker/Scanner", true, None::<&str>)?;
             let postfaecher = MenuItem::with_id(app, "cfg-mail", "Postfächer", true, None::<&str>)?;
+            let datenbank = MenuItem::with_id(app, "cfg-pfade", "Datenbank", true, None::<&str>)?;
+            let backup = MenuItem::with_id(app, "cfg-backup", "Backup", true, None::<&str>)?;
             let dokus = MenuItem::with_id(app, "hilfe-dokus", "Dokus", true, None::<&str>)?;
             let hilfe = Submenu::with_items(app, "Hilfe", true, &[&dokus])?;
-            // E-Mails konfiguriert man zentral (Postfaecher); ein eigener
-            // G-Mail-Punkt waere eine Dopplung und fehlt daher bewusst.
-            let konfig = Submenu::with_items(app, "Konfiguration", true, &[&drucker, &postfaecher])?;
+            // E-Mails konfiguriert man zentral (Postfächer); ein eigener
+            // G-Mail-Punkt wäre eine Dopplung und fehlt daher bewusst.
+            let konfig = Submenu::with_items(
+                app,
+                "Konfiguration",
+                true,
+                &[&drucker, &postfaecher, &datenbank, &backup],
+            )?;
             let menue = Menu::with_items(app, &[&reload, &konfig, &hilfe])?;
             // Das Menueband gehoert nur dem Hauptfenster; Hilfs- und
             // Konfigurationsfenster bleiben ohne doppelte Leiste.
@@ -189,6 +196,8 @@ fn main() {
                 "Konfiguration · Drucker/Scanner",
             ),
             "cfg-mail" => seite_server(app, "cfg-mail", "mail", "Konfiguration · Postfächer"),
+            "cfg-pfade" => seite_server(app, "cfg-pfade", "pfade", "Konfiguration · Datenbank"),
+            "cfg-backup" => seite_server(app, "cfg-backup", "backup", "Konfiguration · Backup & Wiederherstellung"),
             "hilfe-dokus" => seite_oeffnen(
                 app,
                 "hilfe",
