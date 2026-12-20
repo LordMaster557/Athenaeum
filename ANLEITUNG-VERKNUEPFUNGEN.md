@@ -15,11 +15,15 @@ irgendeiner Richtung lehnt der Server ab.
 1. Dokument öffnen (Detail-Säule rechts).
 2. Abschnitt **Verknüpfungen**: vorhandene Kanten erscheinen als Chips mit
    Partner-Nummer und Titel; der Klick auf das × entfernt die Kante.
-3. Neue Kante: Ziel-Dokument-ID eintragen (steht oben in derselben Säule als
-   „Dokument-ID") und **Verknüpfen** drücken.
+3. Neue Kante: im Feld **„Dokument suchen und verknüpfen"** ein paar
+   Buchstaben des Titels tippen; unter dem Feld erscheinen die Treffer mit
+   Nummer und Titel – ein Klick setzt die Kante. Die Dokument-ID (steht oben
+   in derselben Säule) ist nur noch Behelf, falls ein Titel nicht auffindbar
+   ist.
 
-Die IDs sind bewusst Nummern: sie sind eindeutig, kurz und stehen schon im
-Detail-Kopf – keine Suchmaschinung, die erst gesucht werden müsste.
+Die Treffersuche läuft über `/api/dokumente/titel?q=…` (Titel-Teilsuche,
+höchstens zwölf Zeilen) und bewusst nicht über die Volltextsuche: beim
+Verknüpfen will man Dokumente benennen, nicht Inhalte durchsuchen.
 
 ## Technik
 

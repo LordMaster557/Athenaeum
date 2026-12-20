@@ -10,8 +10,10 @@ Dokument in der Pipeline.
    daraus entsteht ein neues Dokument „… – Seiten 1-3".
 2. **Umbauen:** Seitenliste eingeben (`3,1,2`) – sortiert, kürzt oder
    erweitert; das Ergebnis heißt „… – umbaut".
-3. **Zusammenführen:** IDs mit Komma eingeben – die Dokumente reihen sich in
-   dieser Reihenfolge zu einem „Zusammenführung (n Dokumente).pdf".
+3. **Zusammenführen:** im Feld „Weitere Dokumente suchen" Titel tippen und
+   Treffer anklicken – jeder Klick hängt die Nummer an (Komma-getrennt, von
+   Hand nachordbar möglich), dann **Zusammenführen**; die Dokumente reihen
+   sich in dieser Reihenfolge zu einem „Zusammenführung (n Dokumente).pdf".
 
 Alle drei laufen auf PDFs; bei anderen Dateiformen meldet der Server ruhig,
 dass die Werkzeuge nur für PDFs arbeiten.

@@ -879,10 +879,11 @@ async function oeffnen(id){
       <button onclick="stichwortHinzufuegen(${id})">Hinzufügen</button>
     </div>
     <div class="navkopf" style="margin:12px 0 0">Verknüpfungen</div>
+    <div class="meta" style="margin-top:4px">Beziehung zu einem anderen Dokument: Titel eingeben, Treffer wählen – die Kante gilt in beide Richtungen.</div>
     <div id="verknuepfung-liste" class="chip-zeile"></div>
-    <div class="zeile" style="margin-top:6px">
-      <input id="neue-verknuepfung" type="text" placeholder="Ziel-Dokument-ID …" style="min-width:110px;padding:7px 12px">
-      <button onclick="verknuepfungHinzufuegen(${id})">Verknüpfen</button>
+    <div style="position:relative;margin-top:6px">
+      <input id="verknuepfung-suche" type="text" placeholder="Dokument suchen und verknüpfen …" style="width:100%;padding:7px 12px">
+      <div id="verknuepfung-treffer" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--karte);border:1px solid var(--hairline);border-radius:9px;max-height:220px;overflow:auto;z-index:30"></div>
     </div>
     ${d.titel.toLowerCase().endsWith('.pdf') ? `
     <div class="navkopf" style="margin:12px 0 0">PDF-Werkzeuge</div>
@@ -892,8 +893,11 @@ async function oeffnen(id){
       <button onclick="pdfTeilen(${id})">Teilen</button>
       <button onclick="pdfUmbauen(${id})">Umbauen</button>
     </div>
+    <div style="position:relative;margin-top:6px">
+      <input id="pdf-zusammen" type="text" placeholder="Weitere Dokumente suchen (hängt an) …" style="width:100%;padding:7px 12px">
+      <div id="pdf-treffer" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--karte);border:1px solid var(--hairline);border-radius:9px;max-height:220px;overflow:auto;z-index:30"></div>
+    </div>
     <div class="zeile" style="margin-top:6px">
-      <input id="pdf-zusammen" type="text" placeholder="Zusammenführen mit IDs (Komma)" style="min-width:150px;padding:7px 12px">
       <button onclick="pdfZusammenfuehren(${id})">Zusammenführen</button>
     </div>` : ''}
     <img src="/api/dokumente/${id}/vorschau" alt="Seitenvorschau"
@@ -910,6 +914,15 @@ async function oeffnen(id){
       <button onclick="schliessen()">Schließen</button>
     </div>`;
   verknuepfungenLaden(id);
+  bindeSuche('verknuepfung-suche', 'verknuepfung-treffer', (wahl) => verknuepfungSetzen(id, wahl));
+  bindeSuche('pdf-zusammen', 'pdf-treffer', (wahl) => {
+    const feld = document.getElementById('pdf-zusammen');
+    const bereinigt = feld.value.replace(/\s/g, '');
+    feld.value = bereinigt ? bereinigt + ',' + wahl : String(wahl);
+    const box = document.getElementById('pdf-treffer');
+    box.style.display = 'none';
+    box.innerHTML = '';
+  });
   aktualisieren();
 }
 
@@ -952,17 +965,41 @@ async function verknuepfungenLaden(id) {
     ? liste.map(v => `<span class="chip" title="${fluchter(v.art)}${v.notiz ? ' – ' + fluchter(v.notiz) : ''}">#${v.partner_id} ${fluchter(v.titel)}<span style="opacity:.65;margin-left:5px;cursor:pointer" onclick="verknuepfungLoeschen(${id},${v.id})">×</span></span>`).join('')
     : '<span class="meta">Noch keine Verknüpfungen.</span>';
 }
-async function verknuepfungHinzufuegen(id) {
-  const feld = document.getElementById('neue-verknuepfung');
-  const ziel = parseInt(feld.value, 10);
-  if (!ziel) return;
-  const r = await fetch('/api/dokumente/' + id + '/verknuepfungen', {
+async function verknuepfungSetzen(aktuell, ziel) {
+  const r = await fetch('/api/dokumente/' + aktuell + '/verknuepfungen', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ zu: ziel }),
   }).then(r => r.json());
-  feld.value = '';
+  const feld = document.getElementById('verknuepfung-suche');
+  const box = document.getElementById('verknuepfung-treffer');
+  if (feld) feld.value = '';
+  if (box) { box.style.display = 'none'; box.innerHTML = ''; }
   if (r.fehler) alert(r.fehler);
-  verknuepfungenLaden(id);
+  verknuepfungenLaden(aktuell);
+}
+
+// Auswahlfeld mit Titel-Treffern: tippen, warten, Treffer anklicken.
+let sucheTimer = null;
+function bindeSuche(inputId, trefferId, onSelect) {
+  const feld = document.getElementById(inputId);
+  const box = document.getElementById(trefferId);
+  if (!feld || !box) return;
+  feld.oninput = () => {
+    clearTimeout(sucheTimer);
+    const q = feld.value.trim();
+    if (q.length < 2) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    sucheTimer = setTimeout(async () => {
+      const r = await fetch('/api/dokumente/titel?q=' + encodeURIComponent(q)).then(r => r.json());
+      const liste = r.dokumente || [];
+      box.innerHTML = liste.length
+        ? liste.map(d => `<div class="treffer" data-id="${d.id}" style="padding:6px 10px;cursor:pointer">#${d.id} ${fluchter(d.titel)}</div>`).join('')
+        : '<div class="meta" style="padding:6px 10px">Keine Treffer.</div>';
+      box.style.display = 'block';
+      box.querySelectorAll('.treffer').forEach(z => {
+        z.onclick = () => { onSelect(parseInt(z.dataset.id, 10)); };
+      });
+    }, 250);
+  };
 }
 async function verknuepfungLoeschen(id, vid) {
   await fetch('/api/dokumente/' + id + '/verknuepfungen/' + vid, { method: 'DELETE' });

@@ -255,6 +255,7 @@ async fn main() -> anyhow::Result<()> {
             "/api/dokumente/{id}/verknuepfungen/{vid}",
             axum::routing::delete(verknuepfung_loeschen),
         )
+        .route("/api/dokumente/titel", get(dokumente_titel_suche))
         .route("/api/pdf/teilen", post(pdf_teilen))
         .route("/api/pdf/umbauen", post(pdf_umbauen))
         .route("/api/pdf/zusammenfuehren", post(pdf_zusammenfuehren))
@@ -425,6 +426,37 @@ async fn suche(
         .map(|rows| rows.filter_map(Result::ok).collect())
         .unwrap_or_default();
     Json(json!({ "frage": frage, "treffer": treffer }))
+}
+
+/// Titelsuche fuer die Auswahlfelder (Verknuepfungen, Zusammenfuehren):
+/// klare Trefferliste statt ID-Ratespiel.
+async fn dokumente_titel_suche(
+    State(zustand): State<Geteilter>,
+    Query(felder): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    let frage = felder.get("q").cloned().unwrap_or_default();
+    let frage = frage.trim().to_string();
+    if frage.is_empty() {
+        return Json(json!({ "dokumente": [] }));
+    }
+    let conn = zustand.db.lock().unwrap();
+    let mut stmt = match conn.prepare(
+        "SELECT id, titel FROM dokument WHERE titel LIKE ?1 ORDER BY titel LIMIT 12",
+    ) {
+        Ok(s) => s,
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    };
+    let muster = format!("%{}%", frage);
+    let liste: Vec<Value> = stmt
+        .query_map(rusqlite::params![muster], |zeile| {
+            Ok(json!({
+                "id": zeile.get::<_, i64>(0)?,
+                "titel": zeile.get::<_, String>(1)?,
+            }))
+        })
+        .map(|zeilen| zeilen.filter_map(Result::ok).collect())
+        .unwrap_or_default();
+    Json(json!({ "dokumente": liste }))
 }
 
 /// Bereich umbenennen (Name muss frei sein).
