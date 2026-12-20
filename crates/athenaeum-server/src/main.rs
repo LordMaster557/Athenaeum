@@ -3085,7 +3085,8 @@ async fn dokus_seite(
     axum::extract::Path(name): axum::extract::Path<String>,
     axum::extract::Query(felder): axum::extract::Query<std::collections::HashMap<String, String>>,
     headers: axum::http::HeaderMap,
-) -> axum::response::Html<String> {
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
     // Sprache in drei Stufen: ?lang ueberschreibt alles, sonst das Cookie
     // der Flaggen (athenaeum_sprache), sonst Deutsch. Fehlt die Uebersetzung
     // in der gewaehlten Sprache, faellt die Doku ehrlich ins Deutsche zurueck.
@@ -3145,13 +3146,20 @@ async fn dokus_seite(
     pre code { background:none; border:none; padding:0; }
     strong { color:var(--text); }
     "#;
-    axum::response::Html(format!(
-        "<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\">\
-         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\
-         <title>Athenaeum · Doku</title><style>{}</style></head><body>{}</body></html>",
-        stil,
-        md_zu_html(inhalt)
-    ))
+    // no-cache wie bei der Hauptseite: die Doku soll nie als alte Seite aus
+    // dem WebView-Cache erscheinen, nur weil ein Deploy oder Sprachwechsel war.
+    (
+        [(axum::http::header::CACHE_CONTROL, "no-cache")],
+        axum::response::Html(format!(
+            "<!doctype html><html lang=\"{}\"><head><meta charset=\"utf-8\">\
+             <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\
+             <title>Athenaeum · Doku</title><style>{}</style></head><body>{}</body></html>",
+            lang,
+            stil,
+            md_zu_html(inhalt)
+        )),
+    )
+        .into_response()
 }
 
 /// Die Konfigurations-Seiten der App: gleiche Origin wie die API, damit
