@@ -150,7 +150,7 @@ Athenaeum is open source under the [MIT License](LICENSE): free to use for any p
 
 <div align="center">
 
-**Athenaeum v1.0.0 · made with ♥ for people whose documents Microsoft broke**
+**Athenaeum v1.0.0 · made with ♥**
 
 Part of our distinct family – also try [Auris](https://github.com/LordMaster557/Auris), the music player, and [Captor-Sonus](https://github.com/LordMaster557/Captor-Sonus), the YouTube downloader & sorter – and the README you are reading.
 

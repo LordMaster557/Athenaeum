@@ -148,7 +148,7 @@ Athenaeum ist Open Source unter der [MIT-Lizenz](LICENSE): frei für Nutzung, Ä
 
 <div align="center">
 
-**Athenaeum v1.0.0 · made with ♥ for people whose documents Microsoft broke**
+**Athenaeum v1.0.0 · made with ♥**
 
 Teil unserer eigenen Familie – probiere auch [Auris](https://github.com/LordMaster557/Auris), den Musik-Player, und [Captor-Sonus](https://github.com/LordMaster557/Captor-Sonus), den YouTube-Downloader & Sorter – und die README, die du liest.
 
