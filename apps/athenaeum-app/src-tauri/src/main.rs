@@ -14,6 +14,18 @@ use tauri::menu::{Menu, MenuItem, Submenu};
 
 /// Konfigurationsfenster fuer eine Server-Seite: die Maske liegt auf dem
 /// Server (gleiche Origin wie die API), damit Formulare ohne CORS speichern.
+/// Ein offenes Fenster mit abweichender Sprach-URL schliessen: sonst bliebe
+/// beim Sprachwechsel das alte Fenster mit der alten URL stehen (die Wiederverwendung
+/// per Label fuehrte sonst direkt in die Vergangenheit).
+fn fenster_bei_sprachwechsel_schliessen(app: &AppHandle, label: &str, sprache: &str) {
+    if let Some(w) = app.get_webview_window(label) {
+        let url_alt = w.url().map(|u| u.to_string()).unwrap_or_default();
+        if !url_alt.contains(&format!("lang={sprache}")) {
+            let _ = w.close();
+        }
+    }
+}
+
 fn seite_server(app: &AppHandle, label: &str, seite: &str, titel: &str) {
     // Die Sprache wandert explizit mit in die URL (Cookies sind zwischen
     // WebView-Fenstern nicht immer geteilt); die Seite uebersetzt sich
@@ -23,6 +35,7 @@ fn seite_server(app: &AppHandle, label: &str, seite: &str, titel: &str) {
         .lock()
         .map(|z| z.clone())
         .unwrap_or_else(|_| "de".to_string());
+    fenster_bei_sprachwechsel_schliessen(app, label, &sprache);
     let url = format!("{}/config/{seite}.html?lang={}", server_url(), sprache);
     match url.parse::<tauri::Url>() {
         Ok(z) => seite_oeffnen(app, label, tauri::WebviewUrl::External(z), titel),
@@ -701,6 +714,7 @@ fn main() {
                     .lock()
                     .map(|z| z.clone())
                     .unwrap_or_else(|_| "de".to_string());
+                fenster_bei_sprachwechsel_schliessen(app, "hilfe", &sprache);
                 seite_oeffnen(
                     app,
                     "hilfe",
