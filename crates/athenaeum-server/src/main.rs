@@ -2739,6 +2739,8 @@ async fn dokus_seite(axum::extract::Path(name): axum::extract::Path<String>) -> 
         "raspi" => include_str!("../../../ANLEITUNG-RASPI.md"),
         "verteilt" => include_str!("../../../ANLEITUNG-VERTEILT.md"),
         "ki" => include_str!("../../../ANLEITUNG-KI.md"),
+        "grundoperation" => include_str!("../../../ANLEITUNG-GRUNDOPERATION.md"),
+        "config" => include_str!("../../../ANLEITUNG-CONFIG.md"),
         "migration" => include_str!("../../../MIGRATION.md"),
         "adressen" => include_str!("../../../ADRESSEN-ERMITTLUNG.md"),
         _ => "# Unbekannte Doku\n\nDiese Seite gibt es nicht.",
