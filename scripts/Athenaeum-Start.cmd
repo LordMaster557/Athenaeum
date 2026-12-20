@@ -1,4 +1,7 @@
 @echo off
+rem Codepage auf UTF-8: damit die Sprachzeilen (ZH/JA) im Konsolenfenster
+rem nicht als Moebenchrift enden.
+chcp 65001 >nul
 rem Athenaeum-Start: Erststart-Programm des Portable-Ordners.
 rem Startet den mitgelieferten Server verdeckt (miniuriert), wartet auf
 rem den Port und oeffnet dann die App. Dieses Fenster bleibt sichtbar

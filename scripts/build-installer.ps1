@@ -1,4 +1,4 @@
-﻿# Baut den cleanen Installer-Bundle: Release-Builds, Portable-Bundle und
+# Baut den cleanen Installer-Bundle: Release-Builds, Portable-Bundle und
 # einen frischen Setup-Ordner - ohne Daten, ohne Datenbank, ohne
 # Sprachdatei: der Wizard fragt beim Erststart alles, was er braucht.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-installer.ps1
@@ -20,13 +20,18 @@ New-Item -ItemType Directory -Path $ziel | Out-Null
 $portable = Join-Path $repo "target\portable\Athenaeum-Portable"
 Copy-Item (Join-Path $portable "*") $ziel -Recurse
 New-Item -ItemType Directory -Path (Join-Path $ziel "installer") | Out-Null
-Copy-Item (Join-Path $hier "installer-athenaeum.ps1") (Join-Path $ziel "installer\installer-athenaeum.ps1")
+Copy-Item (Join-Path $hier "installer-athenaeum.ps1") (Join-Path $ziel "installer\installer-athenaeum.ps1") -Force
+# Der grafische Installer als echte Exe (csc, .NET Framework): eigenes
+# Fenster, kein Konsolenfenster - wie ein richtiger Windows-Installer.
+$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (-not (Test-Path $csc)) { throw "csc.exe nicht gefunden: $csc" }
+& $csc /nologo /target:winexe /out:(Join-Path $ziel "installer\installer-athenaeum.exe") /r:System.Windows.Forms.dll /r:System.Drawing.dll (Join-Path $hier "installer-athenaeum.cs") | Out-Null
 @"
 @echo off
-rem Athenaeum-Setup: startet den Installations-Wizard - sichtbar, Schritt
-rem fuer Schritt, mit Protokoll im Fenster.
+rem Athenaeum-Setup: startet den grafischen Installer (eigenes Fenster mit
+rem Schritten, Sprachwahl, Werkzeug-Check und Live-Protokoll).
 cd /d "%~dp0"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0installer\installer-athenaeum.ps1"
+start "" "%~dp0installer\installer-athenaeum.exe"
 "@ | Set-Content (Join-Path $ziel "Athenaeum-Setup.cmd") -Encoding UTF8
 
 Write-Host "Setup-Bundle gebaut: $ziel"
