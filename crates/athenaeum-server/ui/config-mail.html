@@ -58,8 +58,12 @@
       <b>Bitte beachten:</b> Mit einem externen IMAP-Postfach lädt Athenaeum Daten <b>von außen</b> in
       deine Bibliothek. Damit hast du Kontakt ins WAN und zu anderen Diensten, Konten und Mailern –
       der Rest des Systems (Thunderbird-Runner, Scanner, Vorschauen) bleibt bewusst lokal.
-      Überlege dir bewusst, ob du dieses Postfach hier anbindest; das Passwort liegt in der
-      Heimnetz-Datei <code>athenaeum-lokal.toml</code> im Klartext.
+      Ueberlege dir bewusst, ob du dieses Postfach hier anbindest.<br><br>
+      <b>Sicherheitshinweis:</b> Das Passwort liegt in der Datei <code>athenaeum-lokal.toml</code> im
+      <b>Klartext</b> auf dem Server. Das ist ein Sicherheitsproblem: bei fremdem Zugriff auf den
+      Server (boesartige Dritte, Schadprogramme, verlorene Backups) koennten dieses und weitere
+      Konten missbraucht werden. Nutze daher nach Moeglichkeit App-Passwoerter oder eigene,
+      zweckgebundene Konten – und halte den Server zugriffsgeschuetzt.
     </div>
     <label>Name (Anzeige)</label>
     <input type="text" id="k-name" placeholder="z. B. Arbeitspostfach">
@@ -84,22 +88,18 @@
   </div>
 
   <div class="karte">
-    <h2>Neues Postfach in Thunderbird / Outlook einrichten</h2>
-    <p class="hinweis">Ehrliche Antwort auf die haeufige Frage: <b>nein, nicht alles von allein.</b>
-    Der Runner liest das Thunderbird-Profil auf dem Rechner, auf dem er laeuft. Ein Konto muss also
-    einmalig in Thunderbird angelegt werden (wie ueblich: Adresse + Passwort, Thunderbird richtet
-    IMAP/SMTP selbst ein) – <b>danach</b> erkennt und bindet der Runner alle Profile-Konten automatisch
-    ein, ohne dass du hier noch etwas testest. Outlook wird <b>derzeit nicht</b> automatisch erkannt
-    (Outlook legt Mails nicht als lesbare Profil-Dateien ab): fuer Outlook nutze das IMAP-Formular
-    oben oder warte auf den Outlook-Leser als eigene Ausbaustufe.</p>
-    <ol>
-      <li><b>Thunderbird:</b> Konto einmalig wie ueblich anlegen (Adresse + Passwort).</li>
-      <li><b>Hier:</b> „Jetzt Mails abrufen" drucken oder den Runner-Lauf abwarten – das Konto
-          erscheint in der Tabelle oben und in der Mails-Leiste, ohne weitere Einrichtung.</li>
-      <li><b>Outlook:</b> Moment nicht automatisch – siehe Hinweis oben; alternativ IMAP-Formular.</li>
-    </ol>
-    <p class="hinweis">Fuer reine Server-Abrufe ohne Mail-Programm: das Formular weiter oben ausfuellen
-    (bitte den WAN-Hinweis dort beachten).</p>
+    <h2>Neues Postfach anlegen – Thunderbird oder Outlook</h2>
+    <p><b>Thunderbird – danach laeuft alles automatisch:</b> Oeffne Thunderbird einmalig und lege das
+    Postfach dort an (Menü → „Konto hinzufügen", Adresse und Passwort eingeben; Thunderbird verbindet
+    das Postfach selbst). Athenaeum uebernimmt ab da selbst: beim naechsten Lauf werden <b>alle</b>
+    Mailkaesten aus Thunderbird automatisch erkannt, gelesen und hier sowie in der Mails-Leiste
+    angezeigt. Du musst in Athenaeum danach nichts einrichten, verbinden oder testen.</p>
+    <p><b>Outlook – aktuell noch nicht automatisch:</b> Outlook legt Mails in eigene Datei-Postaecher
+    (PST/OST), die Athenaeum derzeit nicht lesen kann. Zwei Wege stehen dir offen: das IMAP-Formular
+    weiter oben verwenden (Server-Abruf, bitte den Hinweis dort beachten) – oder warten, bis der
+    Outlook-Leser als eigene Ausbaustufe dazukommt.</p>
+    <p><b>Ueberhaupt kein Mail-Programm?</b> Dann fuell das IMAP-Formular oben aus; der Server ruft
+    das Postfach dann ganz allein ab.</p>
   </div>
 
 <script>

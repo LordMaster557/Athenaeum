@@ -37,8 +37,9 @@
 </head>
 <body>
   <h1>Drucker / Scanner</h1>
-  <p class="hinweis">Treiberlos per eSCL-Pull: der Server zieht vom Drucker. Werte gelten sofort (warm),
-  die Ueberschreibung liegt in <code>athenaeum-lokal.toml</code>. Anleitung unter Hilfe → Dokus.</p>
+  <p class="hinweis">Treiberlos per eSCL-Pull: der Server zieht vom Drucker. Deine Einstellungen gelten
+  sofort; Athenaeum speichert sie in der Datei <code>athenaeum-lokal.toml</code> im Datenordner des
+  Servers. Anleitung unter Hilfe → Dokus.</p>
 
   <div class="karte">
     <label><input type="checkbox" id="aktiv" style="width:auto"> Scanner aktiv</label>
@@ -88,7 +89,8 @@ function geraet_lesen(zeile) {
   const uri = (zeile.match(/device '([^']+)'/) || [])[1] || '';
   const rest = zeile.split(' is a ')[1] || zeile;
   let name = rest
-    .replace(/\s*,?\s*(adf|platen|flatbed|duplex)?\s*scanner\s*$/i, '')
+    .replace(/(\s*,?\s*(platen|adf|flatbed|duplex|scanner))+\s*$/i, '')
+    .replace(/^eSCL\s+/i, '')
     .replace(/,?\s*ip=.*$/i, '')
     .trim();
   let ip = (zeile.match(/ip=([0-9a-fA-F:.]+?)(?:,|$)/) || [])[1] || '';
@@ -101,7 +103,14 @@ function geraet_lesen(zeile) {
 }
 feld('suchen').onclick = async () => {
   feld('status').textContent = 'Suche Geraete…';
-  const r = await fetch('/api/config/scan/geraete').then(r => r.json()).catch(() => ({}));
+  const antwort = await fetch('/api/config/scan/geraete').catch(() => null);
+  if (!antwort || !antwort.ok) {
+    feld('status').textContent = 'Der Server hat nicht richtig geantwortet (Status ' +
+      (antwort ? antwort.status : 'keine Verbindung') +
+      ') – laeuft der Dienst mit der neuen Fassung?';
+    return;
+  }
+  const r = await antwort.json().catch(() => ({}));
   if (r.fehler) { feld('status').textContent = 'Fehler: ' + r.fehler; return; }
   const geraete = (r.geraete || []).map(geraet_lesen).filter(g => g.uri);
   feld('geraete-liste').innerHTML = geraete.length
