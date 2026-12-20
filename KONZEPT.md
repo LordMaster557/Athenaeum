@@ -181,10 +181,10 @@ explizitem Opt-in pro Konto/Ordner und deutlichem Datenschutzhinweis |
 - Mails-Navigation: Konten-Leiste mit Adress-Chips und goldnem Trenner,
   kontextabhaengige Ordner-Sidebar, nach Ordnern gruppierte Liste.
 - Adress-Ermittlung aus den Mbox-Inhalten dokumentiert
-  (ADRESSEN-ERMITTLUNG.md, inklusive Outlook-Wege fuer Nachbauer).
+  (ADRESSEN-ERMITTLUNG.md, inklusive Outlook-Wege für Nachbauer).
 - Entwicklungsphase: die lokalen Projektordner sind die Arbeitsablage
-  (Projekt-Dokumente fuer Dokumente, Projekt-Mailkonten fuer Mails), bis ein
+  (Projekt-Dokumente für Dokumente, Projekt-Mailkonten für Mails), bis ein
   Release ansteht.
-- Backlog: Mails gegengeprueft, Betreff-Platzhalter fuer Mails ohne Betreff,
+- Backlog: Mails gegengeprüft, Betreff-Platzhalter für Mails ohne Betreff,
   verschachtelte Thunderbird-Unterordner, Windows-App (Tauri, Ein-Knopf),
   Installer.

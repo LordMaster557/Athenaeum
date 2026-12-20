@@ -1,10 +1,10 @@
 # Plan: Installationsroutinen und Installationsvariablen
 
-Stand 20.12.2026. Reifegrad-Sicht fuer die Installer-Etappe (Roadmap I/L):
+Stand 20.12.2026. Reifegrad-Sicht für die Installer-Etappe (Roadmap I/L):
 was schon steht, was der Installer abnehmen muss, und welche Entscheidungen
 der Nutzer noch treffen muss.
 
-## Was schon steht (Grounding fuer den Installer)
+## Was schon steht (Grounding für den Installer)
 
 - **Server:** Workspace (`athenaeum-core`, `athenaeum-server`,
   `athenaeum-runner`) baut auf Linux und Windows; auf dem Pi laeuft er als
@@ -53,7 +53,7 @@ der Nutzer noch treffen muss.
 2. **Wahl des Users mit Kurzbeschreibung:** Jede Option bekommt eine
    kurze Erklaerung, was sie tut – die Wahl bleibt beim Menschen.
 3. **Update gegen GitHub:** Der Update-Weg zeigt auf GitHub (derzeit
-   Platzhalter-Repo); Mechanik: fester Konfigurationsschluessel fuer die
+   Platzhalter-Repo); Mechanik: fester Konfigurationsschlüssel für die
    Quelle, Pruefung ohne Telemetrie.
 4. **Modelle nur auf Wunsch:** Ollama/Qwen-Mitlieferung nur wenn
    angehakt; sonst verweist der Installer auf die Doku
@@ -80,10 +80,10 @@ und Konfigurieren. Ohne Registry-Zwang; Daten-Ordner waehlbar.
   `127.0.0.1` mit dem mitgelieferten Server.
 - **Werkzeuge im Portable-Ordner:** tesseract, poppler und qpdf sind
   GPL-Lizenzen; Mitlieferung ist zulaessig, verlangt aber Quell-
-  Hinweise mit. Groesse: grob 100–200 MB – als waehlbare Spalte
+  Hinweise mit. Größe: grob 100–200 MB – als wählbare Spalte
   „Werkzeuge mitbringen" anbieten.
 - **Ollama/Qwen auf Wunsch:** Laedt beim Installieren GB-Wege; der
-  Installer muss Groesse und Stopp-Moeglichkeit zeigen (Abbrechen =
+  Installer muss Groesse und Stopp-Möglichkeit zeigen (Abbrechen =
   Teil-Download raeumen).
 - **GitHub als Update-Quelle:** Platzhalter-Repo existiert noch nicht
   oeffentlich; bis dahin zeigt der Pruef-Knopf „Keine oeffentliche
@@ -99,8 +99,8 @@ und Konfigurieren. Ohne Registry-Zwang; Daten-Ordner waehlbar.
 
 Der Installer kann auf Wunsch auch einen Pi aus fern einrichten:
 
-1. **Verbindung:** Host, Benutzer und SSH-Schluessel (oder Passwort) werden
-   je Lauf eingegeben – niemals dauerhaft gespeichert; Schluessel laufen
+1. **Verbindung:** Host, Benutzer und SSH-Schlüssel (oder Passwort) werden
+   je Lauf eingegeben – niemals dauerhaft gespeichert; Schlüssel laufen
    ueber den Agenten.
 2. **Routine:** derselbe bewaehrte Pfad wie das bisherige Deploy: Archiv
    uebertragen, auf dem Pi mit Rust bauen (`cargo build --release`),
@@ -108,18 +108,18 @@ Der Installer kann auf Wunsch auch einen Pi aus fern einrichten:
    aarch64-Binaeries, um die Bauzeit auf dem Pi zu sparen.
 3. **Voraussetzungen, die der Installer prueft und meldet:** Pi OS 64 Bit
    (Bookworm oder neuer), Rust-Toolchain oder Binaer-Transfer, sudo-Recht
-   fuer den Dienst, Port 8420 frei.
+   für den Dienst, Port 8420 frei.
 4. **Entscheidungen, die dabei dazukommen:** Online-Paket Nachzug auf dem
    Pi (apt) oder vollstaendig offline (Vorbau-Archiv mit .deb-Bundeln,
    spaetere Option); Dienst-Name und Daten-Ordner wie bei der
    Local-Installation.
 
-## Transparenz: Herkunft und Groesse je Download
+## Transparenz: Herkunft und Größe je Download
 
-Jeder nachziehbare Posten nennt im Installer Original-Repo, Groesse und
+Jeder nachziehbare Posten nennt im Installer Original-Repo, Größe und
 Lizenz – damit der Nutzer weiss, wo was herkommt:
 
-| Posten | Original | Groesse (naeherung) | Lizenz |
+| Posten | Original | Größe (Näherung) | Lizenz |
 |---|---|---|---|
 | Ollama (Windows) | ollama.com, github.com/ollama/ollama | ~300 MB Installer | MIT |
 | Qwen2.5 7B q4_K_M | Ollama-Registry, upstream github.com/QwenLM/Qwen2.5 | ~4,7 GB | Apache-2.0 |
@@ -131,7 +131,7 @@ Lizenz – damit der Nutzer weiss, wo was herkommt:
 | LibreOffice (optional) | libreoffice.org | ~350 MB | MPL-2.0 |
 | App + Server | eigenes Repo (Platzhalter bis oeffentlich) | ~30 MB | MIT (Nutzer-Entscheidung 20.12.) |
 
-Die Groessen sind Naehrungen und werden im Bauskript gegen die echten
+Die Größen sind Näherungen und werden im Bauskript gegen die echten
 Artefakte geprueft; der Installer zeigt dann exakte Zahlen plus die
 URL der Original-Repo je Posten.
 
@@ -182,6 +182,6 @@ URL der Original-Repo je Posten.
 Alle Laufzeit-Bausteine existieren und sind geprobt (Server, App, Runner,
 Skripte, Migration, Sicherheit, Dokus). Die sechs Entscheidungen sind
 gefaelt und gegen den Bestand abgeglichen; die vier Abgleich-Punkte oben
-sind Bau-Regeln fuer die Etappe, keine offenen Fragen. Damit kann der
-Installer stueck fuer stueck gebaut werden – jedes Stueck mit eigener
+sind Bau-Regeln für die Etappe, keine offenen Fragen. Damit kann der
+Installer Stück für Stück gebaut werden – jedes Stück mit eigener
 Doku, wie die Regel es will.
