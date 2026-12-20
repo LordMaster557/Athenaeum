@@ -15,6 +15,12 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { workspace = true }
 serde_json = "1"
 toml = "0.8"
+# Master-Passwort-Kern: AES-256-Blocks plus HMAC-SHA256 und Zufall fuer den
+# Blob in der lokal-Config (Klartext-Geheimnisse ruhen verschluesselt).
+hmac = "0.12"
+aes = "0.8"
+cipher = "0.4"
+rand = "0.8"
 anyhow = "1"
 sha2 = "0.10"
 pdf-extract = "0.12.1"

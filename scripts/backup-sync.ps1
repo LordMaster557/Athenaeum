@@ -26,6 +26,23 @@ if (-not $server) { $server = "http://192.0.2.10:8420" }
 $cfg = Invoke-RestMethod -Uri "$server/api/config/backup" -TimeoutSec 30
 if (-not $cfg.zeit) { throw "Server lieferte keine Backup-Config" }
 
+# Master-Passwort-Route: Ist das Geheimnis auf dem Server gesperrt, holt
+# dieser Rechner das Master-Passwort aus dem DPAPI-Anmeldespeicher und
+# entsperrt die Sitzung, bevor das Archiv gebaut wird.
+if ($cfg.passwort_gesperrt) {
+    $master_pfad = Join-Path $env:APPDATA "Athenaeum\master.bin"
+    if (-not (Test-Path $master_pfad)) {
+        throw "Master-Passwort auf diesem Rechner hinterlegen (App -> Sicherheit); ohne es bleibt das Backup-Passwort gesperrt."
+    }
+    Add-Type -AssemblyName System.Security
+    $master_blob = [System.IO.File]::ReadAllBytes($master_pfad)
+    $master_klar = [System.Security.Cryptography.ProtectedData]::Unprotect($master_blob, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+    $master = [System.Text.Encoding]::UTF8.GetString($master_klar)
+    $entsperrung = Invoke-RestMethod -Uri "$server/api/config/master/entsperren" -Method Post -ContentType 'application/json' -Body (@{ master = $master } | ConvertTo-Json)
+    if ($entsperrung.fehler) { throw $entsperrung.fehler }
+    $cfg = Invoke-RestMethod -Uri "$server/api/config/backup" -TimeoutSec 30
+}
+
 $ziel = $cfg.ziel
 if ([string]::IsNullOrWhiteSpace($ziel)) { $ziel = "P:\Athenaeum_Backup" }
 if (-not (Test-Path $ziel)) { New-Item -ItemType Directory -Path $ziel -Force | Out-Null }

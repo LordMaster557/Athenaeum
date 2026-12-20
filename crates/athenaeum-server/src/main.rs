@@ -72,6 +72,9 @@ struct Zustand {
     libreoffice: Option<String>,
     /// Mail-Passwort aus dem UI-Prompt – bewusst nur im RAM, nie auf der Platte.
     mail_passwort: Mutex<Option<String>>,
+    /// Entsperrtes Master-Material (Klartext-Geheimnisse) nur im RAM:
+    /// nach Entsperren mit dem Master-Passwort lebendig, sonst gesperrt.
+    master: Mutex<Option<Vec<u8>>>,
     /// Offener Mail-Auftrag für einen Runner (Thunderbird-seitig): der Knopf
     /// „Mails abrufen" setzt ihn, wenn der Server selbst kein IMAP kann.
     mail_auftrag: Mutex<bool>,
@@ -181,6 +184,7 @@ async fn main() -> anyhow::Result<()> {
         regeln,
         libreoffice,
         mail_passwort: Mutex::new(None),
+        master: Mutex::new(None),
         mail_auftrag: Mutex::new(false),
         mail_runner_pol: Mutex::new(None),
     });
@@ -262,6 +266,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/config/scan", get(config_scan_holen).post(config_scan_speichern))
         .route("/api/config/scan/geraete", get(config_scan_geraete))
         .route("/api/config/scan/testlauf", post(config_scan_testlauf))
+        .route("/api/config/master/status", get(config_master_status))
+        .route("/api/config/master/setzen", post(config_master_setzen))
+        .route("/api/config/master/entsperren", post(config_master_entsperren))
         .route("/api/config/pfade", get(config_pfade_holen).post(config_pfade_speichern))
         .route("/api/config/ordner", get(config_ordner_listen))
         .route("/api/backup/archiv", get(backup_archiv_stream))
@@ -2160,19 +2167,37 @@ async fn config_backup_holen(State(zustand): State<Geteilter>) -> Json<Value> {
             }
         }
     }
-    // Das Passwort reist im Klartext zum Sicherungs-Job auf dem Rechner –
-   // der Hinweis in der Maske warnt davor ausdrücklich.
-    let passwort = std::fs::read_to_string(&pfad)
-        .ok()
-        .and_then(|text| toml::from_str::<toml::Value>(&text).ok())
-        .and_then(|wert| {
-            wert.as_table()?
-                .get("backup")?
-                .get("passwort")?
-                .as_str()
-                .map(|z| z.to_string())
-        })
-        .unwrap_or_default();
+    // Ist ein Master-Passwort gesetzt, reist das Geheimnis nur noch aus dem
+    // RAM-Cache (sitzungsweise entsperrt); bis dahin bleibt das Feld leer
+    // und das Signal sagt dem Job, dass er mit dem Master-Passwort
+    // entsperren muss. Ohne Master-Passwort reist es wie bisher im
+    // Klartext (Warnung in der Maske besteht weiterhin).
+    let master_vorhanden = master_tafel(&zustand.konfig.data_dir).is_some();
+    if master_vorhanden {
+        passwort_gesetzt = true;
+    }
+    let passwort = if master_vorhanden {
+        zustand
+            .master
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|k| String::from_utf8_lossy(k).to_string())
+            .unwrap_or_default()
+    } else {
+        std::fs::read_to_string(&pfad)
+            .ok()
+            .and_then(|text| toml::from_str::<toml::Value>(&text).ok())
+            .and_then(|wert| {
+                wert.as_table()?
+                    .get("backup")?
+                    .get("passwort")?
+                    .as_str()
+                    .map(|z| z.to_string())
+            })
+            .unwrap_or_default()
+    };
+    let passwort_gesperrt = master_vorhanden && zustand.master.lock().unwrap().is_none();
     // Der Schluessel traegt ASCII: PowerShell 5.1 dekodiert JSON ohne
     // charset als Latin-1 und wrde Umlaut-Schuessel zerstoßeln.
     Json(json!({
@@ -2182,6 +2207,7 @@ async fn config_backup_holen(State(zustand): State<Geteilter>) -> Json<Value> {
         "anzahl": anzahl,
         "verschluesseln": verschluesseln,
         "passwort_gesetzt": passwort_gesetzt,
+        "passwort_gesperrt": passwort_gesperrt,
         "passwort": passwort,
     }))
 }
@@ -2244,6 +2270,217 @@ async fn config_backup_speichern(
         "ok": true,
         "hinweis": "Gespeichert; der Sicherungs-Job übernimmt die Werte beim nächsten Lauf."
     }))
+}
+
+// ---------------------------------------------------------------------------
+// Master-Passwort-Kern: Geheimnisse ruhen verschluesselt auf der Platte
+// (AES-256-CBC + HMAC-SHA256, Schluessel aus PBKDF2-SHA256 ueber das
+// Master-Passwort und einen Zufalls-Salt); pro Sitzung wird mit dem
+// Master-Passwort entsperrt und im RAM vorgehalten.
+// ---------------------------------------------------------------------------
+
+fn hex_bytes(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{:02x}", b)).collect()
+}
+
+fn unhex_bytes(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 {
+        return None;
+    }
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok())
+        .collect()
+}
+
+/// PBKDF2-SHA256 (200 000 Runden): 32 Bytes Verschlüsselung, 32 Bytes MAC.
+fn master_material(master: &str, salt: &[u8]) -> ([u8; 32], [u8; 32]) {
+    use hmac::Mac;
+    const RUNDEN: u32 = 200_000;
+    let mut material = [0u8; 64];
+    for block in 0..2u32 {
+        let mut t = [0u8; 32];
+        let mut ma = hmac::Hmac::<sha2::Sha256>::new_from_slice(master.as_bytes()).unwrap();
+        ma.update(salt);
+        ma.update(&block.to_be_bytes());
+        let u: [u8; 32] = ma.clone().finalize().into_bytes().into();
+        t.copy_from_slice(&u);
+        let mut mi = ma.clone();
+        for _ in 1..RUNDEN {
+            let naechster = mi.clone().finalize().into_bytes();
+            mi = ma.clone();
+            mi.update(&naechster);
+            let mut u2: [u8; 32] = naechster.into();
+            for i in 0..32 {
+                t[i] ^= u2[i];
+            }
+        }
+        material[block as usize * 32..(block as usize + 1) * 32].copy_from_slice(&t);
+    }
+    let mut verschluesselung = [0u8; 32];
+    let mut mac_schluessel = [0u8; 32];
+    verschluesselung.copy_from_slice(&material[..32]);
+    mac_schluessel.copy_from_slice(&material[32..]);
+    (verschluesselung, mac_schluessel)
+}
+
+fn master_mac(mac_schluessel: &[u8; 32], iv: &[u8; 16], ct: &[u8]) -> [u8; 32] {
+    use hmac::Mac;
+    let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(mac_schluessel).unwrap();
+    mac.update(iv);
+    mac.update(ct);
+    mac.finalize().into_bytes().into()
+}
+
+/// CBC-Verschluesselung mit PKCS7-Fuellung (Block fuer Block ueber AES-256).
+fn cbc_verschluesseln(key: &[u8; 32], iv: &[u8; 16], daten: &[u8]) -> Vec<u8> {
+    use aes::cipher::{BlockEncrypt, KeyInit};
+    let chiffre = aes::Aes256::new_from_slice(key).unwrap();
+    let mut padded = daten.to_vec();
+    let nachfuellung = 16 - (padded.len() % 16);
+    padded.extend(std::iter::repeat(nachfuellung as u8).take(nachfuellung));
+    let mut vorher: [u8; 16] = *iv;
+    let mut aus = Vec::with_capacity(padded.len());
+    for block in padded.chunks(16) {
+        let mut current = [0u8; 16];
+        for i in 0..16 {
+            current[i] = block[i] ^ vorher[i];
+        }
+        let mut b = cipher::generic_array::GenericArray::default();
+        b.copy_from_slice(&current);
+        chiffre.encrypt_block(&mut b);
+        let bytes: &[u8] = b.as_slice();
+        vorher.copy_from_slice(bytes);
+        aus.extend_from_slice(bytes);
+    }
+    aus
+}
+
+fn cbc_entschluesseln(key: &[u8; 32], iv: &[u8; 16], daten: &[u8]) -> Option<Vec<u8>> {
+    use aes::cipher::{BlockDecrypt, KeyInit};
+    if daten.is_empty() || daten.len() % 16 != 0 {
+        return None;
+    }
+    let chiffre = aes::Aes256::new_from_slice(key).unwrap();
+    let mut vorher: [u8; 16] = *iv;
+    let mut klar = Vec::with_capacity(daten.len());
+    for block in daten.chunks(16) {
+        let mut b = cipher::generic_array::GenericArray::default();
+        b.copy_from_slice(block);
+        chiffre.decrypt_block(&mut b);
+        for i in 0..16 {
+            klar.push(b[i] ^ vorher[i]);
+        }
+        vorher.copy_from_slice(block);
+    }
+    let nachfuellung = *klar.last()? as usize;
+    if nachfuellung == 0 || nachfuellung > 16 || klar.len() < nachfuellung {
+        return None;
+    }
+    klar.truncate(klar.len() - nachfuellung);
+    Some(klar)
+}
+
+/// Liest die [master]-Tafel aus der lokal-Config.
+fn master_tafel(data_dir: &std::path::Path) -> Option<toml::Table> {
+    let text = std::fs::read_to_string(Config::lokal_pfad(data_dir)).ok()?;
+    let wert = toml::from_str::<toml::Value>(&text).ok()?;
+    wert.as_table()?.get("master")?.as_table().cloned()
+}
+
+/// Status der Master-Verschlüsselung für die Seiten.
+async fn config_master_status(State(zustand): State<Geteilter>) -> Json<Value> {
+    Json(json!({
+        "gesetzt": master_tafel(&zustand.konfig.data_dir).is_some(),
+        "entsperrt": zustand.master.lock().unwrap().is_some(),
+    }))
+}
+
+/// Master-Passwort setzen: vorhandene Klartext-Geheimnisse einmalig in den
+/// Blob ueberfuehren und das Klartext-Feld leeren.
+async fn config_master_setzen(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let master = felder.get("master").and_then(|v| v.as_str()).unwrap_or("");
+    if master.chars().count() < 8 {
+        return Json(json!({ "fehler": "Master-Passwort mindestens 8 Zeichen" }));
+    }
+    // Vorhandenes Klartext-Geheimnis mitnehmen (auch beim ersten Setzen,
+    // solange noch keine [master]-Tafel existiert) und einmalig migrieren.
+    let alt_klar: Vec<u8> = std::fs::read_to_string(Config::lokal_pfad(&zustand.konfig.data_dir))
+        .ok()
+        .and_then(|t| toml::from_str::<toml::Value>(&t).ok())
+        .and_then(|w| {
+            w.as_table()?
+                .get("backup")?
+                .get("passwort")?
+                .as_str()
+                .map(|z| z.to_string())
+        })
+        .unwrap_or_default()
+        .into_bytes();
+    let mut rng = rand::thread_rng();
+    let mut salt = [0u8; 16];
+    let mut iv = [0u8; 16];
+    use rand::RngCore;
+    rng.fill_bytes(&mut salt);
+    rng.fill_bytes(&mut iv);
+    let (schluessel, mac_schluessel) = master_material(master, &salt);
+    let ct = cbc_verschluesseln(&schluessel, &iv, &alt_klar);
+    let mac = master_mac(&mac_schluessel, &iv, &ct);
+    if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
+        if let Some(tabelle) = wert.as_table_mut() {
+            let mut master_tafel = toml::Table::new();
+            master_tafel.insert("salt".to_string(), toml::Value::String(hex_bytes(&salt)));
+            master_tafel.insert("iv".to_string(), toml::Value::String(hex_bytes(&iv)));
+            master_tafel.insert("blob".to_string(), toml::Value::String(hex_bytes(&ct)));
+            master_tafel.insert("mac".to_string(), toml::Value::String(hex_bytes(&mac)));
+            tabelle.insert("master".to_string(), toml::Value::Table(master_tafel));
+            if let Some(backup) = tabelle.get_mut("backup").and_then(|b| b.as_table_mut()) {
+                backup.insert("passwort".to_string(), toml::Value::String(String::new()));
+            }
+        }
+    }) {
+        return Json(json!({ "fehler": e.to_string() }));
+    }
+    *zustand.master.lock().unwrap() = Some(alt_klar);
+    Json(json!({ "ok": true }))
+}
+
+/// Mit dem Master-Passwort entsperren: Blob pruefen, entschlüsseln, RAM.
+async fn config_master_entsperren(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let master = felder.get("master").and_then(|v| v.as_str()).unwrap_or("");
+    let Some(tafel) = master_tafel(&zustand.konfig.data_dir) else {
+        return Json(json!({ "fehler": "Kein Master-Passwort gesetzt" }));
+    };
+    let Some(salt) = unhex_bytes(tafel.get("salt").and_then(|v| v.as_str()).unwrap_or("")) else {
+        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
+    };
+    let Some(iv) = unhex_bytes(tafel.get("iv").and_then(|v| v.as_str()).unwrap_or("")) else {
+        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
+    };
+    let Some(ct) = unhex_bytes(tafel.get("blob").and_then(|v| v.as_str()).unwrap_or("")) else {
+        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
+    };
+    let Some(gespeicherter_mac) = unhex_bytes(tafel.get("mac").and_then(|v| v.as_str()).unwrap_or("")) else {
+        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
+    };
+    let mut iv_feld = [0u8; 16];
+    iv_feld.copy_from_slice(&iv);
+    let (schluessel, mac_schluessel) = master_material(master, salt.as_slice());
+    let gerechnet = master_mac(&mac_schluessel, &iv_feld, &ct);
+    if gerechnet.as_slice() != gespeicherter_mac.as_slice() {
+        return Json(json!({ "fehler": "Master-Passwort falsch oder Blob beschaedigt" }));
+    }
+    let Some(klar) = cbc_entschluesseln(&schluessel, &iv_feld, &ct) else {
+        return Json(json!({ "fehler": "Master-Blob konnte nicht entschuesselt werden" }));
+    };
+    *zustand.master.lock().unwrap() = Some(klar);
+    Json(json!({ "ok": true }))
 }
 
 /// Die Konfigurations-Seiten der App: gleiche Origin wie die API, damit
