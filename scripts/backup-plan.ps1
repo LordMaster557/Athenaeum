@@ -27,7 +27,9 @@ $anmeldung = (Wert "bei_anmeldung") -ne "false"
 $ziel = Wert "ziel"
 if (-not $ziel) { $ziel = "P:\Athenaeum_Backup\daten" }
 
-$skript = Join-Path $hier "backup-pcloud.ps1"
+# Der Task-Planer startet den neuen Sicherungslauf (Config vom Server,
+# Archiv-Download, Hash, optionale Verschlüsselung, Aufbewahrung).
+$skript = Join-Path $hier "backup-sync.ps1"
 
 # Gültigkeit der Zeitangabe prüfen, bevor der Planer damit konfrontiert wird.
 [datetime]::ParseExact($zeit, "HH:mm", $null) | Out-Null

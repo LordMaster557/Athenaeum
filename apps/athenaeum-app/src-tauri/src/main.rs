@@ -22,6 +22,152 @@ fn seite_server(app: &AppHandle, label: &str, seite: &str, titel: &str) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Bruecken-Kommandos: die App spricht den Server (Proxy) und den eigenen
+// Rechner (Ordner, Sicherungen, Jobs) – damit die Backup-Maske dort klickt,
+// wo die Dateien liegen.
+// ---------------------------------------------------------------------------
+
+/// Pfad zu einem Repo-Skript (build-time bekannt, dev-tauglich).
+fn skript_pfad(name: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .join("scripts")
+        .join(name)
+}
+
+/// Proxy gegen den Server: die lokale Seite bleibt herkunftsneutral.
+#[tauri::command]
+async fn api_anfrage(methode: String, pfad: String, body: Option<String>) -> Result<String, String> {
+    let url = format!("{}{}", server_url(), pfad);
+    let client = reqwest::Client::new();
+    let anfrage = match methode.as_str() {
+        "GET" => client.get(&url),
+        _ => client.post(&url),
+    };
+    let anfrage = match body {
+        Some(b) => anfrage
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(b),
+        None => anfrage,
+    };
+    let antwort = anfrage.send().await.map_err(|e| e.to_string())?;
+    antwort.text().await.map_err(|e| e.to_string())
+}
+
+/// Ordnerliste des eigenen Rechners fuer die Pfadauswahl.
+#[tauri::command]
+fn pc_ordner_lesen(pfad: String) -> Result<Vec<String>, String> {
+    let p = std::path::Path::new(&pfad);
+    if !p.is_dir() {
+        return Err(format!("Ordner nicht gefunden: {pfad}"));
+    }
+    let mut ordner: Vec<String> = std::fs::read_dir(p)
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .collect();
+    ordner.sort();
+    Ok(ordner)
+}
+
+/// Vorhandene Sicherungen im Ziel-Ordner (neueste zuerst).
+#[tauri::command]
+fn backups_listen(ziel: String) -> Result<Vec<serde_json::Value>, String> {
+    let p = std::path::Path::new(&ziel);
+    if !p.is_dir() {
+        return Err(format!("Ziel-Ordner nicht gefunden: {ziel}"));
+    }
+    let mut liste = Vec::new();
+    for eintrag in std::fs::read_dir(p).map_err(|e| e.to_string())?.flatten() {
+        let name = eintrag.file_name().to_string_lossy().to_string();
+        if !name.starts_with("athenaeum-") || name.ends_with(".sha256") {
+            continue;
+        }
+        let meta = eintrag.metadata().map_err(|e| e.to_string())?;
+        let geaendert = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        liste.push(serde_json::json!({
+            "name": name,
+            "groesse": meta.len(),
+            "geaendert": geaendert,
+        }));
+    }
+    liste.sort_by(|a, b| {
+        b["name"]
+            .as_str()
+            .unwrap_or("")
+            .cmp(a["name"].as_str().unwrap_or(""))
+            .reverse()
+    });
+    Ok(liste)
+}
+
+/// PowerShell-Aufruf ohne Konsolen-Fenster (CREATE_NO_WINDOW); tokio's
+/// Command bringt creation_flags auf Windows selbst mit.
+#[cfg(windows)]
+fn ohne_konsole(cmd: &mut tokio::process::Command) {
+    cmd.creation_flags(0x0800_0000);
+}
+#[cfg(not(windows))]
+fn ohne_konsole(_cmd: &mut tokio::process::Command) {}
+
+/// Den Sicherungslauf jetzt ausfuehren (wie der Task-Planer, nur auf Knopf).
+#[tauri::command]
+async fn sync_jetzt() -> Result<String, String> {
+    let mut cmd = tokio::process::Command::new("powershell.exe");
+    cmd.args([
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        skript_pfad("backup-sync.ps1").to_str().unwrap_or(""),
+    ]);
+    ohne_konsole(&mut cmd);
+    let ausgabe = cmd.output().await.map_err(|e| e.to_string())?;
+    Ok(format!(
+        "{}{}",
+        String::from_utf8_lossy(&ausgabe.stdout),
+        String::from_utf8_lossy(&ausgabe.stderr)
+    ))
+}
+
+/// Eine Sicherung wiederherstellen: Skript prueft MAC und Hash und entpackt.
+#[tauri::command]
+async fn wiederherstellen(
+    datei: String,
+    ziel: String,
+    passwort: Option<String>,
+) -> Result<String, String> {
+    let mut cmd = tokio::process::Command::new("powershell.exe");
+    cmd.args([
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        skript_pfad("backup-restore.ps1").to_str().unwrap_or(""),
+        "-Datei",
+        &datei,
+        "-Ziel",
+        &ziel,
+    ]);
+    if let Some(p) = passwort {
+        cmd.arg("-Passwort").arg(p);
+    }
+    ohne_konsole(&mut cmd);
+    let ausgabe = cmd.output().await.map_err(|e| e.to_string())?;
+    Ok(format!(
+        "{}{}",
+        String::from_utf8_lossy(&ausgabe.stdout),
+        String::from_utf8_lossy(&ausgabe.stderr)
+    ))
+}
+
 /// Eine Zeile ins App-Log (Prozess-Log statt Konsolen-Fenster).
 fn logzeile(what: &str) {
     let Some(appdata) = std::env::var("APPDATA").ok() else {
@@ -96,6 +242,13 @@ fn main() {
     let url = server_url();
 
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            api_anfrage,
+            pc_ordner_lesen,
+            backups_listen,
+            sync_jetzt,
+            wiederherstellen
+        ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,
             // Konfiguration, Hilfe.
@@ -197,7 +350,14 @@ fn main() {
             ),
             "cfg-mail" => seite_server(app, "cfg-mail", "mail", "Konfiguration · Postfächer"),
             "cfg-pfade" => seite_server(app, "cfg-pfade", "pfade", "Konfiguration · Datenbank"),
-            "cfg-backup" => seite_server(app, "cfg-backup", "backup", "Konfiguration · Backup & Wiederherstellung"),
+            // Backup-Maske liegt lokal in der App: sie waehlt die Ordner
+            // dieses Rechners und startet die Jobs hier.
+            "cfg-backup" => seite_oeffnen(
+                app,
+                "cfg-backup",
+                WebviewUrl::App("backup.html".into()),
+                "Konfiguration · Backup & Wiederherstellung",
+            ),
             "hilfe-dokus" => seite_oeffnen(
                 app,
                 "hilfe",

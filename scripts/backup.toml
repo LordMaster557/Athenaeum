@@ -14,3 +14,5 @@ zeit = "07:30"
 taeglich = false
 bei_anmeldung = true
 ziel = "P:\Athenaeum_Backup\daten"
+# Server, von dem der Sicherungslauf (backup-sync.ps1) Config und Archiv holt.
+server_url = "http://192.0.2.10:8420"
