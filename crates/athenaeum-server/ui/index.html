@@ -887,14 +887,14 @@ async function oeffnen(id){
     </div>
     ${d.titel.toLowerCase().endsWith('.pdf') ? `
     <div class="navkopf" style="margin:12px 0 0">PDF-Werkzeuge</div>
-    <div class="meta" style="margin-top:4px">Teilen und Umbauen schneiden Seiten heraus; Zusammenführen reiht IDs an. Das Ergebnis zieht als neues Dokument ein, das Original bleibt unangetastet.</div>
+    <div class="meta" style="margin-top:4px">Teilen und Umbauen schneiden Seiten aus diesem PDF heraus. Zusammennehmen legt mehrere PDFs in der gewählten Reihenfolge zu einem neuen Dokument zusammen: im Feld darunter Titel tippen, Treffer anklicken – jedes hängt sich an die Liste, die Reihenfolge ist von Hand nachordbar. Das Ergebnis wird ein eigenes Dokument; das Original bleibt unangetastet.</div>
     <div class="zeile" style="margin-top:6px">
       <input id="pdf-seiten" type="text" placeholder="Seiten (z. B. 1-3 oder 3,1,2)" style="min-width:150px;padding:7px 12px">
       <button onclick="pdfTeilen(${id})">Teilen</button>
       <button onclick="pdfUmbauen(${id})">Umbauen</button>
     </div>
     <div style="position:relative;margin-top:6px">
-      <input id="pdf-zusammen" type="text" placeholder="Weitere Dokumente suchen (hängt an) …" style="width:100%;padding:7px 12px">
+      <input id="pdf-zusammen" type="text" placeholder="Weitere Dokumente suchen und an die Liste haengen …" style="width:100%;padding:7px 12px">
       <div id="pdf-treffer" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--karte);border:1px solid var(--hairline);border-radius:9px;max-height:220px;overflow:auto;z-index:30"></div>
     </div>
     <div class="zeile" style="margin-top:6px">
