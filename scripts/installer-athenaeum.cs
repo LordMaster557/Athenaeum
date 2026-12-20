@@ -1,4 +1,4 @@
-// Athenaeum-Setup: der grafische Installer als echte WinForms-Exe (csc-
+﻿// Athenaeum-Setup: der grafische Installer als echte WinForms-Exe (csc-
 // Build, kein Konsolenfenster). Jeder Schritt ein Panel, Sprachwahl auf der
 // ersten Seite, Werkzeug-Check, Live-Protokoll und Fortschrittsbalken; die
 // letzte Seite ist "Installieren". Transparenz vor Tempo: jeder Schritt
@@ -50,54 +50,58 @@ static class AthenaeumSetup
         Add("de", new[] {
             new[] { "schritt", "Schritt {0} von 7" },
             new[] { "willkommen", "Willkommen bei Athenaeum" },
-            new[] { "willkommen_t", "Athenaeum ist ein selbst gehostetes Dokumentenmanagement: alles bleibt lokal, keine Cloud, keine Telemetrie. Dieses Setup richtet den Portable-Ordner ein - Schritt fuer Schritt sichtbar." },
-            new[] { "sprache", "Sprache waehlen" },
+            new[] { "willkommen_t", "Athenaeum ist ein selbst gehostetes Dokumentenmanagement: alles bleibt lokal, keine Cloud, keine Telemetrie. Dieses Setup richtet den Portable-Ordner ein – Schritt für Schritt sichtbar." },
+            new[] { "sprache", "Sprache wählen" },
             new[] { "weiter", "Weiter >" },
-            new[] { "zurueck", "< Zurueck" },
+            new[] { "zurueck", "< Zurück" },
             new[] { "abbrechen", "Abbrechen" },
             new[] { "installieren", "Installieren" },
             new[] { "hinweis_t", "Was hier passiert" },
-            new[] { "hinweis_t_text", "Das Setup kopiert Server und App in einen neuen Ordner, legt Daten-Ordner und Basis-Config an und verknuepft Desktop- und Startmenue-Kuerzel. Bestehende Daten bleiben unangetastet: der Ordner wird frisch angelegt, nie ueberschrieben." },
+            new[] { "hinweis_t_text", "Das Setup kopiert Server und App in einen neuen Ordner, legt Daten-Ordner und Basis-Config an und verknüpft Desktop- und Startmenü-Kürzel. Bestehende Daten bleiben unangetastet: der Ordner wird frisch angelegt, nie überschrieben." },
             new[] { "ziel_t", "Ziel-Ordner" },
             new[] { "ziel_t_text", "Wohin soll Athenaeum installiert werden? Empfohlen: ein eigener Ordner, z. B. auf einem Laufwerk mit Sicherung." },
             new[] { "ziel_label", "Ziel-Ordner:" },
-            new[] { "ziel_waehlen", "Durchsuchen..." },
-            new[] { "werk_t", "Werkzeuge pruefen" },
-            new[] { "werk_t_text", "Athenaeum arbeitet mit externen Werkzeugen. Der Check zeigt, was vorhanden ist; fehlende werden genannt - nichts wird im Verborgenen installiert, was laeuft steht im Protokoll." },
-            new[] { "werk_pruefen", "Check ausfuehren" },
+            new[] { "ziel_waehlen", "Durchsuchen…" },
+            new[] { "werk_t", "Werkzeuge prüfen" },
+            new[] { "werk_t_text", "Athenaeum arbeitet mit externen Werkzeugen. Der Check zeigt, was vorhanden ist; fehlende werden genannt – nichts wird im Verborgenen installiert, was läuft steht im Protokoll." },
+            new[] { "werk_pruefen", "Check ausführen" },
             new[] { "werk_ergebnis", "Ergebnis:" },
             new[] { "werk_ok", "OK" },
             new[] { "werk_fehlt", "FEHLT" },
             new[] { "master_t", "Master-Passwort (optional)" },
-            new[] { "master_t_text", "Geheimnisse (Backup-Passwort, IMAP) ruhen verschluesselt auf dem Server. Das Master-Passwort laesst sich hier noch nicht setzen - es folgt beim ersten Start in der Maske Sicherheit. Wichtig: es gehoert in den Passwortmanager." },
+            new[] { "master_t_text", "Geheimnisse (Backup-Passwort, IMAP) ruhen verschlüsselt auf dem Server. Das Master-Passwort lässt sich hier noch nicht setzen – es folgt beim ersten Start in der Maske Sicherheit. Wichtig: es gehört in den Passwortmanager." },
             new[] { "install_t", "Installieren" },
             new[] { "install_t_text", "Klar? Dann wird installiert: jeder Schritt steht live im Protokoll unten." },
             new[] { "server_starten", "Server nach der Installation starten" },
             new[] { "fertig_t", "Fertig" },
-            new[] { "fertig_t_text", "Athenaeum ist installiert. Starte die App ueber das Desktop-Kuerzel oder den Launcher im Ziel-Ordner." },
+            new[] { "fertig_t_text", "Athenaeum ist installiert. Starte die App über das Desktop-Kürzel oder den Launcher im Ziel-Ordner." },
             new[] { "fertig_knopf", "Fertig" },
             new[] { "log_bereit", "Bereit." },
-            new[] { "log_kopiere", "Kopiere {0} ..." },
+            new[] { "log_kopiere", "Kopiere {0} …" },
             new[] { "log_ordner", "Lege Ordner an: {0}" },
             new[] { "log_config", "Schreibe Basis-Config: {0}" },
-            new[] { "log_verknuepfung", "Lege Kuerzel an: {0}" },
+            new[] { "log_verknuepfung", "Lege Kürzel an: {0}" },
             new[] { "log_server", "Starte Server: {0} (PID {1})" },
             new[] { "log_fertig", "Installation abgeschlossen." },
-            new[] { "fehler_ziel", "Bitte einen Zielpfad waehlen." },
-            new[] { "werk_intro", "Athenaeum fuer bestimmte Aufgaben mit externen Werkzeugen - erst das hier, dann der Check:" },
-            new[] { "werk_ocr", "tesseract - OCR-Textebene fuer durchsuchbare Dokumente" },
-            new[] { "werk_vorschau", "pdftoppm (poppler) - Vorschaubild der ersten Seite" },
-            new[] { "werk_pdf", "qpdf - PDF-Werkzeuge: Teilen, Umbauen, Zusammenfuehren" },
-            new[] { "werk_scan", "scanimage (sane-airscan) - treiberloser Scanner-Pull" },
+            new[] { "fehler_ziel", "Bitte einen Zielpfad wählen." },
+            new[] { "werk_intro", "Athenaeum für bestimmte Aufgaben mit externen Werkzeugen – erst das hier, dann der Check:" },
+            new[] { "werk_ocr", "tesseract – OCR-Textebene für durchsuchbare Dokumente" },
+            new[] { "werk_vorschau", "pdftoppm (poppler) – Vorschaubild der ersten Seite" },
+            new[] { "werk_pdf", "qpdf – PDF-Werkzeuge: Teilen, Umbauen, Zusammenführen" },
+            new[] { "werk_scan", "scanimage (sane-airscan) – treiberloser Scanner-Pull" },
             new[] { "master_label_neu", "Master-Passwort (neu, mindestens 8 Zeichen)" },
             new[] { "master_label_wieder", "Master-Passwort wiederholen" },
-            new[] { "master_feld_hinweis", "Beide Felder leer lassen, um den Schritt zu ueberspringen - das Master-Passwort laesst sich auch beim ersten Start in der App-Maske Sicherheit setzen. Beim Installieren wird es verschluesselt in der Maschinen-Config abgelegt (athenaeum-lokal.toml, Sektion [master])." },
+            new[] { "master_feld_hinweis", "Beide Felder leer lassen, um den Schritt zu überspringen – das Master-Passwort lässt sich auch beim ersten Start in der App-Maske Sicherheit setzen. Beim Installieren wird es verschlüsselt in der Maschinen-Config abgelegt (athenaeum-lokal.toml, Sektion [master])." },
             new[] { "log_master", "Schreibe Master-Passwort-Konfiguration: {0}" },
-            new[] { "master_fehler_lang", "Master-Passwort zu kurz (mindestens 8 Zeichen) - uebersprungen." },
-            new[] { "master_fehler_abweich", "Master-Passwoerter stimmen nicht ueberein - uebersprungen." },
+            new[] { "master_fehler_lang", "Master-Passwort zu kurz (mindestens 8 Zeichen) – übersprungen." },
+            new[] { "master_fehler_abweich", "Master-Passwörter stimmen nicht überein – übersprungen." },
             new[] { "werk_ollama_t", "Ollama und die Modelle sind optional: Athenaeum laeuft auch ohne. Der Check meldet, ob Ollama antwortet, und nennt den Pull-Befehl fuer das empfohlene Modell." },
             new[] { "werk_check_nichts", "Der Check installiert nichts - er benennt nur, was da ist und was fehlt. Nachholen ueber winget oder die Paketquelle deines Systems, sichtbar im Protokoll." },
             new[] { "install_ollama", "Schritt 6 installiert Server, App, Config und Kuerzel - Ollama und die Modelle bewusst NICHT: die holst du dir optional selbst (siehe Werkzeuge-Schritt)." },
+            new[] { "werk_nachholen", "Fehlende Werkzeuge mit winget nachholen (sichtbare Fenster)" },
+            new[] { "werk_nachholen_go", "Nachholen starten" },
+            new[] { "log_nachole", "Nachhole: {0}" },
+            new[] { "log_nachole_kein", "Nicht über winget verfügbar: {0} – Paketquelle des Systems nutzen." },
         });
         Add("en", new[] {
             new[] { "schritt", "Step {0} of 7" },
@@ -150,6 +154,10 @@ static class AthenaeumSetup
             new[] { "werk_ollama_t", "Ollama and the models are optional: Athenaeum also runs without. The check reports whether Ollama answers and names the pull command for the recommended model." },
             new[] { "werk_check_nichts", "The check installs nothing - it only names what is there and what is missing. Fetch missing parts via winget or your system's package source, visibly in the log." },
             new[] { "install_ollama", "Step 6 installs server, app, config and shortcuts - Ollama and the models deliberately NOT: you fetch them optionally yourself (see tools step)." },
+            new[] { "werk_nachholen", "Fetch missing tools via winget (visible windows)" },
+            new[] { "werk_nachholen_go", "Start fetching" },
+            new[] { "log_nachole", "Fetching: {0}" },
+            new[] { "log_nachole_kein", "Not available via winget: {0} – use your system's package source." },
         });
         Add("zh", new[] {
             new[] { "schritt", "第 {0} / 7 步" },
@@ -202,6 +210,10 @@ static class AthenaeumSetup
             new[] { "werk_ollama_t", "Ollama 与模型是可选的：Athenaeum 没有它们也能运行。检查会报告 Ollama 是否应答，并给出推荐模型的拉取命令。" },
             new[] { "werk_check_nichts", "检查不安装任何东西 – 它只说明存在什么、缺什么。缺失部分通过 winget 或系统包来源补齐，并在日志中可见。" },
             new[] { "install_ollama", "第 6 步安装服务器、应用、配置和快捷方式 – Ollama 与模型刻意不安装：请自行可选获取（见工具步骤）。" },
+            new[] { "werk_nachholen", "通过 winget 补齐缺失工具（可见窗口）" },
+            new[] { "werk_nachholen_go", "开始补齐" },
+            new[] { "log_nachole", "补齐中：{0}" },
+            new[] { "log_nachole_kein", "winget 不可用：{0} – 请使用系统包来源。" },
         });
         Add("ja", new[] {
             new[] { "schritt", "ステップ {0} / 7" },
@@ -254,6 +266,10 @@ static class AthenaeumSetup
             new[] { "werk_ollama_t", "Ollama とモデルは任意：Athenaeum はなくても動きます。チェックは Ollama が応答するかどうかを報告し、推奨モデルの pull コマンドを示します。" },
             new[] { "werk_check_nichts", "チェックは何もインストールしません – あるものと欠けているものだけを名指しします。欠けているものは winget またはシステムの package source から、ログに見えて追ってください。" },
             new[] { "install_ollama", "ステップ 6 はサーバー、アプリ、設定、ショートカットをインストールします – Ollama とモデルは意図的にインストールしません：任意で自分で取得してください（ツールステップ参照）。" },
+            new[] { "werk_nachholen", "不足しているツールを winget で補う（command window が開く）" },
+            new[] { "werk_nachholen_go", "実行" },
+            new[] { "log_nachole", "実行：{0}" },
+            new[] { "log_nachole_kein", "winget で手に入らない：{0} – システムの package source を利用してください。" },
         });
     }
 
@@ -489,7 +505,11 @@ static class AthenaeumSetup
                 }
                 catch { da = false; }
                 Log("  " + w.PadRight(12) + " " + (da ? T("werk_ok") : T("werk_fehlt")));
-                if (!da) Log("     nachholen: winget search " + w + " (oder Paketquelle des Systems)");
+                if (!da)
+                {
+                    Log("     nachholen: winget search " + w + " (oder Paketquelle des Systems)");
+                    fehlend.Add(w);
+                }
             }
             // Ollama: optional, aber der Check soll ehrlich melden, ob es
             // antwortet - und den Pull-Befehl fuer das empfohlene Modell nennen.
@@ -510,11 +530,55 @@ static class AthenaeumSetup
             else
             {
                 Log("  ollama       FEHLT (optional) - https://ollama.com; Modell danach: ollama pull qwen2.5:7b-instruct-q4_K_M");
+                fehlend.Add("ollama");
             }
+            // Nach dem Check die Frage: ob und was gleich mit installiert
+            // werden soll - Haken vorab fuer alles, das winget kennt.
+            if (chkNach != null && fehlend.Count > 0) chkNach.Checked = true;
         });
+        chkNach = new CheckBox();
+        chkNach.Location = new Point(0, 292);
+        chkNach.Size = new Size(740, 24);
+        chkNach.Text = T("werk_nachholen");
+        chkNach.ForeColor = Hell;
+        chkNach.Font = new Font("Segoe UI", 9.5f);
+        panInhalt.Controls.Add(chkNach);
+        MakeButton(T("werk_nachholen_go"), new Point(0, 318), new Size(260, 30), delegate { Nachhole(); });
     }
 
     static TextBox masterTxt1, masterTxt2;
+    static CheckBox chkNach;
+    static readonly List<string> fehlend = new List<string>();
+    // Winget-Ids fuer die Nachhol-Frage: nur echte Paketnamen, der Rest
+    // wird ehrlich als "nicht ueber winget" gemeldet.
+    static readonly Dictionary<string, string> WingetIds = new Dictionary<string, string>
+    {
+        { "tesseract", "UB-Mannheim.TesseractOCR" },
+        { "pdftoppm", "oschwartz10612.Poppler" },
+        { "ollama", "Ollama.Ollama" },
+    };
+
+    /// Die markierten fehlenden Komponenten mit winget nachholen - die
+    /// Befehle laufen sichtbar in eigenen Fenstern, nichts im Verborgenen.
+    static void Nachhole()
+    {
+        if (chkNach == null || !chkNach.Checked) { Log("  (Kein Haken - nichts nachzuholen.)"); return; }
+        foreach (string w in fehlend)
+        {
+            string id;
+            if (WingetIds.TryGetValue(w, out id))
+            {
+                Log(Format("log_nachole", "winget install --id " + id + " -e"));
+                var psi = new ProcessStartInfo("cmd.exe", "/k winget install --id " + id + " -e --accept-source-agreements");
+                psi.UseShellExecute = true;
+                Process.Start(psi);
+            }
+            else
+            {
+                Log(Format("log_nachole_kein", w));
+            }
+        }
+    }
 
     static void Seite4()
     {
@@ -598,7 +662,7 @@ static class AthenaeumSetup
         foreach (string ordner in new[] { zielAth, Path.Combine(zielAth, "daten"), Path.Combine(zielAth, "eingang"), Path.Combine(zielAth, "scripts"), Path.Combine(zielAth, "icons"), Path.Combine(zielAth, "server"), Path.Combine(zielAth, "app") })
         {
             if (!Directory.Exists(ordner)) Directory.CreateDirectory(ordner);
-            i++; balken.Value = 100 * i / schritte;
+            i++; balken.Value = Math.Min(100, 100 * i / schritte);
         }
         string bundle = Directory.GetParent(Directory.GetParent(Application.ExecutablePath).FullName).FullName;
         foreach (string[] paar in new[] {
@@ -627,7 +691,7 @@ static class AthenaeumSetup
                     Log("FEHLER: fehlt im Bundle: " + paar[0]);
                 }
             }
-            i++; balken.Value = 100 * i / schritte;
+            i++; balken.Value = Math.Min(100, 100 * i / schritte);
         }
         string config = Path.Combine(zielAth, "daten", "athenaeum.toml");
         if (!File.Exists(config))
@@ -726,7 +790,7 @@ static class AthenaeumSetup
         form = new Form();
         form.Text = "Athenaeum - Setup";
         form.StartPosition = FormStartPosition.CenterScreen;
-        form.ClientSize = new Size(780, 620);
+        form.ClientSize = new Size(780, 670);
         form.BackColor = Grund;
         form.FormBorderStyle = FormBorderStyle.FixedDialog;
         form.MaximizeBox = false;
@@ -743,9 +807,9 @@ static class AthenaeumSetup
         lblTitel.Font = new Font("Segoe UI", 15, FontStyle.Bold);
         panInhalt = new Panel();
         panInhalt.Location = new Point(20, 72);
-        panInhalt.Size = new Size(740, 300);
+        panInhalt.Size = new Size(740, 350);
         txtLog = new RichTextBox();
-        txtLog.Location = new Point(20, 380);
+        txtLog.Location = new Point(20, 430);
         txtLog.Size = new Size(740, 170);
         txtLog.ReadOnly = true;
         txtLog.BackColor = Color.FromArgb(18, 14, 26);
@@ -753,16 +817,16 @@ static class AthenaeumSetup
         txtLog.Font = new Font("Consolas", 9);
         txtLog.BorderStyle = BorderStyle.FixedSingle;
         balken = new ProgressBar();
-        balken.Location = new Point(20, 556);
+        balken.Location = new Point(20, 606);
         balken.Size = new Size(740, 10);
         knZurueck = new Button();
-        knZurueck.Location = new Point(20, 576);
+        knZurueck.Location = new Point(20, 626);
         knZurueck.Size = new Size(120, 32);
         knWeiter = new Button();
-        knWeiter.Location = new Point(640, 576);
+        knWeiter.Location = new Point(640, 626);
         knWeiter.Size = new Size(120, 32);
         knAbbrechen = new Button();
-        knAbbrechen.Location = new Point(510, 576);
+        knAbbrechen.Location = new Point(510, 626);
         knAbbrechen.Size = new Size(120, 32);
         foreach (Button c in new Button[] { knZurueck, knWeiter, knAbbrechen })
         {
