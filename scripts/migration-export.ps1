@@ -34,7 +34,35 @@ if ($Passwort.Length -lt 8) { throw "Bitte ein Passwort mit mindestens 8 Zeichen
 $zeit_stempel = Get-Date -Format "yyyyMMdd-HHmmss"
 $zwisch = Join-Path $env:TEMP "athenaeum-migration-$zeit_stempel.tar"
 Write-Host "Lade Archiv von $ServerUrl/api/backup/archiv …"
-Invoke-WebRequest -Uri "$ServerUrl/api/backup/archiv" -OutFile $zwisch -TimeoutSec 3600
+# Gestreamter Download: der Aufrufer sieht den Fortschritt als
+# "PROGRESS <bytes> <gesamt>"-Zeilen (alle 10 MB) und zeichnet daraus
+# Balken, Prozent und Restzeit.
+Add-Type -AssemblyName System.Net.Http
+$client = New-Object System.Net.Http.HttpClient
+$client.Timeout = [TimeSpan]::FromHours(1)
+$antwort = $client.GetAsync("$ServerUrl/api/backup/archiv", [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).Result
+if (-not $antwort.IsSuccessStatusCode) { throw "Server antwortete mit $([int]$antwort.StatusCode)" }
+$gesamt = [long]0
+if ($antwort.Content.Headers.Contains("Content-Length")) {
+    $gesamt = [long]$antwort.Content.Headers.GetValues("Content-Length")[0]
+}
+$strom = $antwort.Content.ReadAsStream()
+$datei = [System.IO.File]::Create($zwisch)
+$puffer = New-Object byte[] 1048576
+$geladen = [long]0
+$naechster_meldpunkt = [long]10485760
+while (($gelesen = $strom.Read($puffer, 0, $puffer.Length)) -gt 0) {
+    $datei.Write($puffer, 0, $gelesen)
+    $geladen += $gelesen
+    if ($geladen -ge $naechster_meldpunkt) {
+        Write-Host "PROGRESS $geladen $gesamt"
+        $naechster_meldpunkt += 10485760
+    }
+}
+$datei.Close()
+$strom.Close()
+$client.Dispose()
+Write-Host "PROGRESS $geladen $gesamt"
 $hash_plain = (Get-FileHash -Path $zwisch -Algorithm SHA256).Hash.ToLower()
 Write-Host "Archiv geladen ($([math]::Round((Get-Item $zwisch).Length / 1MB, 1)) MB, sha256 $hash_plain)"
 

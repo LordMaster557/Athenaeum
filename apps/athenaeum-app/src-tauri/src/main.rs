@@ -137,12 +137,92 @@ async fn sync_jetzt() -> Result<String, String> {
     ))
 }
 
+/// Fortschritts-Zustand fuer die Lauefe: die Seiten zeichnen daraus Balken,
+/// Prozent und Restzeit, waehrend der Skript-Prozess laeuft.
+#[derive(Clone, Default, serde::Serialize)]
+struct Fortschritt {
+    lauf: String,
+    phase: String,
+    geladen: u64,
+    gesamt: u64,
+}
+
+/// Skript-Lauf mit Stromauswertung: "PROGRESS <bytes> <gesamt>"-Zeilen
+/// pflegen den Zustand, sonstige Zeilen werden Phase und Ausgabe.
+async fn ps_stromlauf(
+    cmd: &mut tokio::process::Command,
+    zustand: &std::sync::Mutex<Fortschritt>,
+    lauf: &str,
+) -> Result<String, String> {
+    cmd.stdout(std::process::Stdio::piped());
+    cmd.stderr(std::process::Stdio::piped());
+    let mut kind = cmd.spawn().map_err(|e| e.to_string())?;
+    let stdout = kind.stdout.take().expect("piped stdout");
+    let stderr = kind.stderr.take().expect("piped stderr");
+    let mut zeilen = tokio::io::BufReader::new(stdout);
+    let mut fehler_strom = tokio::io::BufReader::new(stderr);
+    let mut ausgabe = String::new();
+    let mut line = String::new();
+    loop {
+        line.clear();
+        match tokio::io::AsyncBufReadExt::read_line(&mut zeilen, &mut line).await {
+            Ok(0) => break,
+            Ok(_) => {
+                let text = line.trim().to_string();
+                if text.starts_with("PROGRESS ") {
+                    let teile: Vec<&str> = text.split_whitespace().collect();
+                    if teile.len() == 3 {
+                        let mut zustand = zustand.lock().unwrap();
+                        zustand.geladen = teile[1].parse().unwrap_or(0);
+                        zustand.gesamt = teile[2].parse().unwrap_or(0);
+                    }
+                } else if !text.is_empty() {
+                    let mut zustand = zustand.lock().unwrap();
+                    zustand.phase = text.clone();
+                    ausgabe.push_str(&text);
+                    ausgabe.push('\n');
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    let mut fehler_text = String::new();
+    let _ = tokio::io::AsyncReadExt::read_to_string(&mut fehler_strom, &mut fehler_text).await;
+    let status = kind.wait().await.map_err(|e| e.to_string())?;
+    {
+        let mut zustand = zustand.lock().unwrap();
+        zustand.lauf = String::new();
+        zustand.phase = String::new();
+    }
+    if !status.success() {
+        return Err(format!("{}{}", ausgabe, fehler_text));
+    }
+    Ok(format!("{}{}", ausgabe, fehler_text))
+}
+
+/// Aktueller Fortschritt fuer die Seiten (Poll alle 400 ms).
+#[tauri::command]
+fn fortschritt_holen(zustand: tauri::State<'_, std::sync::Mutex<Fortschritt>>) -> Fortschritt {
+    zustand.lock().unwrap().clone()
+}
+
 /// Migrations-Buendel exportieren: Archiv vom Server holen und mit dem
 /// einmaligen Passwort verschluesseln ablegen.
 #[tauri::command]
-async fn migration_export(ziel: String, passwort: String) -> Result<String, String> {
+async fn migration_export(
+    ziel: String,
+    passwort: String,
+    zustand: tauri::State<'_, std::sync::Mutex<Fortschritt>>,
+) -> Result<String, String> {
     if passwort.len() < 8 {
         return Err("Bitte ein Passwort mit mindestens 8 Zeichen waehlen".to_string());
+    }
+    {
+        let mut zustand = zustand.lock().unwrap();
+        zustand.lauf = "export".to_string();
+        zustand.phase = "Laueft…".to_string();
+        zustand.geladen = 0;
+        zustand.gesamt = 0;
     }
     let mut cmd = tokio::process::Command::new("powershell.exe");
     cmd.args([
@@ -157,18 +237,25 @@ async fn migration_export(ziel: String, passwort: String) -> Result<String, Stri
         &passwort,
     ]);
     ohne_konsole(&mut cmd);
-    let ausgabe = cmd.output().await.map_err(|e| e.to_string())?;
-    Ok(format!(
-        "{}{}",
-        String::from_utf8_lossy(&ausgabe.stdout),
-        String::from_utf8_lossy(&ausgabe.stderr)
-    ))
+    ps_stromlauf(&mut cmd, &zustand, "export").await
 }
 
 /// Migrations-Buendel importieren: MAC und Hash pruefen, in frischen
 /// Daten-Ordner entpacken.
 #[tauri::command]
-async fn migration_import(buendel: String, ziel: String, passwort: String) -> Result<String, String> {
+async fn migration_import(
+    buendel: String,
+    ziel: String,
+    passwort: String,
+    zustand: tauri::State<'_, std::sync::Mutex<Fortschritt>>,
+) -> Result<String, String> {
+    {
+        let mut zustand = zustand.lock().unwrap();
+        zustand.lauf = "import".to_string();
+        zustand.phase = "Laueft…".to_string();
+        zustand.geladen = 0;
+        zustand.gesamt = 0;
+    }
     let mut cmd = tokio::process::Command::new("powershell.exe");
     cmd.args([
         "-NoProfile",
@@ -184,12 +271,7 @@ async fn migration_import(buendel: String, ziel: String, passwort: String) -> Re
         &passwort,
     ]);
     ohne_konsole(&mut cmd);
-    let ausgabe = cmd.output().await.map_err(|e| e.to_string())?;
-    Ok(format!(
-        "{}{}",
-        String::from_utf8_lossy(&ausgabe.stdout),
-        String::from_utf8_lossy(&ausgabe.stderr)
-    ))
+    ps_stromlauf(&mut cmd, &zustand, "import").await
 }
 
 /// Eine Sicherung wiederherstellen: Skript prueft MAC und Hash und entpackt.
@@ -298,6 +380,7 @@ fn main() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(std::sync::Mutex::new(Fortschritt::default()))
         .invoke_handler(tauri::generate_handler![
             api_anfrage,
             pc_ordner_lesen,
@@ -305,7 +388,8 @@ fn main() {
             sync_jetzt,
             wiederherstellen,
             migration_export,
-            migration_import
+            migration_import,
+            fortschritt_holen
         ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,

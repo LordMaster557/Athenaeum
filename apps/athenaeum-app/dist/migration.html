@@ -30,12 +30,22 @@
   button.klein { margin:0 6px 0 0; padding:4px 12px; font-size:12.5px; }
   .zeile { display:flex; gap:8px; align-items:center; }
   .zeile input { flex:1; }
-  #ausgabe {
+  /* Fortschritt: Balken, Prozent und Restzeit gehoeren zur Karte. */
+  .balken {
+    height:8px; border-radius:999px; background:#241c33;
+    overflow:hidden; margin-top:12px;
+  }
+  .fuellung {
+    height:100%; width:0%;
+    background:linear-gradient(90deg, rgba(217,184,120,.55), var(--gold));
+    border-radius:999px; transition:width .3s ease;
+  }
+  .fortschritt-text { color:var(--gedimmt); font-size:12.5px; margin-top:6px; }
+  pre.ausgabe {
     background:#120e1a; border:1px solid #35294a; border-radius:8px;
     padding:10px 12px; font-family:Consolas,monospace; font-size:12px;
-    white-space:pre-wrap; max-height:220px; overflow-y:auto; margin-top:12px; display:none;
+    white-space:pre-wrap; max-height:180px; overflow-y:auto; margin:10px 0 0;
   }
-  #ausgabe.offen { display:block; }
 </style>
 </head>
 <body>
@@ -59,6 +69,11 @@
     <label>Passwort für das Bündel (mindestens 8 Zeichen)</label>
     <input type="password" id="export-passwort" maxlength="64">
     <button id="exportieren">Bündel exportieren</button>
+    <div id="export-fortschritt" hidden>
+      <div class="balken"><div class="fuellung" id="export-balken"></div></div>
+      <div class="fortschritt-text" id="export-text"></div>
+    </div>
+    <pre class="ausgabe" id="export-ausgabe" hidden></pre>
   </div>
 
   <div class="karte">
@@ -78,9 +93,12 @@
     <label>Passwort für das Bündel</label>
     <input type="password" id="import-passwort" maxlength="64">
     <button id="importieren">Bündel importieren</button>
+    <div id="import-fortschritt" hidden>
+      <div class="balken"><div class="fuellung" id="import-balken"></div></div>
+      <div class="fortschritt-text" id="import-text"></div>
+    </div>
+    <pre class="ausgabe" id="import-ausgabe" hidden></pre>
   </div>
-
-  <div id="ausgabe"></div>
 
 <script>
 const feld = (id) => document.getElementById(id);
@@ -115,25 +133,80 @@ feld('waehle-import-ziel').onclick = async () => {
   const pfad = await ordner_dialogn(feld('import-ziel').value.trim());
   if (pfad) feld('import-ziel').value = pfad;
 };
-function zeige(text) {
-  feld('ausgabe').classList.add('offen');
-  feld('ausgabe').textContent = text || 'Keine Ausgabe.';
+
+/* Polling zeichnen Balken, Prozent und Restzeit aus dem Fortschritts-
+   Zustand des App-Prozesses, solange der Lauf laeuft. */
+let polling = null;
+function stoppe_polling() {
+  if (polling) { clearInterval(polling); polling = null; }
+}
+function restzeit_format(sekunden) {
+  if (!isFinite(sekunden) || sekunden < 0) return '';
+  const s = Math.round(sekunden);
+  const stunden = Math.floor(s / 3600);
+  const minuten = Math.floor((s % 3600) / 60);
+  const rest = s % 60;
+  if (stunden > 0) return stunden + ' h ' + minuten + ' min';
+  if (minuten > 0) return minuten + ' min ' + rest + ' s';
+  return rest + ' s';
+}
+function starte(lauf, karte) {
+  stoppe_polling();
+  let rate = 0;
+  let letzter_geladen = 0;
+  let letzte_zeit = 0;
+  feld(karte + '-fortschritt').hidden = false;
+  feld(karte + '-ausgabe').hidden = true;
+  polling = setInterval(async () => {
+    const f = await invoke('fortschritt_holen');
+    if (f.lauf !== lauf) return;
+    const prozent = f.gesamt > 0 ? Math.min(100, Math.round((f.geladen * 100) / f.gesamt)) : 0;
+    feld(karte + '-balken').style.width = prozent + '%';
+    const jetzt = performance.now();
+    if (letzte_zeit) {
+      const differenz = (jetzt - letzte_zeit) / 1000;
+      if (differenz > 0) rate = (f.geladen - letzter_geladen) / differenz;
+    }
+    letzte_zeit = jetzt;
+    letzter_geladen = f.geladen;
+    let rest = '';
+    if (rate > 0 && f.gesamt > f.geladen) {
+      rest = ' · Restzeit ca. ' + restzeit_format((f.gesamt - f.geladen) / rate);
+    }
+    const geladen_mb = (f.geladen / 1048576).toFixed(1);
+    const gesamt_mb = f.gesamt > 0 ? ' von ' + (f.gesamt / 1048576).toFixed(1) + ' MB' : '';
+    feld(karte + '-text').textContent = (f.phase || '…') + ' · ' + prozent + ' % · ' + geladen_mb + ' MB' + gesamt_mb + rest;
+  }, 400);
+}
+function zeige_fertig(lauf, karte, text) {
+  stoppe_polling();
+  feld(karte + '-fortschritt').hidden = true;
+  feld(karte + '-ausgabe').hidden = false;
+  feld(karte + '-ausgabe').textContent = text || 'Keine Ausgabe.';
 }
 feld('exportieren').onclick = async () => {
   const ziel = feld('export-ziel').value.trim();
   const passwort = feld('export-passwort').value;
-  if (!ziel) { zeige('Bitte ein Ziel für das Bündel wählen.'); return; }
-  zeige('Export läuft… einen Moment bitte.');
-  zeige(await invoke('migration_export', { ziel, passwort }));
+  if (!ziel) { zeige_fertig('export', 'export', 'Bitte ein Ziel für das Bündel wählen.'); return; }
+  starte('export', 'export');
+  try {
+    zeige_fertig('export', 'export', await invoke('migration_export', { ziel, passwort }));
+  } catch (e) {
+    zeige_fertig('export', 'export', 'Fehler: ' + e);
+  }
   feld('export-passwort').value = '';
 };
 feld('importieren').onclick = async () => {
   const buendel = feld('import-buendel').value.trim();
   const ziel = feld('import-ziel').value.trim();
   const passwort = feld('import-passwort').value;
-  if (!buendel || !ziel) { zeige('Bitte Bündel und Ziel-Ordner wählen.'); return; }
-  zeige('Import läuft… einen Moment bitte.');
-  zeige(await invoke('migration_import', { buendel, ziel, passwort }));
+  if (!buendel || !ziel) { zeige_fertig('import', 'import', 'Bitte Bündel und Ziel-Ordner wählen.'); return; }
+  starte('import', 'import');
+  try {
+    zeige_fertig('import', 'import', await invoke('migration_import', { buendel, ziel, passwort }));
+  } catch (e) {
+    zeige_fertig('import', 'import', 'Fehler: ' + e);
+  }
   feld('import-passwort').value = '';
 };
 </script>
