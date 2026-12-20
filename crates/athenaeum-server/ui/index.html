@@ -1433,6 +1433,21 @@ aktualisieren();
   // Sprach-Umschalter: Cookie + lokaler Speicher; die Programm-Etappe liest
   // das Cookie serverseitig, bis dahin traegt die Wahl die Auswahl sichtbar.
   const sprache_wechsel = document.getElementById('sprache-wechsel');
+  // Erststart-Sprachwahl (Portable-Launcher): ein ?lang-Parameter setzt das
+  // Cookie einmalig und laed die Seite einmal neu; danach gilt das Cookie
+  // wie immer. Der sessionStorage-Huerde verhindert eine Endlosschleife.
+  (function () {
+    const treffer = location.search.match(/[?&]lang=([a-z]{2})/);
+    if (!treffer) return;
+    const spr = treffer[1];
+    if (["de", "en", "zh", "ja"].indexOf(spr) === -1) return;
+    const cookie = document.cookie.match(/(?:^|; )athenaeum_sprache=([^;]+)/);
+    if (cookie && cookie[1] === spr) return;
+    if (sessionStorage.getItem("athenaeum_lang_reload")) return;
+    sessionStorage.setItem("athenaeum_lang_reload", "1");
+    document.cookie = "athenaeum_sprache=" + spr + "; path=/; max-age=31536000";
+    location.replace(location.pathname);
+  })();
   function sprache_aktiv() {
     const cookie = document.cookie.match(/(?:^|; )athenaeum_sprache=([^;]+)/);
     if (cookie) return cookie[1];

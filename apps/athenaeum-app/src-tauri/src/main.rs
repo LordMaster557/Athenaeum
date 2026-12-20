@@ -529,6 +529,22 @@ fn server_url() -> String {
         .unwrap_or_else(|| "http://192.0.2.10:8420".to_string())
 }
 
+/// Die Sprachwahl des Portable-Launchers (sprache.txt im Bundle-Wurzel-
+/// verzeichnis, eine Zeile mit de/en/zh/ja). Ausserhalb des Portable-
+/// Ordners gibt es die Datei nicht und die Wahl bleibt der Cookie-
+/// Steuerung ueberlassen.
+fn portable_sprache() -> Option<String> {
+    let exe = std::env::current_exe().ok()?;
+    let wurzel = exe.parent()?.parent()?;
+    let text = std::fs::read_to_string(wurzel.join("sprache.txt")).ok()?;
+    let sprache = text.trim().to_string();
+    if ["de", "en", "zh", "ja"].contains(&sprache.as_str()) {
+        Some(sprache)
+    } else {
+        None
+    }
+}
+
 /// Ein Fenster holen oder erzeugen (doppelte Fenster werden nur nach vorn
 /// geholt); die URL waehlt der Aufrufer (lokale Seite oder Server-Seite).
 fn seite_oeffnen(app: &AppHandle, label: &str, url: WebviewUrl, titel: &str) {
@@ -676,7 +692,12 @@ fn main() {
             // Shell-Seite existiert (idempotent, also gefahrlos erneut).
             {
                 let app2 = app.handle().clone();
-                let u = url.clone();
+                // Die Portable-Sprachwahl reist als Parameter mit: die
+                // Server-UI uebernimmt ihn einmalig als Cookie.
+                let u = match portable_sprache() {
+                    Some(s) => format!("{}?lang={}", url, s),
+                    None => url.clone(),
+                };
                 std::thread::spawn(move || {
                     let js = format!(
                         "var r=document.getElementById('ramme');if(r&&r.src.indexOf('{}')!==0)r.src='{}';",

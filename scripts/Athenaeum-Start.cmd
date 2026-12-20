@@ -12,6 +12,20 @@ if "%1"=="--headless" set HEADLESS=1
 if not exist daten mkdir daten
 if not exist eingang mkdir eingang
 
+rem Sprachwahl beim Erststart: ohne sprache.txt fragt der Launcher und legt
+rem die Wahl ab; die App uebernimmt sie als Parameter fuer die Server-UI.
+if not exist sprache.txt if "%HEADLESS%"=="0" (
+  echo.
+  echo [0/3] Sprachwahl / language selection / 语言选择 / 言語選択
+  echo   1 = Deutsch     2 = English     3 = 中文     4 = 日本語
+  set /p WAHL=  Ihre Eingabe: 
+  if "%WAHL%"=="1" echo de>sprache.txt
+  if "%WAHL%"=="2" echo en>sprache.txt
+  if "%WAHL%"=="3" echo zh>sprache.txt
+  if "%WAHL%"=="4" echo ja>sprache.txt
+)
+if not exist sprache.txt echo de>sprache.txt
+
 if not exist server\athenaeum-server.exe (
   echo FEHLER: server\athenaeum-server.exe fehlt im Portable-Ordner.
   if "%HEADLESS%"=="0" pause
