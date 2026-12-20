@@ -45,24 +45,60 @@ der Nutzer noch treffen muss.
    Installer bietet an, genau das zu tun (Ordner waehlen, Entpacken,
    Verknuepfung optional).
 
-## Offene Entscheidungen (Nutzer-Wunsch noetig)
+## Entscheidungen (20.12., Nutzer)
 
-- **Installer-Technik:** Inno Setup vs. WiX/MSI vs. reines Skript –
-  wirkt auf Signierung, Updates und Vertrauen.
-- **Windows-Dienst:** eigener Dienst (Start ohne Anmeldung) oder App-
-  modell (Server nur, wenn App oder Pi laufen).
-- **Update-Weg:** manuell (Repo/Download) oder Pruef-Knopf im Installer
-  gegen eine feste Quelle – ohne Telemetrie (Grundregel).
-- **Modell-Mitlieferung:** nein (Gigabyte-Schwer); ein-Befehl-Pull bleibt.
-- **Samba-Freigabe fuer Dialog-Browsen auf dem Server:** weiterhin offener
-  Vorschlag, kein Bestandteil des Installers.
-- **Code-Signierung:** aktuell keine; ohne Signierung warnt Windows beim
-  ersten Start – das muss der Nutzer wissen und wollen.
+1. **Installer mit Funktions-Wahl:** Ein Installer; angehakte Features
+   (Ollama, Qwen-Modelle etc.) werden im Hintergrund per Skript nach-
+   gezogen.
+2. **Wahl des Users mit Kurzbeschreibung:** Jede Option bekommt eine
+   kurze Erklaerung, was sie tut – die Wahl bleibt beim Menschen.
+3. **Update gegen GitHub:** Der Update-Weg zeigt auf GitHub (derzeit
+   Platzhalter-Repo); Mechanik: fester Konfigurationsschluessel fuer die
+   Quelle, Pruefung ohne Telemetrie.
+4. **Modelle nur auf Wunsch:** Ollama/Qwen-Mitlieferung nur wenn
+   angehakt; sonst verweist der Installer auf die Doku
+   (ANLEITUNG-KI.md, Ein-Befehl-Pull).
+5. **Samba-Freigabe nur auf Wunsch:** wie 4: anhaackbar, sonst Doku und
+   manuelle Anpassung.
+6. **Signierung, wenn moeglich:** Wird signiert, wo eine Moeglichkeit
+   besteht; ohne Signatur warnt Windows beim ersten Start – Doku verweist
+   darauf.
+
+**Portable (Grundform):** Ein Ordner mit allem: App, Server-Binary,
+Skripte, optionale Werkzeuge und dem Erststart-Programm zum Nachziehen
+und Konfigurieren. Ohne Registry-Zwang; Daten-Ordner waehlbar.
+
+## Abgleich gegen den Bestand (vor dem Bauen)
+
+- **Portable und Server:** Die App bettet die Server-UI per iframe ein –
+  ohne Server bleibt sie leer. Der Portable-Ordner muss daher das
+  Server-Binary mitbringen, und das Erststart-Programm startet es lokal
+  (Daten im Ordner `daten/`), damit App und Server dieselbe Adresse
+  sehen. Das ist der einzige strukturelle Bruchtest: App setzt bisher
+  eine externe Server-URL voraus – im Portable-Fall zeigt sie auf
+  `127.0.0.1` mit dem mitgelieferten Server.
+- **Werkzeuge im Portable-Ordner:** tesseract, poppler und qpdf sind
+  GPL-Lizenzen; Mitlieferung ist zulaessig, verlangt aber Quell-
+  Hinweise mit. Groesse: grob 100–200 MB – als waehlbare Spalte
+  „Werkzeuge mitbringen" anbieten.
+- **Ollama/Qwen auf Wunsch:** Laedt beim Installieren GB-Wege; der
+  Installer muss Groesse und Stopp-Moeglichkeit zeigen (Abbrechen =
+  Teil-Download raeumen).
+- **GitHub als Update-Quelle:** Platzhalter-Repo existiert noch nicht
+  oeffentlich; bis dahin zeigt der Pruef-Knopf „Keine oeffentliche
+  Quelle konfiguriert" und verweist auf die Doku.
+- **Signierung:** Kein Zertifikat vorhanden; erste praktikable Stufe ist
+  die Doku-Erklaerung der Windows-Warnung, spaeter Zertifikat-Kauf als
+  eigene Entscheidung.
+- **Dienst vs. App-Modell:** Faellt als Checkbox mit Kurzbeschreibung
+  (“Server als Dienst installieren – startet ohne Anmeldung”) nach
+  Entscheidung 2.
 
 ## Reifegrad-Fazit
 
 Alle Laufzeit-Bausteine existieren und sind geprobt (Server, App, Runner,
-Skripte, Migration, Sicherheit, Dokus). Fuer die Planungs- und Bausession
-fur den Installer ist damit alles durchgesprochen; es fehlen nur die
-Sechs Entscheidungen oben – danach kann der Installer in Ruhe gebaut werden,
-stueck fuer stueck mit eigener Doku wie die Regel es will.
+Skripte, Migration, Sicherheit, Dokus). Die sechs Entscheidungen sind
+gefaelt und gegen den Bestand abgeglichen; die vier Abgleich-Punkte oben
+sind Bau-Regeln fuer die Etappe, keine offenen Fragen. Damit kann der
+Installer stueck fuer stueck gebaut werden – jedes Stueck mit eigener
+Doku, wie die Regel es will.
