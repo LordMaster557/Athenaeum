@@ -43,7 +43,9 @@
   <h1>Datenbank &amp; Speicherorte</h1>
   <p class="hinweis">Wo Athenaeum seine Schätze ablegt: Datenbank-Ordner, Dokumenten-Bibliothek und
   Mail-Ablage. Änderungen greifen beim nächsten Server-Start – die Migrationen ordnen die Dateien
-  dann von selbst um. Über „Wähle Ordner…" lässt sich der Server-Ordnerbaum klickbar durchsuchen.</p>
+  dann von selbst um. Über „Wähle Ordner…" lässt sich der <b>Server-</b>Ordnerbaum klickbar
+  durchsuchen: Die Pfade liegen auf dem Server, nicht auf diesem Rechner – deshalb zeigt diese
+  Seite den Server-Baum und keinen nativen Dialog (der würde die falsche Maschine browsen).</p>
 
   <div class="karte">
     <label>Daten-Ordner (Datenbank, Archiv, Konfiguration)</label>
@@ -51,13 +53,13 @@
     <label>Speicherort der Dokumente (Bibliothek)</label>
     <div class="zeile">
       <input type="text" id="bibliothek" placeholder="leer = Standard">
-      <button class="klein" id="waehle-bibliothek">Wähle Ordner…</button>
+      <button class="klein" id="waehle-bibliothek">Server-Ordner wählen…</button>
     </div>
     <div class="standard" id="bibliothek-standard"></div>
     <label>Speicherort der Mails (Mail-Ablage)</label>
     <div class="zeile">
       <input type="text" id="mail" placeholder="leer = Standard">
-      <button class="klein" id="waehle-mail">Wähle Ordner…</button>
+      <button class="klein" id="waehle-mail">Server-Ordner wählen…</button>
     </div>
     <div class="standard" id="mail-standard"></div>
     <button id="speichern">Pfade speichern</button>
