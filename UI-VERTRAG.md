@@ -7,7 +7,8 @@ Verabschiedet am 19.12.2026 nach mehreren Gestaltungs- und Layout-Runden.
 
 ## 1. Designsprache
 
-- Glas-Karten auf dunklem Grund (Plum-Nacht), Akzent in Gold (`--akzent`),
+- Glas-Karten auf dunklem Grund (Plum-Nacht – im deutschen Fließtext:
+  Pflaume), Akzent in Gold (`--akzent`),
   Haarlinien-Ränder, dezenter Licht-Sweep (`glas-lauf`) auf Karten und Kopf
 - Sekundäre Aktionen als Mini-Chips/Icon-Knöpfe (`button.mini`), destruktive
   Aktionen als `gefahr`-Knöpfe, ruhige Aktionen als `sekundaer`

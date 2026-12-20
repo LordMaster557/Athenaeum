@@ -55,9 +55,12 @@ wo es hingehört und wie es mit anderem zusammenhängt.
       Backup-Optionen; danach Installer
 - [ ] J: Betreff-Platzhalter für Mails ohne Betreff; verschachtelte
       Thunderbird-Unterordner folgen mit Thunderbirds eigenem Download
-- [ ] K: User-Dokus ansprechend aufbereiten (die App-Hilfe zeigt aktuell
-      Plain-Text-Snapshots) und anschließend deutsche Übersetzung,
-      Wortfindung und Grammatik durchgehen (User-Wunsch, 20.12.)
+- [x] K: User-Dokus ansprechend aufbereitet und durch die Lektorats-Runde
+      geschleust (20.12.): App-Hilfe ist seitdem ein Renderer-Viewer statt
+      Plain-Text-Snapshots; zwei Gemini-Runden plus eigene Prüfrunde haben
+      Rechtschreibung, Grammatik, Umlaute und ASCII-Ersatz geprüft – 83
+      Korrekturen eingearbeitet, PDF-Fassung (68 Seiten) als Nachweis.
+      Die Übersetzungs-Etappe (EN/ZH/JA) läuft über PLAN-SPRACHEN.md.
 - [x] M: Master-Passwort-Konzept und Migrations-Bündel gebaut (20.12.):
       Server-Kern (setzen/entsperren/aendern, Blob statt Klartext), App-Seite
       „Sicherheit" mit Ampel und DPAPI-Hinterlegung, Sync-/Restore-Kette
