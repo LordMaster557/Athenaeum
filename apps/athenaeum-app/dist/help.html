@@ -60,13 +60,18 @@
 const { invoke } = window.__TAURI__.core;
 const knoepfe = document.querySelectorAll('#nav button');
 // Die Sprache waehlt der Nutzer ueber die Landesflaggen im Web-GUI (Cookie);
-// der Server setzt die Doku danach aus dem Cookie – hier bleibt es schlank.
+// der Server setzt die Doku danach aus dem Cookie. Ein offenes Hilfe-Fenster
+// holt beim Fokus neu ab, damit ein Sprachwechsel im Hauptfenster hier
+// sichtbar nachzieht, ohne dass es neu geoeffnet werden muss.
+let aktuelle_doku = 'scanner';
 async function zeige(name) {
+  aktuelle_doku = name;
   const server = await invoke('server_url_holen');
   document.getElementById('viewer').src = server + '/dokus/' + name;
   knoepfe.forEach(k => k.classList.toggle('aktiv', k.dataset.doku === name));
 }
 knoepfe.forEach(k => k.onclick = () => zeige(k.dataset.doku));
+window.addEventListener('focus', () => zeige(aktuelle_doku));
 zeige('scanner');
 </script>
 </body>
