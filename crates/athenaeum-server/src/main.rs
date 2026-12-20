@@ -3166,6 +3166,7 @@ async fn dokus_seite(
         ("zh", "mail") => include_str!("../../../Language/ZH/ANLEITUNG-MAIL-IMPORT.md"),
         ("zh", "ki") => include_str!("../../../Language/ZH/ANLEITUNG-KI.md"),
         ("zh", "pdf") => include_str!("../../../Language/ZH/ANLEITUNG-PDF-WERKZEUGE.md"),
+        ("zh", "migration") => include_str!("../../../Language/ZH/MIGRATION.md"),
         ("en", "config") => include_str!("../../../Language/EN/ANLEITUNG-CONFIG.md"),
         ("en", "migration") => include_str!("../../../Language/EN/MIGRATION.md"),
         ("en", "pdf") => include_str!("../../../Language/EN/ANLEITUNG-PDF-WERKZEUGE.md"),

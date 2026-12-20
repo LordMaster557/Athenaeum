@@ -150,7 +150,7 @@ feld('speichern').onclick = async () => {
     verschluesseln: feld('verschluesseln').checked,
     passwort: feld('passwort').value || null,
   });
-  feld('status').textContent = (T("fehler_prefix") + r.fehler) : (r.ok ? (r.hinweis || T("bkapp_gespeichert)) : T("bkapp_keine_antwort));
+  feld('status').textContent = r.fehler ? (T("fehler_prefix") + r.fehler) : (r.ok ? (r.hinweis || T("bkapp_gespeichert")) : T("bkapp_keine_antwort"));
   if (r.ok) feld('passwort').value = '';
   laden();
 };
