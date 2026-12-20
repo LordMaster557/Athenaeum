@@ -180,8 +180,16 @@ fn ordner_namen_sammeln(
         if n.starts_with("msgFilterRules") || n.ends_with(".sbd") {
             continue;
         }
-        let basis = n.strip_suffix(".msf").unwrap_or(&n).to_string();
-        if !basis.is_empty() {
+        // Thunderbird legt Unterordner in Verzeichnisse namens
+        // "<Ordner>.sbd": das Suffix faellt beim Namen weg, der Durchstieg
+        // geht hinein – die Sidebar soll den TB-Baum zeigen, nicht den
+        // Dateinamen.
+        let segment = n.strip_suffix(".sbd").unwrap_or(&n).to_string();
+        if n.ends_with(".sbd") && !eintrag.path().is_dir() {
+            continue;
+        }
+        let basis = segment.strip_suffix(".msf").unwrap_or(&segment).to_string();
+        if !basis.is_empty() && !eintrag.path().is_dir() {
             gesehen.insert(if relativ.is_empty() {
                 basis.clone()
             } else {
@@ -191,9 +199,9 @@ fn ordner_namen_sammeln(
         let pfad = eintrag.path();
         if pfad.is_dir() {
             let naechste = if relativ.is_empty() {
-                n.clone()
+                segment.clone()
             } else {
-                format!("{relativ}/{n}")
+                format!("{relativ}/{segment}")
             };
             ordner_namen_sammeln(&pfad, &naechste, gesehen);
         }
@@ -218,12 +226,18 @@ fn sammle_mbox_dateien(
         }
         let pfad = eintrag.path();
         if pfad.is_dir() {
+            // ".sbd"-Verzeichnisse enthalten die Unterordner des Eltern-
+            // Ordners: Suffix faellt beim Pfad-Segment weg.
+            let segment = n.strip_suffix(".sbd").unwrap_or(&n).to_string();
             let naechste = if relativ.is_empty() {
-                n.clone()
+                segment.clone()
             } else {
-                format!("{relativ}/{n}")
+                format!("{relativ}/{segment}")
             };
             sammle_mbox_dateien(&pfad, &naechste, ausgabe);
+            continue;
+        }
+        if n.ends_with(".sbd") {
             continue;
         }
         ausgabe.push((
