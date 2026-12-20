@@ -1,7 +1,7 @@
 # Anleitung: Verknüpfungen zwischen Dokumenten
 
 Stand 20.12.2026. Roadmap-Punkt D: Beziehungen zwischen Einträgen, gepflegt
-in der Detail-Ansicht – der Index bleibt ruhig, die Kanten kommen von Hand.
+in der Detail-Ansicht – der Index bleibt ruhig, die Verknüpfungn kommen von Hand.
 
 ## Was eine Verknüpfung ist
 
@@ -14,10 +14,10 @@ irgendeiner Richtung lehnt der Server ab.
 
 1. Dokument öffnen (Detail-Säule rechts).
 2. Abschnitt **Verknüpfungen**: vorhandene Kanten erscheinen als Chips mit
-   Partner-Nummer und Titel; der Klick auf das × entfernt die Kante.
+   Partner-Nummer und Titel; der Klick auf das × entfernt die Verknüpfung.
 3. Neue Kante: im Feld **„Dokument suchen und verknüpfen"** ein paar
    Buchstaben des Titels tippen; unter dem Feld erscheinen die Treffer mit
-   Nummer und Titel – ein Klick setzt die Kante. Die Dokument-ID (steht oben
+   Nummer und Titel – ein Klick setzt die Verknüpfung. Die Dokument-ID (steht oben
    in derselben Säule) ist nur noch Behelf, falls ein Titel nicht auffindbar
    ist.
 
@@ -28,7 +28,7 @@ Verknüpfen will man Dokumente benennen, nicht Inhalte durchsuchen.
 ## Technik
 
 - Tabelle `verknuepfung` in der Datenbank (von, zu, art, notiz, angelegt),
-  Indizes auf beide Seiten; Löschen eines Dokuments nimmt seine Kanten mit.
+  Indizes auf beide Seiten; Löschen eines Dokuments nimmt seine Verknüpfungn mit.
 - Endpunkte: `GET/POST /api/dokumente/{id}/verknuepfungen`,
   `DELETE /api/dokumente/{id}/verknuepfungen/{vid}`.
 - Die Sicherung zieht die Tabelle mit: sie liegt in der Datenbank, und die
@@ -38,5 +38,5 @@ Verknüpfen will man Dokumente benennen, nicht Inhalte durchsuchen.
 
 Spätere Stufen (Roadmap D, zweite Hälfte): Vorschlags-Queue kann Kanten
 ebenfalls vorschlagen (z. B. gleicher Gegenüber oder ähnliche Hash-Nachbarn),
-und die grafische Aufarbeitung zeichnet die Kanten ein. Bis dahin bleibt es
+und die grafische Aufarbeitung zeichnet die Verknüpfungn ein. Bis dahin bleibt es
 bei der Handarbeit – ehrlicher als halbe Automatik.

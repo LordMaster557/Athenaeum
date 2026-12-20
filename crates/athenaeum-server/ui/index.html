@@ -879,7 +879,7 @@ async function oeffnen(id){
       <button onclick="stichwortHinzufuegen(${id})">Hinzufügen</button>
     </div>
     <div class="navkopf" style="margin:12px 0 0">Verknüpfungen</div>
-    <div class="meta" style="margin-top:4px">Beziehung zu einem anderen Dokument: Titel eingeben, Treffer wählen – die Kante gilt in beide Richtungen.</div>
+    <div class="meta" style="margin-top:4px">Beziehung zu einem anderen Dokument: Titel eingeben, Treffer wählen – die Verknüpfung gilt in beide Richtungen.</div>
     <div id="verknuepfung-liste" class="chip-zeile"></div>
     <div style="position:relative;margin-top:6px">
       <input id="verknuepfung-suche" type="text" placeholder="Dokument suchen und verknüpfen …" style="width:100%;padding:7px 12px">
@@ -954,8 +954,8 @@ function pdfZusammenfuehren(id) {
   pdfAnfrage('zusammenfuehren', { ids: [id, ...ids] });
 }
 
-// Verknuepfungen Dokument <-> Dokument (Roadmap D): Liste laden, Kante
-// setzen und wieder entfernen; die andere Richtung zaehlt als dieselbe Kante.
+// Verknuepfungen Dokument <-> Dokument (Roadmap D): Liste laden,
+// dieselbe Beziehung.
 async function verknuepfungenLaden(id) {
   const box = document.getElementById('verknuepfung-liste');
   if (!box) return;
