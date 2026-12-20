@@ -306,6 +306,25 @@ static class AthenaeumSetup
         return r;
     }
 
+    /// Minimaler Launcher fuer die installierte Instanz, falls kein Bundle
+    /// danebenliegt: Server starten, warten, App oeffnen - sichtbar.
+    static string LauncherText()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("@echo off");
+        sb.AppendLine("chcp 65001 >nul");
+        sb.AppendLine("cd /d \"%~dp0\"");
+        sb.AppendLine("if not exist server\\athenaeum-server.exe (");
+        sb.AppendLine("  echo FEHLER: server\\athenaeum-server.exe fehlt.");
+        sb.AppendLine("  pause");
+        sb.AppendLine("  exit /b 1");
+        sb.AppendLine(")");
+        sb.AppendLine("start \"Athenaeum-Server\" /min \"%~dp0server\\athenaeum-server.exe\"");
+        sb.AppendLine("ping -n 3 127.0.0.1 >nul");
+        sb.AppendLine("start \"\" \"%~dp0app\\athenaeum-app.exe\"");
+        return sb.ToString();
+    }
+
     static string Hexen(byte[] b)
     {
         var sb = new StringBuilder();
@@ -724,6 +743,28 @@ static class AthenaeumSetup
                 }
             }
         }
+        // Icons und Launcher in die Installation: das Kuerzel zeigt auf den
+        // Launcher (startet den Server mit), das Icon kommt aus dem Bundle
+        // oder aus den eingebetteten Ressourcen.
+        string iconZiel = Path.Combine(zielAth, "icons");
+        foreach (string ic in new[] { "icon.ico", "icon.png" })
+        {
+            string q = Path.Combine(bundle, "icons", ic);
+            string z = Path.Combine(iconZiel, ic);
+            if (File.Exists(q)) { File.Copy(q, z, true); }
+            else
+            {
+                byte[] dat = Resource("athenaeum-" + ic);
+                if (dat != null) File.WriteAllBytes(z, dat);
+            }
+        }
+        string launcher = Path.Combine(zielAth, "Athenaeum-Start.cmd");
+        if (!File.Exists(launcher))
+        {
+            string qCmd = Path.Combine(bundle, "Athenaeum-Start.cmd");
+            if (File.Exists(qCmd)) File.Copy(qCmd, launcher, true);
+            else File.WriteAllText(launcher, LauncherText(), new UTF8Encoding(false));
+        }
         string knpfad = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Athenaeum.lnk");
         Log(Format("log_verknuepfung", knpfad));
         try
@@ -731,8 +772,8 @@ static class AthenaeumSetup
             Type wsTyp = Type.GetTypeFromProgID("WScript.Shell");
             dynamic ws = Activator.CreateInstance(wsTyp);
             dynamic lnk = ws.CreateShortcut(knpfad);
-            lnk.TargetPath = Path.Combine(zielAth, "app", "athenaeum-app.exe");
-            lnk.WorkingDirectory = Path.Combine(zielAth, "app");
+            lnk.TargetPath = launcher;
+            lnk.WorkingDirectory = zielAth;
             lnk.IconLocation = Path.Combine(zielAth, "icons", "icon.ico");
             lnk.Save();
         }

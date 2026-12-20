@@ -33,7 +33,9 @@ $app_exe = Join-Path $repo "apps\athenaeum-app\src-tauri\target\release\athenaeu
 # PowerShell nicht auswerten, csc bekaeme dann Muell.
 $outExe = Join-Path $ziel "installer\installer-athenaeum.exe"
 $srcCs = Join-Path $hier "installer-athenaeum.cs"
-& $csc /nologo /target:winexe ('/out:' + $outExe) /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll ('/resource:' + $server_exe + ',athenaeum-server.exe') ('/resource:' + $app_exe + ',athenaeum-app.exe') $srcCs | Out-Null
+$ico = Join-Path $repo "apps\athenaeum-app\src-tauri\icons\icon.ico"
+$png = Join-Path $repo "crates\athenaeum-server\ui\icon.png"
+& $csc /nologo /target:winexe ('/out:' + $outExe) /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll ('/resource:' + $server_exe + ',athenaeum-server.exe') ('/resource:' + $app_exe + ',athenaeum-app.exe') ('/resource:' + $ico + ',athenaeum-icon.ico') ('/resource:' + $png + ',athenaeum-icon.png') $srcCs | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "csc-Compile fehlgeschlagen (Exit $LASTEXITCODE)" }
 $cmdText = @"
 @echo off

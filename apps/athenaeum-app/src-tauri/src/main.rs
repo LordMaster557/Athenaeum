@@ -526,6 +526,18 @@ fn server_url() -> String {
             })
         })
         .filter(|v| !v.is_empty())
+        .or_else(|| {
+            // Layout-Fallback: steht ein Server direkt neben der App
+            // (installierte Instanz oder Portable), dann ist der lokale
+            // Server gemeint - nicht der Pi.
+            let exe = std::env::current_exe().ok()?;
+            let neben = exe.parent()?.parent()?.join("server").join("athenaeum-server.exe");
+            if neben.exists() {
+                Some("http://127.0.0.1:8420".to_string())
+            } else {
+                None
+            }
+        })
         .unwrap_or_else(|| "http://192.0.2.10:8420".to_string())
 }
 
