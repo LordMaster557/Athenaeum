@@ -58,7 +58,7 @@ wo es hingehört und wie es mit anderem zusammenhängt.
 - [ ] K: User-Dokus ansprechend aufbereiten (die App-Hilfe zeigt aktuell
       Plain-Text-Snapshots) und anschließend deutsche Übersetzung,
       Wortfindung und Grammatik durchgehen (User-Wunsch, 20.12.)
-- [x] M: Master-Passwort-Konzept und Migrations-Buendel gebaut (20.12.):
+- [x] M: Master-Passwort-Konzept und Migrations-Bündel gebaut (20.12.):
       Server-Kern (setzen/entsperren/aendern, Blob statt Klartext), App-Seite
       „Sicherheit" mit Ampel und DPAPI-Hinterlegung, Sync-/Restore-Kette
       entsperrt sich über master.bin, Umzugs-Buendel als Skripte und

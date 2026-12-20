@@ -7,16 +7,16 @@ der Nutzer noch treffen muss.
 ## Was schon steht (Grounding für den Installer)
 
 - **Server:** Workspace (`athenaeum-core`, `athenaeum-server`,
-  `athenaeum-runner`) baut auf Linux und Windows; auf dem Pi laeuft er als
+  `athenaeum-runner`) baut auf Linux und Windows; auf dem Pi läuft er als
   systemd-Dienst `athenaeum` mit Daten-Ordner `/srv/athenaeum/daten`.
 - **App:** Tauri-Windows-App mit eingebetteter Server-UI, Runner im
   Prozess, lokalen Masken (Backup, Migration, Sicherheit, Hilfe) und
-  nativen Dialogen; laeuft portabel aus jedem Programm-Ordner.
+  nativen Dialogen; läuft portabel aus jedem Programm-Ordner.
 - **Config-Modell:** Basis-Config `athenaeum.toml` plus maschinelle
-  `athenaeum-lokal.toml` (gewinnt); PC-Config `scripts/backup.toml` fuer
-  den Planer; Geheimnisseuebernahme ueber DPAPI (`master.bin`,
+  `athenaeum-lokal.toml` (gewinnt); PC-Config `scripts/backup.toml` für
+  den Planer; Geheimnisse-Übernahme über DPAPI (`master.bin`,
   `backup-secret.bin`) pro Maschine.
-- **Migration:** Buendel-Export/-Import als verschlüsselte Kapsel; damit
+- **Migration:** Bündel-Export/-Import als verschlüsselte Kapsel; damit
   koennte ein Installer auch einen Umzug abdecken.
 - **Sicherheit:** Master-Passwort-Kern mit Blob statt Klartext; der
  Installer bietet nur den ersten Start-Führer an (Sicherheits-Seite).
@@ -25,11 +25,11 @@ der Nutzer noch treffen muss.
 
 ## Was der Installer abnehmen muss
 
-1. **Daten-Ordner waehlen** mit plattformbasiertem Vorschlag:
+1. **Daten-Ordner wählen** mit plattformbasiertem Vorschlag:
    Windows `%LOCALAPPDATA%\Athenaeum\daten`, Linux-Dienst
    `/srv/athenaeum/daten`, Linux-Desktop `~/.local/share/athenaeum`;
    Bibliothek und Mail-Ablage per Selbsterkennung daraus ableiten
-   (Roadmap L); Projekt-Pfade nur ueber explizite Config.
+   (Roadmap L); Projekt-Pfade nur über explizite Config.
 2. **Werkzeug-Pruefung:** tesseract (+`deu`), poppler (`pdftoppm`), qpdf,
    sane-airscan (Linux), optional libreoffice und ollama – fehlen melden,
    nicht heimlich installieren.
@@ -42,7 +42,7 @@ der Nutzer noch treffen muss.
 5. **Erststart-Fuehrung:** Server-Erreichbarkeit pruefen (App-Config),
    Runner-Registrierung, Hinweis auf Backup-Planer und Sicherheits-Seite.
 6. **Portable Variante:** Reine Ordner-Kopie ohne Registry-Zwang; der
-   Installer bietet an, genau das zu tun (Ordner waehlen, Entpacken,
+   Installer bietet an, genau das zu tun (Ordner wählen, Entpacken,
    Verknuepfung optional).
 
 ## Entscheidungen (20.12., Nutzer)
@@ -67,7 +67,7 @@ der Nutzer noch treffen muss.
 
 **Portable (Grundform):** Ein Ordner mit allem: App, Server-Binary,
 Skripte, optionale Werkzeuge und dem Erststart-Programm zum Nachziehen
-und Konfigurieren. Ohne Registry-Zwang; Daten-Ordner waehlbar.
+und Konfigurieren. Ohne Registry-Zwang; Daten-Ordner wählbar.
 
 ## Abgleich gegen den Bestand (vor dem Bauen)
 
@@ -83,7 +83,7 @@ und Konfigurieren. Ohne Registry-Zwang; Daten-Ordner waehlbar.
   Hinweise mit. Größe: grob 100–200 MB – als wählbare Spalte
   „Werkzeuge mitbringen" anbieten.
 - **Ollama/Qwen auf Wunsch:** Laedt beim Installieren GB-Wege; der
-  Installer muss Groesse und Stopp-Möglichkeit zeigen (Abbrechen =
+  Installer muss Größe und Stopp-Möglichkeit zeigen (Abbrechen =
   Teil-Download raeumen).
 - **GitHub als Update-Quelle:** Platzhalter-Repo existiert noch nicht
   oeffentlich; bis dahin zeigt der Pruef-Knopf „Keine oeffentliche
@@ -101,9 +101,9 @@ Der Installer kann auf Wunsch auch einen Pi aus fern einrichten:
 
 1. **Verbindung:** Host, Benutzer und SSH-Schlüssel (oder Passwort) werden
    je Lauf eingegeben – niemals dauerhaft gespeichert; Schlüssel laufen
-   ueber den Agenten.
+   über den Agenten.
 2. **Routine:** derselbe bewaehrte Pfad wie das bisherige Deploy: Archiv
-   uebertragen, auf dem Pi mit Rust bauen (`cargo build --release`),
+   übertragen, auf dem Pi mit Rust bauen (`cargo build --release`),
    systemd-Unit registrieren, Dienst starten. Spaeter optional vorgebaute
    aarch64-Binaeries, um die Bauzeit auf dem Pi zu sparen.
 3. **Voraussetzungen, die der Installer prueft und meldet:** Pi OS 64 Bit
@@ -147,7 +147,7 @@ URL der Original-Repo je Posten.
 - **Erststart-Programm:** skriptbasierter Launcher (kein eigenes Binary):
   Server verdeckt starten, auf den Port warten, App zeigt auf 127.0.0.1;
   die Maschinen-Config schreibt nur der erste Lauf.
-- **Mail-Runner nur Windows/Thunderbird:** auf Linux-Portables laeuft der
+- **Mail-Runner nur Windows/Thunderbird:** auf Linux-Portables läuft der
   IMAP-Weg statt des mbox-Readers – in der Doku nennen. Im Portable-
   Ordner (Windows) ist der Runner selbstverstaendlich mit dabei
   (Nutzer-Wunsch 20.12.); Thunderbird bleibt Voraussetzung.
@@ -163,7 +163,7 @@ URL der Original-Repo je Posten.
 
 ## Markenbild und Skript-Sichtbarkeit
 
-- **Icon und Schrift ueberall:** Die Eule (`icon.png`, `icon-tray.png`,
+- **Icon und Schrift überall:** Die Eule (`icon.png`, `icon-tray.png`,
   `icon.ico`) ist das Gesicht von Installer, Verknuepfungen, Tray und
   App; die Markenschriften EB Garamond (Schulzeile) und Inter (Fliess-
   text) liegen bereits im Repo (`ui/ebgaramond.woff2`, `ui/inter.woff2`)
@@ -171,7 +171,7 @@ URL der Original-Repo je Posten.
   Farbpalette (Pflaume/Gold) mit; wo eine Technik eine Schrift einbettet,
   tut sie das, sonst faellt sie wuerdevoll zurueck.
 - **Skripte sichtbar:** Was der Installer ausloest (Nachziehen,
-  Konfigurieren, Prüfen), laeuft in sichtbaren Konsolen-Fenstern mit
+  Konfigurieren, Prüfen), läuft in sichtbaren Konsolen-Fenstern mit
   Live-Ausgabe und schreibt zusaetzlich ein Log-File – keine verdeckten
   Fenster, keine stille Arbeit. Transparenz ist Vertrauensfrage.
 - **Doku nach Verifikation:** ReadMe, Anleitungen und die Doku-Strecke

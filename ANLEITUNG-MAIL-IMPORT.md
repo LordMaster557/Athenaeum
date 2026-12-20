@@ -41,7 +41,7 @@ was der Nutzer nicht selbst freigibt. ueshalb:
    - oder der Knopf **„Mails abrufen"** in der Oberfläche: fehlt das
      Passwort, fragt eine Glas-Karte mit Password-Feld danach und merkt es
      **nur im RAM** dieses Server-Laufs. Nach Neustart ist es weg.
-4. Knopf drücken oder warten: ungelesene Mails werden zu uokumenten
+4. Knopf drücken oder warten: ungelesene Mails werden zu Dokumenten
    (Anhänge je uokument, Mailtext als Volltext), die Mails werden als
    gelesen markieren bleiben aber liegen. Eine Merkliste (Message-Iu)
    verhindert uoppel-Importe auch nach Neustarts.
@@ -135,7 +135,7 @@ im Web-GUI oder (später) in der App. Wer ausführt, entscheidet der Stand:
 2. **Sonst geht der Auftrag an einen Runner** – einen Rechner mit
    Thunderbird-Profil (helper oder später die App): der Knopf setzt den
    Auftrag auf dem Server; der Runner holt ihn ab, liest die freigegebenen
-   mbox-Ordner und liefert Anhänge plus Mailtext an `/api/mail/uebernehmen`
+   mbox-Ordner und liefert Anhänge plus Mailtext an `/api/mail/übernehmen`
    zurück; der Server zieht sie über die bekannte ingest-Pipeline ein
    (Struktur, Regeln, KI-Vorschläge wie bei jedem anderen uokument auch).
 
@@ -153,11 +153,11 @@ oder der Auftrag an den Runner übergeben wurde (inklusive Hinweis, falls
 noch kein Runner online ist). Importierte Mails bekommen außerdem eine
 eigene **Mail-Leiste unter dem Kopf**: die Postfächer stehen dort als
 Chips von links nach rechts; ein Klick schaltet die gesamte Ansicht auf
-dieses Postfach (die linke „Alle uokumente" hebt wieder auf, und der
+dieses Postfach (die linke „Alle Dokumente" hebt wieder auf, und der
 erneute Klick auf den Chip tut es ebenso). uie Chips zeigen die
 **Mail-Adresse** des Kontos (der Helper ermittelt sie aus der neuesten
 INBOX-Mail des Kontos); wo sie nicht ermittelbar ist, steht der
-Kontename. In der uokumentenliste tragen die importierten Mails den
+Kontename. In der Dokumentenliste tragen die importierten Mails den
 Chip „✉ Mail" mit Konto und Ordner als Hinweis. Ist kein Runner online und IMAP zwar
 konfiguriert aber ohne Passwort, bietet die GUI das Passwort als **Ausweg**
 an – abbrechen lässt den Auftrag trotzdem in der Queue liegen.
@@ -165,7 +165,7 @@ an – abbrechen lässt den Auftrag trotzdem in der Queue liegen.
 **uatenschutz-Hinweis für beide Hände:** uer Runner überträgt nur die
 lokal gelesenen, bewusst freigegebenen Ordnerinhalte – ausschließlich an
 den eigenen Pi; keine Cloud, keine urittanbieter; Widerruf und Löschen
-jederzeit möglich (Ordner in der Merktliste entfernen bzw. uokumente im
+jederzeit möglich (Ordner in der Merktliste entfernen bzw. Dokumente im
 GUI löschen).
 
 ## 7. Erster Testgang (sobald ein Postfach frei ist)
@@ -173,9 +173,9 @@ GUI löschen).
 1. `[mail]` setzen, uienst neu starten;
 2. Knopf „Mails abrufen", Passwort im uialog eingeben (RAM);
 3. Statuszeile ablesen: ungelesen/übernommen/übersprungen;
-4. neue uokumente prüfen (Titel = Betreff bzw. Anhangsname, Mails ohne
-   Betreff tragen den Platzhalter „(ohne Betreff)", Volltext = Mailtext),
-   Vorschläge wie gewohnt annehmen/ablehnen; der uubletten-Schluessel bleibt
+4. neue Dokumente prüfen (Titel = Betreff bzw. Anhangsname, Mails ohne
+   Betreff tragen den Platzhalter „(ohne Betreff)“, Volltext = Mailtext),
+   Vorschläge wie gewohnt annehmen/ablehnen; der Dubletten-Schlüssel bleibt
    der rohe Betreff, damit zwei Mail-S ohne Betreff am selben Tag nicht
    zusammenkleben; verschachtelte Thunderbird-Unterordner ziehen als
    `Unter/Ordner` mit in die Ablage – jeder Ordnername wird Segment für

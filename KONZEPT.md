@@ -176,7 +176,7 @@ explizitem Opt-in pro Konto/Ordner und deutlichem Datenschutzhinweis |
 
 - Mail-Weg komplett: Queue-Knopf + Thunderbird-Runner, Voll-Import (Pi 116 /
   lokal 121 Mails), sha256-Dedup ohne Dubletten; Ablage der Mails unter
-  `mail_pfad` getrennt von der Bibliothek; die Struktur-Routine ueberspringt
+  `mail_pfad` getrennt von der Bibliothek; die Struktur-Routine überspringt
   Mail-Dokumente bewusst.
 - Mails-Navigation: Konten-Leiste mit Adress-Chips und goldnem Trenner,
   kontextabhaengige Ordner-Sidebar, nach Ordnern gruppierte Liste.
