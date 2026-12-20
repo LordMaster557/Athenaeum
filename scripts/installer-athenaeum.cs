@@ -207,7 +207,7 @@ static class AthenaeumSetup
         return v ?? k;
     }
 
-    static string Format(string k, object a)
+    static string Format(string k, params object[] a)
     {
         return string.Format(T(k), a);
     }
@@ -287,7 +287,7 @@ static class AthenaeumSetup
         comboSprache.Size = new Size(160, 28);
         comboSprache.DropDownStyle = ComboBoxStyle.DropDownList;
         comboSprache.Items.AddRange(new object[] { "Deutsch", "English", "中文", "日本語" });
-        comboSprache.SelectedIndex = new[] { "de", "en", "zh", "ja" }.IndexOf(lang);
+        comboSprache.SelectedIndex = Array.IndexOf(new[] { "de", "en", "zh", "ja" }, lang);
         comboSprache.SelectedIndexChanged += delegate {
             lang = new[] { "de", "en", "zh", "ja" }[comboSprache.SelectedIndex];
             Zeichne();
@@ -524,7 +524,7 @@ static class AthenaeumSetup
         knAbbrechen = new Button();
         knAbbrechen.Location = new Point(510, 576);
         knAbbrechen.Size = new Size(120, 32);
-        foreach (Control c in new Control[] { knZurueck, knWeiter, knAbbrechen })
+        foreach (Button c in new Button[] { knZurueck, knWeiter, knAbbrechen })
         {
             c.FlatStyle = FlatStyle.Flat;
             c.FlatAppearance.BorderColor = Gold;

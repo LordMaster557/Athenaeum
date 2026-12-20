@@ -29,7 +29,11 @@ if (-not (Test-Path $csc)) { throw "csc.exe nicht gefunden: $csc" }
 # standalone - auch ohne Bundle daneben installierbar.
 $server_exe = Join-Path $repo "target\release\athenaeum-server.exe"
 $app_exe = Join-Path $repo "apps\athenaeum-app\src-tauri\target\release\athenaeum-app.exe"
-& $csc /nologo /target:winexe /out:(Join-Path $ziel "installer\installer-athenaeum.exe") /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll /resource:$server_exe,athenaeum-server.exe /resource:$app_exe,athenaeum-app.exe (Join-Path $hier "installer-athenaeum.cs") | Out-Null
+# Alle Argumente als fertige Strings: Klammern in Argument-Mode wuerde
+# PowerShell nicht auswerten, csc bekaeme dann Muell.
+$outExe = Join-Path $ziel "installer\installer-athenaeum.exe"
+$srcCs = Join-Path $hier "installer-athenaeum.cs"
+& $csc /nologo /target:winexe ('/out:' + $outExe) /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll ('/resource:' + $server_exe + ',athenaeum-server.exe') ('/resource:' + $app_exe + ',athenaeum-app.exe') $srcCs | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "csc-Compile fehlgeschlagen (Exit $LASTEXITCODE)" }
 $cmdText = @"
 @echo off
