@@ -611,11 +611,11 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
     </section>
     <div class="dokbereich">
       <section class="karte" id="liste-karte">
-        <h2>Dokumente</h2>
+        <h2 data-i18n="ui_dokumente">Dokumente</h2>
         <div id="liste"></div>
       </section>
       <section class="karte" id="detail-karte" hidden>
-        <h2 id="detail-titel">Vorschau</h2>
+        <h2 id="detail-titel" data-i18n="ui_vorschau">Vorschau</h2>
         <div id="detail-inhalt"></div>
         <div id="detail-fuss"></div>
       </section>
@@ -679,13 +679,13 @@ async function aktualisieren(){
     // Ordner aus den Dokumenten plus die vom Runner gemeldete Struktur –
     // so zeigt das Konto auch vor dem ersten Import seine Ordner.
     const gemeldet = (dok.mail_ordner||[]).filter(o=>o.konto===mailKontoFilter).map(o=>o.ordner);
-    const ordner = [...new Set([...dieses.map(d=>d.mail_ordner||'(ohne Ordner)'), ...gemeldet])].sort();
+    const ordner = [...new Set([...dieses.map(d=>d.mail_ordner||t("ui_ohne_ordner")), ...gemeldet])].sort();
     document.getElementById('nav-bereiche').innerHTML =
-      `<div class="navitem ${mailOrdnerFilter===null?'aktiv':''}" onclick="filterOrdner(null)"><span>Alle Ordner</span><span class="zahl">${dieses.length}</span></div>` +
+      `<div class="navitem ${mailOrdnerFilter===null?'aktiv':''}" onclick="filterOrdner(null)"><span>${t("ui_alle_ordner")}</span><span class="zahl">${dieses.length}</span></div>` +
       (ordner.length ? ordner.map(o => {
-        const n = dieses.filter(d=>(d.mail_ordner||'(ohne Ordner)')===o).length;
+        const n = dieses.filter(d=>(d.mail_ordner||t("ui_ohne_ordner"))===o).length;
         return `<div class="navitem ${mailOrdnerFilter===o?'aktiv':''}" onclick="filterOrdner('${o.replace(/'/g,'')}')"><span>${fluchter(o)}</span><span class="zahl">${n}</span></div>`;
-      }).join('') : '<div class="leer">Keine Ordner mit Dokumenten.</div>');
+      }).join('') : '<div class="leer">');
   } else {
     kopfBereiche.textContent = 'Bereiche';
     verwaltungKnopf.hidden = false;
@@ -717,23 +717,23 @@ async function aktualisieren(){
     (aktuellerTyp===null || d.typ_id===aktuellerTyp) &&
     (tagName===null || (d.tags||'').split(',').includes(tagName)) &&
     (mailKontoFilter===null || (d.herkunft==='mail' && (d.mail_konto||'thunderbird')===mailKontoFilter)) &&
-    (mailOrdnerFilter===null || (d.mail_ordner||'(ohne Ordner)')===mailOrdnerFilter));
+    (mailOrdnerFilter===null || (d.mail_ordner||t("ui_ohne_ordner"))===mailOrdnerFilter));
   const zeile = d => `
     <div class="dok waehlbar ${d.id===gewaehlteId?'aktiv':''}" onclick="oeffnen(${d.id})">
       <div><div class="t">${fluchter(d.titel)}</div>
-        <div class="m">${fluchter(d.angelegt)} · ${d.text_laenge} Zeichen${d.typ?' · '+fluchter(d.typ):''}</div>
+        <div class="m">${fluchter(d.angelegt)} · ${d.text_laenge} ${t("ui_zeichen")}${d.typ?' · '+fluchter(d.typ):''}</div>
         ${((d.tags||'').split(',').filter(Boolean).length || d.herkunft==='mail') ? '<div class="chip-zeile">'+(d.herkunft==='mail'?`<span class="chip" title="Aus dem Mail-Import${d.mail_konto?' · '+fluchter(d.mail_konto):''}${d.mail_ordner?' · '+fluchter(d.mail_ordner):''}">✉ Mail</span>`:'')+(d.tags||'').split(',').filter(Boolean).map(n=>`<span class="chip">${fluchter(n)}</span>`).join('')+'</div>' : ''}</div>
       <div class="m">${d.sha256.slice(0,8)}…</div>
     </div>`;
   // Im Mail-Kontext gruppiert die Liste nach den Ordnern des Kontos
   // (Anhänge inklusive), alphabetisch und mit Zählern – Ordnung vor Chaos.
   document.getElementById('liste').innerHTML = !list.length
-    ? '<div class="leer">Keine Dokumente in dieser Ansicht. 📄</div>'
+    ? '<div class="leer">'
     : mailKontoFilter===null
       ? list.map(zeile).join('')
-      : [...new Set(list.map(d=>d.mail_ordner||'(ohne Ordner)'))].sort().map(o =>
-          `<div class="navkopf" style="margin:12px 6px 6px">${fluchter(o)} · ${list.filter(d=>(d.mail_ordner||'(ohne Ordner)')===o).length}</div>` +
-          list.filter(d=>(d.mail_ordner||'(ohne Ordner)')===o).map(zeile).join('')
+      : [...new Set(list.map(d=>d.mail_ordner||t("ui_ohne_ordner")))].sort().map(o =>
+          `<div class="navkopf" style="margin:12px 6px 6px">${fluchter(o)} · ${list.filter(d=>(d.mail_ordner||t("ui_ohne_ordner"))===o).length}</div>` +
+          list.filter(d=>(d.mail_ordner||t("ui_ohne_ordner"))===o).map(zeile).join('')
         ).join('');
 
   // Vorschläge der Auto-Regeln: Karte ein/aus, Buttons zum Annehmen/Ablehnen.
@@ -750,7 +750,7 @@ async function aktualisieren(){
     const was = [typName ? 'Typ '+typName : null].concat(bNamen).filter(Boolean).join(' · ') || '—';
     return `<div class="dok"><div>
       <div class="t" style="cursor:pointer" title="Vorschau öffnen" onclick="oeffnen(${s.dokument_id})">${fluchter(s.titel)}</div>
-      <div class="m">Vorschlag: ${fluchter(was)} · Stichworte: ${fluchter(s.begruendung)}</div>
+      <div class="m">${t("ui_vorschlag")} ${fluchter(was)} · ${t("stichworte")}: ${fluchter(s.begruendung)}</div>
     </div>
     <div class="dok-aktionen">
       <button onclick="vorschlagAnnehmen(${s.id})">${t("annehmen")}</button>
@@ -870,7 +870,7 @@ async function oeffnen(id){
   document.getElementById('detail-karte').scrollIntoView({behavior:'smooth', block:'start'});
   document.getElementById('detail-titel').innerHTML = 'Vorschau: ' + fluchter(d.titel)
     + ' <button class="chip" style="margin-left:8px" title="Dokument umbenennen" onclick="dokumentUmbenennen(' + id + ')">✎</button>';
-  const optionen = ['<option value="">— kein Typ —</option>'].concat(
+  const optionen = ['<option value="">'].concat(
     typenCache.map(t => `<option value="${t.id}" ${d.typ_id===t.id?'selected':''}>${fluchter(t.name)}</option>`)).join('');
   const inhalt = d.inhalt || '';
   const hatBereich = tid => (d.bereiche||[]).some(b=>b.id===tid);
@@ -1093,7 +1093,7 @@ function eingabeDialog(titel, startwert, okText, feldtyp){
       '<input type="' + (feldtyp || 'text') + '" class="dialog-feld" value="' + fluchter(startwert || '') + '">' +
       '<div class="dialog-zeile">' +
       '<button class="dialog-ok">' + fluchter(okText || 'OK') + '</button>' +
-      '<button class="dialog-abbrechen">Abbrechen</button>' +
+      '<button class="dialog-abbrechen">' +
       '</div></div>';
     document.body.appendChild(overlay);
     const feld = overlay.querySelector('.dialog-feld');
@@ -1132,11 +1132,11 @@ function bestaetigung(frage, okText){
     overlay.className = 'dialog-overlay';
     overlay.innerHTML =
       '<div class="dialog-karte" role="dialog" aria-modal="true">' +
-      '<div class="dialog-titel">Wirklich ' + fluchter((okText || 'Löschen').toLowerCase()) + '?</div>' +
+      '<div class="dialog-titel">Wirklich ' + fluchter((okText || t("ui_loeschen")).toLowerCase()) + '?</div>' +
       '<div class="dialog-text">' + fluchter(frage) + '</div>' +
       '<div class="dialog-zeile">' +
-      '<button class="dialog-ok gefahr">' + fluchter(okText || 'Löschen') + '</button>' +
-      '<button class="dialog-abbrechen">Abbrechen</button>' +
+      '<button class="dialog-ok gefahr">' + fluchter(okText || t("ui_loeschen")) + '</button>' +
+      '<button class="dialog-abbrechen">' +
       '</div></div>';
     document.body.appendChild(overlay);
     const beenden = (wert)=>{ overlay.remove(); resolve(wert); };
