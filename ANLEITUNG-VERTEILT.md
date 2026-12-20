@@ -27,7 +27,7 @@ Aufgaben und seine Config. Unser heimisches Setup ist das Musterbeispiel.
 - Pi ↔ PC (KI): Ollama Hauptquelle auf dem PC, Pi als Fallback – umschaltbar
   über `[ki] basis_url` ohne Neu-Build.
 
-## Config-Verteilung (wer owns was)
+## Config-Verteilung (wem gehört was)
 
 - **Server-Config** (`athenaeum.toml` + `athenaeum-lokal.toml` im
   Daten-Ordner): Scan, Mail-Ablage, Backup-Zeitplan und -Ziel, KI-URLs.
@@ -40,7 +40,7 @@ Aufgaben und seine Config. Unser heimisches Setup ist das Musterbeispiel.
 
 - Nur das Ziel-Verzeichnis der Sicherung gehört dem Job; der Server schreibt
   nie zurück.
-- Jeder Stück darf ausfallen, ohne die anderen zu brechen: ohne Runner
+- Jedes Stück darf ausfallen, ohne die anderen zu brechen: ohne Runner
   bleiben Mails in der Queue liegen, ohne PC-Job bleibt das Ziel alt, ohne
   PC-Ollama antwortet der Pi langsamer.
 - Updates einzeln einspielen (Server neu bauen/neu starten; App neu bauen;

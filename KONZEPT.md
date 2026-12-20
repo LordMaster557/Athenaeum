@@ -44,7 +44,7 @@ Stand: 17.12.2026 – Konzept v0.1
    - **Upload** über Web-UI / API (Drag & Drop).
    - **Watch-Ordner**: Ordnerüberwachung, neuer Rein → Pipeline.
    - **Scanner (HP OfficeJet)**:
-     - Variante A (einfach, sofort): „Scan → Netzwerkordner“ auf dem Drucker in einen Watch-Ordner; der Drucker kann dasmeist direkt (SMB/FTP).
+     - Variante A (einfach, sofort): „Scan → Netzwerkordner“ auf dem Drucker in einen Watch-Ordner; der Drucker kann das meist direkt (SMB/FTP).
      - Variante B (später, Windows-Client): Anbindung über WIA/eScan direkt am PC, Push zur API.
    - **Mail-Import**: IMAP-Abruf (nur lokale/interne Postfächer), Anhänge → Pipeline.
 
@@ -116,7 +116,7 @@ explizitem Opt-in pro Konto/Ordner und deutlichem Datenschutzhinweis |
 - **Ollama-Hauptinstanz: Jellyfin-Server 192.0.2.20** (Windows, Ryzen 2700X,
   32 GB RAM, CPU-Inferenz, qwen2.5:7b; Autostart via geplante Aufgabe,
   `OLLAMA_HOST=0.0.0.0` fürs LAN). Der Pi ist der **Fallback** (systemd,
-  qwen2.5:1.5b). Die Athenaeum-Config `[ai]` regnet die Reihenfolge:
+  qwen2.5:1.5b). Die Athenaeum-Config `[ai]` regelt die Reihenfolge:
   erst Hauptinstanz, dann Fallback – beide immer nur Vorschläge.
 - Deployment auf dem Pi: `athenaeum-server` als **systemd-Dienst** mit eigenem Benutzer,
   Datenordner unter `/srv/athenaeum` (oder auf einer angebundenen Platte).
@@ -126,7 +126,7 @@ explizitem Opt-in pro Konto/Ordner und deutlichem Datenschutzhinweis |
 ## 7. Offene Punkte
 
 - Erledigt 18.12.: OfficeJet-Scan per eSCL-Pull (sane-airscan auf dem Pi) –
-  kein SMB/FTP auf dem Drucker nötig; Kooldown-Retries + staging + Fehler-Log.
+  kein SMB/FTP auf dem Drucker nötig; Cooldown-Retries + staging + Fehler-Log.
 - Erledigt 18.12.: kein Paperless-Import nötig – die 201 Dokumente kamen direkt
   aus dem P:\-Ordner (sha256-verifiziert).
 - Erledigt 18.12.: Web-Zugriff zunächst LAN-only; extern erst mit Auth + TLS.
@@ -136,7 +136,7 @@ explizitem Opt-in pro Konto/Ordner und deutlichem Datenschutzhinweis |
   via optionalem LibreOffice-headless; Integritäts-Endpunkt `/api/integritaet`.
 - Erledigt 19.12.: Backup-Rollen config-gesteuert (`backup.toml`: `taeglich`,
   `bei_anmeldung`, `zeit`, `ziel`); Jellyfin als Tages-Runner, dieser PC nur
-  Logon-Trigger; Task-Planer-Aufträge genative mit Wake/Nachholen; Plan-Skript
+  Logon-Trigger; Task-Planer-Aufträge nativ mit Wake/Nachholen; Plan-Skript
   legt/entfernt die Aufträge je Rolle.
 - Offen: Backup-/Logon-Backup als **Option im Installer und in den
   App-Optionen**: Wer bei der Installation das Logon-Backup möchte, aktiviert
@@ -178,8 +178,8 @@ explizitem Opt-in pro Konto/Ordner und deutlichem Datenschutzhinweis |
   lokal 121 Mails), sha256-Dedup ohne Dubletten; Ablage der Mails unter
   `mail_pfad` getrennt von der Bibliothek; die Struktur-Routine überspringt
   Mail-Dokumente bewusst.
-- Mails-Navigation: Konten-Leiste mit Adress-Chips und goldnem Trenner,
-  kontextabhaengige Ordner-Sidebar, nach Ordnern gruppierte Liste.
+- Mails-Navigation: Konten-Leiste mit Adress-Chips und goldenem Trenner,
+  kontextabhängige Ordner-Sidebar, nach Ordnern gruppierte Liste.
 - Adress-Ermittlung aus den Mbox-Inhalten dokumentiert
   (ADRESSEN-ERMITTLUNG.md, inklusive Outlook-Wege für Nachbauer).
 - Entwicklungsphase: die lokalen Projektordner sind die Arbeitsablage

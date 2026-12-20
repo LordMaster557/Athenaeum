@@ -13,7 +13,7 @@ Stand 20.12.2026. Gehört zu Konfiguration → Backup und Konfiguration → Sich
    optional das Archiv (AES-256-CBC + HMAC-SHA256, Encrypt-then-MAC;
    Schlüssel aus PBKDF2-SHA256 über das Passwort und einen Zufalls-Salt) und
    legt es im Ziel-Ordner ab. Die Aufbewahrung hält die zuletzt
-   eingestellten Anzahl Sätze und räumt ältere weg.
+   eingestellte Anzahl an Sätzen und räumt ältere weg.
 3. **Der Wiederherstellungs-Helfer** (`scripts/backup-restore.ps1`): prüft
    zuerst die MAC (Passwort falsch oder Datei beschädigt?), dann den
    sha256-Beileger, entpackt dann in den gewählten Ordner. Ohne
@@ -46,7 +46,7 @@ hinter einem Master-Passwort (siehe `ANLEITUNG-SICHERHEIT.md`), dann:
 1. Ziel-Ordner wählen (frisch oder ein Test-Ordner!).
 2. Datei wählen (`.tar.enc` oder `.tar`), Passwort nur wenn nötig.
 3. Prüfen: MAC, dann Hash, dann Entpacken – jede Stufe meldet sich.
-4. Auf dem Server zeigt der Daten-Ordner afterward den frisch
+4. Auf dem Server zeigt der Daten-Ordner danach den frisch
    wiederhergestellten Stand; die Config reist im Archiv mit.
 
 ## Umzug auf eine neue Maschine

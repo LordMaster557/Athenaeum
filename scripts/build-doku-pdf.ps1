@@ -11,7 +11,7 @@ $ziel_pdf = Join-Path $ziel_ordner "Doku-Check.pdf"
 $html_pfad = Join-Path $env:TEMP "athenaeum-doku-check.html"
 
 $dokumente = @(
-    "README.md", "IDEEN.md", "KONZEPT.md", "UI-VERTRAG.md", "ADRESSEN-ERMITTLUNG.md",
+    "README.md", "IDEEN.md", "KONZEPT.md", "UI-VERTRAG.md", "BEDIENUNG.md", "ADRESSEN-ERMITTLUNG.md",
     "ANLEITUNG-GRUNDOPERATION.md", "ANLEITUNG-SCANNER.md", "ANLEITUNG-MAIL-IMPORT.md",
     "ANLEITUNG-BACKUP.md", "ANLEITUNG-SICHERHEIT.md", "ANLEITUNG-PDF-WERKZEUGE.md",
     "ANLEITUNG-INSTALLATION.md", "ANLEITUNG-RASPI.md", "ANLEITUNG-VERTEILT.md",

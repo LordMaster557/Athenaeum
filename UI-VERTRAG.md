@@ -9,7 +9,7 @@ Verabschiedet am 19.12.2026 nach mehreren Gestaltungs- und Layout-Runden.
 
 - Glas-Karten auf dunklem Grund (Plum-Nacht), Akzent in Gold (`--akzent`),
   Haarlinien-Ränder, dezenter Licht-Sweep (`glas-lauf`) auf Karten und Kopf
-- Sekundäre Aktionen als Mini-Chips/Icon-Knöpfe (`button.mini`), destructive
+- Sekundäre Aktionen als Mini-Chips/Icon-Knöpfe (`button.mini`), destruktive
   Aktionen als `gefahr`-Knöpfe, ruhige Aktionen als `sekundaer`
 - Sichtbarer Fokus (`:focus-visible`), Auswahl Hervorhebung (`::selection`),
   schmale, gold angedeutete Scrollbalken
@@ -35,7 +35,7 @@ grep nach `confirm(` liefert nur Kommentare).
   eigenen Scrollbalken, sobald die Liste länger als der Raum ist;
   Verwalten-Modus mit Mini-Icon-Köpfen (✎  ⇆ ✕)
 - **Vorschläge-Karte:** wächst mit dem Inhalt, **bewusst ohne inneren
-  Scrollbalken** (Fehlerhistorie 19.12.: aufpopfender/verschwindender Balken
+  Scrollbalken** (Fehlerhistorie 19.12.: aufpoppender/verschwindender Balken
   beim Hovern); höchstens vier Vorschläge stehen inline, der Rest wartet
   hinter „Alle … zeigen"/„Weniger zeigen" – die Seite rollt wie üblich
 - **Dokumentenliste:** bewusst lang (clamp 960–1600 px je nach Fensterhöhe),
@@ -51,7 +51,7 @@ grep nach `confirm(` liefert nur Kommentare).
 - **Greifzone und Scrollbalken:** rechts ein Rand von 34 px; die Balken sind
   schlanke goldene Pillen (10-px-Spalte, ~6 px sichtbar, runde Enden,
   sanfter Hover-Übergang) als eigene Webkit-Regeln – die Standard-Property
-  `scrollbar-width` bleibt unbrennend weg, damit Chrome/Edge nicht auf den
+  `scrollbar-width` bleibt bewusst weg, damit Chrome/Edge nicht auf den
   auto-hide-Overlay des Betriebssystems wechseln (Fehlerhistorie 19.12.)
 
 ## 4. Ein-Knopf-Automatik (App-Akzeptanzkriterium)
@@ -65,9 +65,9 @@ Der Mail-Weg muss sich im Betrieb wie ein einziger Knopf anfühlen:
 - **Sichtbarer Fortschritt:** der Knopf zeigt, was gerade passiert (liest,
   liefert, übernimmt), und meldet Zahlen am Ende – dieselbe Semantik wie
   die Queue heute, nur ohne Zwischenhände.
-- **Fehlerfalls:** bleibt ein Schritt aus (Thunderbird zu, Ordner fehlt),
+- **Im Fehlerfall:** bleibt ein Schritt aus (Thunderbird zu, Ordner fehlt),
   sagt die App klar warum – der Auftrag geht dabei nicht verloren (Queue).
-- Der today nötige Helper (`tbtest --helper`) ist ausdrücklich nur die
+- Der heute nötige Helper (`tbtest --helper`) ist ausdrücklich nur die
   **Brücke bis zur App**; sobald die App den Runner trägt, tritt er zurück.
 
 ## 5. Mail-Leiste und kontextabhängige Sidebar (Stand 19.12.)

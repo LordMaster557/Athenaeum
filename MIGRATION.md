@@ -10,7 +10,7 @@ Umsetzungsstand:
   entpackt in einen frischen Daten-Ordner. Das Bündel-Passwort wird
   nirgends gespeichert – es kommt nur bei Export/Import zum Einsatz.
   Testlauf: 33,6 MB Bündel, Import in frischen Ordner, falsches Passwort
-  wurde von der MAC verweigert. In der App gibt es den Menuepunkt
+  wurde von der MAC verweigert. In der App gibt es den Menüpunkt
   „Konfiguration → Migration" mit denselben Schritten als Klickweg.
 - **Master-Passwort-Kern: umgesetzt und durchgespielt** (20.12.):
   Server-Endpunkte `master/status`, `master/setzen` (migriert Klartext-
@@ -47,7 +47,7 @@ so sein.
 Ein **Master-Passwort** (das der Mensch im Passwortmanager hält, wie bei
 einem Tresorschlüssel) verschlüsselt alle ruhenden Geheimnisse:
 
-- Backpasswd für die Sicherungs-Verschlüsselung
+- Backup-Passwort für die Sicherungs-Verschlüsselung
 - IMAP-Passwörter für den Server-Abruf
 - künftig weitere Dienste-Zugänge
 
@@ -94,7 +94,7 @@ Wiederherstellung auf der neuen Maschine:
 | Szenario | DPAPI-Blob | Master-Passwort | Migrations-Bündel |
 |---|---|---|---|
 | Gleicher Rechner, Neustart | ja | ja (Cache) | ja |
-| Neuer Benutzer account gleiches OS | nein | ja (neu eingeben) | ja |
+| Neuer Benutzer-Account, gleiches OS | nein | ja (neu eingeben) | ja |
 | OS neu aufsetzen / anderer Rechner | nein | ja (neu eingeben) | ja |
 | Nur die Sicherung wiederherstellen | nein | ja | (Bündel ist die Sicherung) |
 
@@ -105,5 +105,5 @@ Wiederherstellung auf der neuen Maschine:
 - Zusätzliche Sicherheitsfrage (optionaler 2. Faktor für das Bündel:
   yubikey-artige Schlüssel später möglich).
 - App-Brücke (als nächstes fertig) bekommt den Master-Passwort-Dialog und
-  den Migrations-Assistenten als Menuepunkte – der Klickweg ist bereits
+  den Migrations-Assistenten als Menüpunkte – der Klickweg ist bereits
   vorhanden und läuft über die Skripte.

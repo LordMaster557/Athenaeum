@@ -46,7 +46,7 @@ Der Installer (Roadmap L) wird genau diese Struktur abnehmen:
 2. Bibliothek und Mail-Ablage per Selbsterkennung daraus ableiten;
    Projekt-Pfade nur über explizite Config.
 3. Server-Dienst und App-Verknüpfung registrieren; Werkzeug-Abhängigkeiten
-   (tesseract, poppler, qpdf, sane-airscan, ollama) prüfen und fehlenfalls
+   (tesseract, poppler, qpdf, sane-airscan, ollama) prüfen und bei Fehlen
    melden.
 4. Beim ersten Start: Master-Passwort setzen anbieten (siehe
    `ANLEITUNG-SICHERHEIT.md`).

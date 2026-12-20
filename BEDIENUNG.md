@@ -32,7 +32,7 @@ Diese Handbuch beschreibt, wie du mit der Oberfläche und den Ordnern arbeitest.
   Bilanz (übernommen / Duplikate / Fehler / übersprungen).
 - **Scanner:** „Vom Einzug holen" / „Vom Glas einlesen" holt das Blatt vom HP
   OfficeJet (eSCL-Pull auf dem Server), legt es als PDF ins Archiv und setzt
-  den Titel per KI. Bei Kooldown-Fehlern macht der Server automatisch bis zu
+  den Titel per KI. Bei Cooldown-Fehlern macht der Server automatisch bis zu
   drei Versuche; Fehlschläge stehen in `daten/scan-fehler.log`.
 - **Watch-Ordner:** Dateien, die in `eingang/` (bzw. den konfigurierten
   Watch-Ordnern) auftauchen, werden automatisch ingestet.
@@ -112,7 +112,7 @@ Diese Handbuch beschreibt, wie du mit der Oberfläche und den Ordnern arbeitest.
 ## 7. Troubleshooting in Kurzform
 
 - **Scan schlägt fehl / „Gerät busy":** der Drucker braucht zwischen zwei
- jobs einen kurzen Kooldown; der Server wiederholt automatisch bis zu dreimal.
+ jobs einen kurzen Cooldown; der Server wiederholt automatisch bis zu dreimal.
   Dauerhafte Fehler: `daten/scan-fehler.log` lesen.
 - **Keine Seitenvorschau bei DOCX:** LibreOffice-headless fehlt (siehe oben).
 - **Keine Treffer, obwohl Text da:** Suche läuft über den Wordanfang; bei

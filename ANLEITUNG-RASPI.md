@@ -47,8 +47,8 @@ athenaeum`. Erreichbar unter Port 8420 (`http://<pi>:8420`).
 ## Firewall und Netz
 
 Port 8420 im Heimnetz öffnen (`sudo ufw allow 8420/tcp`), nicht nach außen
-throughen: der Server vertraut dem Netz, aber kein öffentliches Gateway
-brauchen. Drucker im gleichen Netz für den treiberlosen Scan-Weg
+durchreichen: der Server vertraut dem Netz, aber kein öffentliches Gateway
+braucht. Drucker im gleichen Netz für den treiberlosen Scan-Weg
 (`ANLEITUNG-SCANNER.md`).
 
 ## Pi als KI-Fallback

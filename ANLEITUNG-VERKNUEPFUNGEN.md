@@ -1,7 +1,7 @@
 # Anleitung: Verknüpfungen zwischen Dokumenten
 
 Stand 20.12.2026. Roadmap-Punkt D: Beziehungen zwischen Einträgen, gepflegt
-in der Detail-Ansicht – der Index bleibt ruhig, die Verknüpfungn kommen von Hand.
+in der Detail-Ansicht – der Index bleibt ruhig, die Verknüpfungen kommen von Hand.
 
 ## Was eine Verknüpfung ist
 
@@ -40,5 +40,5 @@ Verknüpfen will man Dokumente benennen, nicht Inhalte durchsuchen.
 
 Spätere Stufen (Roadmap D, zweite Hälfte): Vorschlags-Queue kann Verknüpfungen
 ebenfalls vorschlagen (z. B. gleicher Gegenüber oder ähnliche Hash-Nachbarn),
-und die grafische Aufarbeitung zeichnet die Verknüpfungn ein. Bis dahin bleibt es
+und die grafische Aufarbeitung zeichnet die Verknüpfungen ein. Bis dahin bleibt es
 bei der Handarbeit – ehrlicher als halbe Automatik.

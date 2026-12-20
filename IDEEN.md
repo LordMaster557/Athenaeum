@@ -62,7 +62,7 @@ wo es hingehört und wie es mit anderem zusammenhängt.
       Server-Kern (setzen/entsperren/aendern, Blob statt Klartext), App-Seite
       „Sicherheit" mit Ampel und DPAPI-Hinterlegung, Sync-/Restore-Kette
       entsperrt sich über master.bin, Umzugs-Buendel als Skripte und
-      App-Menuepunkt. Doku: ANLEITUNG-SICHERHEIT.md und MIGRATION.md.
+      App-Menüpunkt. Doku: ANLEITUNG-SICHERHEIT.md und MIGRATION.md.
       Offen nur der optionale Linux-Cache.
 - [ ] L: Standardpfade für Neu-Installationen plattformbasiert ableiten
       (Daten-Ordner an der Installationsstelle bzw. Plattform-Konvention,
@@ -78,7 +78,7 @@ wo es hingehört und wie es mit anderem zusammenhängt.
   Ein Auto-Modus erst später und optional.
 - **Portabel & konfigurierbar:** Athenaeum soll auch von fremden Händen auf fremden
   Systemen lauffähig sein: alle Werkzeug-Abhängigkeiten (tesseract, poppler, qpdf,
-  rclone, ollama) dokumentiert und mit installiert; Einstellungen wholly in
+  rclone, ollama) dokumentiert und mit installiert; Einstellungen vollständig in
   `athenaeum.toml`, nichts fest ins Binary gebrannt.
 - **Out-of-the-Box & sicher:** sha256-Hashing für Integrität/Dedup existiert schon;
   Zielbild: Verschlüsselung ruhender Daten (zumindest fürs Backup via rclone-crypt/

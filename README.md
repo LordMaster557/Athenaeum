@@ -85,7 +85,7 @@ eigene Doku** (Renderer-Route plus Navigation), nicht später (User-Wunsch,
   Fortschrittsbalken mit Prozent und Restzeit); Task-Planer läuft auf dem
   neuen Sicherungslauf.
 - **Migrations-Bündel:** Export/Import als einmalig verschlüsselte Kapsel mit
-  MAC- und Hash-Prüfung, App-Menuepunkt „Migration".
+  MAC- und Hash-Prüfung, App-Menüpunkt „Migration".
 - **Kleinigkeiten:** Reload über Menü-Glyphe und Klick auf den Seitenkopf;
   Datenbank-Seite klar beschriftet (Server-Ordner-Baum, nicht nativer Dialog).
 
@@ -138,12 +138,12 @@ eigene Doku** (Renderer-Route plus Navigation), nicht später (User-Wunsch,
   editierbare Stichworte, Vorschlags-Queue (Regeln + lokales LLM) mit
   Annehmen/Ablehnen, Seitenvorschau (PDF-Raster + Bilder), Umbenennen per Dialog.
 - Scanner: HP OfficeJet Pro 8610 per eSCL-Pull auf dem Pi – Einzug-/Glas-Knöpfe,
-  PDF-Ausgabe, Kooldown-Retries, staging gegen halbe Dateien, `scan-fehler.log`.
+  PDF-Ausgabe, Cooldown-Retries, staging gegen halbe Dateien, `scan-fehler.log`.
 - Erkennung: Regeln aus `athenaeum.toml` (`[[regeln]]`) + Ollama (Hauptinstanz:
   Jellyfin 192.0.2.20 mit qwen2.5:7b, Fallback: Pi mit qwen2.5:1.5b) –
   immer nur Vorschläge; Scan-Titel setzt die KI automatisch, der Bleistift
   corrigiert manuell.
-- UI: Design „Gold & Plume", sticky Sidebar mit ruhenden Segmenten,
+- UI: Design „Gold & Pflaume", sticky Sidebar mit ruhenden Segmenten,
   Verwalten-Modus für Bereiche und Typen, Meldungskarte mit Live-Schritten
   statt Browser-Dialoge, no-cache-Auslieferung der Seite.
 - Backup: Zeitplan und Ziel config-gesteuert (`scripts/backup.toml`: `zeit`,

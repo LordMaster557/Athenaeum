@@ -17,8 +17,8 @@ fremder Hände.
   verständliche Auszeichnung von Beträgen, Fristen und Aktenzeichen, läuft
   auf einem PC mit 16 GB RAM flüssig.
 - **`qwen2.5:3b-instruct-q4_K_M`** – für schwächere Hardware und den Pi als
-  Fallback: schneller, etwas weniger finely, aber zuverlässig in der Summe.
-- Grösser erst versuchen, wenn die Hardware trägt und die Vorschlags-Queue
+  Fallback: schneller, etwas weniger fein, aber zuverlässig in der Summe.
+- Größer erst versuchen, wenn die Hardware trägt und die Vorschlags-Queue
   wirklich Arbeit macht.
 
 ## Warum die Modelle nicht mitgeliefert werden

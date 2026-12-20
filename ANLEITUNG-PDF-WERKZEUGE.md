@@ -9,7 +9,7 @@ Dokument in der Pipeline.
 1. **Teilen:** Seitenbereich eingeben (`1-3`, `4-end`, `2-`) und teilen –
    daraus entsteht ein neues Dokument „… – Seiten 1-3".
 2. **Umbauen:** Seitenliste eingeben (`3,1,2`) – sortiert, kürzt oder
-   erweitert; das Ergebnis heißt „… – umbaut".
+   erweitert; das Ergebnis heißt „… – umgebaut".
 3. **Zusammenführen:** im Feld „Weitere Dokumente suchen" Titel tippen und
    Treffer anklicken – jeder Klick hängt die Nummer an (Komma-getrennt, von
    Hand nachordbar möglich), dann **Zusammenführen**; die Dokumente reihen
