@@ -160,19 +160,81 @@ pub fn eroute_adresse(wert: &str) -> Option<String> {
 /// auf – die Struktur soll zum Thunderbird-Ordnerbaum passen.
 pub fn konto_ordner_namen(konto_pfad: &Path) -> Vec<String> {
     let mut gesehen = std::collections::BTreeSet::new();
-    if let Ok(eintraege) = std::fs::read_dir(konto_pfad) {
-        for eintrag in eintraege.filter_map(|e| e.ok()) {
-            let n = eintrag.file_name().to_string_lossy().to_string();
-            if n.starts_with("msgFilterRules") || n.ends_with(".sbd") {
-                continue;
-            }
-            let basis = n.strip_suffix(".msf").unwrap_or(&n).to_string();
-            if !basis.is_empty() {
-                gesehen.insert(basis);
-            }
+    ordner_namen_sammeln(konto_pfad, "", &mut gesehen);
+    gesehen.into_iter().collect()
+}
+
+/// Turmt rekursiv in die Konto-Verzeichnisse: Thunderbird legt
+/// Unterordner als Unterverzeichnisse an, die Namen werden zu
+/// "Unter/Ordner" verkettet – die Sidebar zeigt die echte Struktur.
+fn ordner_namen_sammeln(
+    verzeichnis: &Path,
+    relativ: &str,
+    gesehen: &mut std::collections::BTreeSet<String>,
+) {
+    let Ok(eintraege) = std::fs::read_dir(verzeichnis) else {
+        return;
+    };
+    for eintrag in eintraege.filter_map(|e| e.ok()) {
+        let n = eintrag.file_name().to_string_lossy().to_string();
+        if n.starts_with("msgFilterRules") || n.ends_with(".sbd") {
+            continue;
+        }
+        let basis = n.strip_suffix(".msf").unwrap_or(&n).to_string();
+        if !basis.is_empty() {
+            gesehen.insert(if relativ.is_empty() {
+                basis.clone()
+            } else {
+                format!("{relativ}/{basis}")
+            });
+        }
+        let pfad = eintrag.path();
+        if pfad.is_dir() {
+            let naechste = if relativ.is_empty() {
+                n.clone()
+            } else {
+                format!("{relativ}/{n}")
+            };
+            ordner_namen_sammeln(&pfad, &naechste, gesehen);
         }
     }
-    gesehen.into_iter().collect()
+}
+
+/// Mbox-Dateien inklusive verschachtelter Unterordner einsammeln: der
+/// relative Pfad wird zum Ordnernamen ("Unter/Ordner") und zieht die
+/// Ablage auf dem Server entsprechend verschachtelt.
+fn sammle_mbox_dateien(
+    verzeichnis: &Path,
+    relativ: &str,
+    ausgabe: &mut Vec<(String, std::path::PathBuf)>,
+) {
+    let Ok(eintraege) = std::fs::read_dir(verzeichnis) else {
+        return;
+    };
+    for eintrag in eintraege.filter_map(|e| e.ok()) {
+        let n = eintrag.file_name().to_string_lossy().to_string();
+        if n.ends_with(".msf") || n.starts_with("msgFilterRules") {
+            continue;
+        }
+        let pfad = eintrag.path();
+        if pfad.is_dir() {
+            let naechste = if relativ.is_empty() {
+                n.clone()
+            } else {
+                format!("{relativ}/{n}")
+            };
+            sammle_mbox_dateien(&pfad, &naechste, ausgabe);
+            continue;
+        }
+        ausgabe.push((
+            if relativ.is_empty() {
+                n.clone()
+            } else {
+                format!("{relativ}/{n}")
+            },
+            pfad,
+        ));
+    }
 }
 
 /// Die Adresse aus der letzten Mail einer Datei: eingehende Mails nennen
@@ -282,16 +344,9 @@ pub fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
             continue;
         }
         let addy = addy_aus_konto(&konto.path()).unwrap_or_default();
-        for ordner in std::fs::read_dir(konto.path())? {
-            let ordner = ordner?;
-            let pfad = ordner.path();
-            if !pfad.is_file() {
-                continue;
-            }
-            let name = ordner.file_name().to_string_lossy().to_string();
-            if name.ends_with(".msf") || name.starts_with("msgFilterRules") {
-                continue;
-            }
+        let mut dateien: Vec<(String, std::path::PathBuf)> = Vec::new();
+        sammle_mbox_dateien(&konto.path(), "", &mut dateien);
+        for (name, pfad) in dateien {
             let bytes = std::fs::read(&pfad)?;
             for teil in mbox_teile(&bytes) {
                 let Ok(parsed) = mailparse::parse_mail(&teil) else { continue };

@@ -177,7 +177,10 @@ GUI löschen).
    Betreff tragen den Platzhalter „(ohne Betreff)", Volltext = Mailtext),
    Vorschläge wie gewohnt annehmen/ablehnen; der Dubletten-Schluessel bleibt
    der rohe Betreff, damit zwei Mail-S ohne Betreff am selben Tag nicht
-   zusammenkleben;
+   zusammenkleben; verschachtelte Thunderbird-Unterordner ziehen als
+   `Unter/Ordner` mit in die Ablage – jeder Ordnername wird Segment für
+   Segment pfad-gesichert, die Struktur des Clients spiegelt sich auf dem
+   Server;
 5. Postfach prüfen: Mails stehen als gelesen da, nichts fehlt.
 
 *Diese Anleitung ist bewusst ehrlich: nichts davon wurde hier gegen ein

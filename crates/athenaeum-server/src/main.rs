@@ -1695,7 +1695,16 @@ fn mail_datei_ablegen(
     if aktu.is_empty() || !alt.exists() {
         return;
     }
-    let ziel_ordner = mail_ordner_wurzel(wurzel, addy, konto).join(mail::dateiname_sicher(ordner));
+    // Verschachtelte Ordnernamen ("Unter/Ordner", wie Thunderbird sie meldet)
+    // werden Segment fuer Segment gesichert, damit die Ablage die Struktur
+    // des Clients spiegelt – jede Stufe bleibt einzeln pfad-sicher.
+    let mut ziel_ordner = mail_ordner_wurzel(wurzel, addy, konto);
+    for teil in ordner.split('/') {
+        let sicher = mail::dateiname_sicher(teil);
+        if !sicher.is_empty() {
+            ziel_ordner = ziel_ordner.join(sicher);
+        }
+    }
     let ziel = ziel_ordner.join(format!("{id}_{}", mail::dateiname_sicher(titel)));
     if ziel == alt {
         return;
