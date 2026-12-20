@@ -36,29 +36,29 @@
 </style>
 </head>
 <body>
-  <h1>Drucker / Scanner</h1>
-  <p class="hinweis">Treiberlos per eSCL-Pull: der Server zieht vom Drucker. Deine Einstellungen gelten
+  <h1 data-i18n="drucker_titel">Drucker / Scanner</h1>
+  <p class="hinweis" data-i18n="drucker_hinweis">Treiberlos per eSCL-Pull: der Server zieht vom Drucker. Deine Einstellungen gelten
   sofort; Athenaeum überschreibt damit die bestehende Konfiguration und speichert sie in der Datei
   <code>athenaeum-lokal.toml</code> im Datenordner des Servers. Anleitung unter Hilfe → Dokus.</p>
 
   <div class="karte">
-    <label><input type="checkbox" id="aktiv" style="width:auto"> Scanner aktiv</label>
-    <label>Geräte-URI (suchen oder via <code>scanimage -L</code> auf dem Server ermitteln)</label>
+    <label><input type="checkbox" id="aktiv" style="width:auto"> <span data-i18n="drucker_aktiv">Scanner aktiv</span></label>
+    <label data-i18n="drucker_uri">Geräte-URI (suchen oder via <code>scanimage -L</code> auf dem Server ermitteln)</label>
     <input type="text" id="geraet" placeholder="escl:http://192.0.2.30:80">
-    <button id="suchen">Geräte suchen</button>
+    <button id="suchen" data-i18n="drucker_suchen">Geräte suchen</button>
     <div id="geraete-liste"></div>
-    <label>Quelle (Voreinstellung; pro Aufruf wählbar)</label>
+    <label data-i18n="drucker_quelle">Quelle (Voreinstellung; pro Aufruf wählbar)</label>
     <select id="quelle"><option>ADF</option><option>Flatbed</option></select>
-    <label>Format</label>
+    <label data-i18n="drucker_format">Format</label>
     <select id="format"><option>pdf</option><option>png</option></select>
-    <label>Auflösung in dpi (75–1200)</label>
+    <label data-i18n="drucker_aufloesung">Auflösung in dpi (75–1200)</label>
     <input type="number" id="auflosung" min="75" max="1200" step="25" value="300">
-    <button id="speichern">Speichern</button>
-    <button id="testen">Testlauf (ein Blatt)</button>
+    <button id="speichern" data-i18n="drucker_speichern">Speichern</button>
+    <button id="testen" data-i18n="drucker_testen">Testlauf (ein Blatt)</button>
     <div id="status"></div>
   </div>
 
-<script>
+<script src="/i18n-konfig.js"></script>
 const feld = (id) => document.getElementById(id);
 const flucht = (z) => String(z).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 async function laden() {
@@ -81,7 +81,7 @@ function koerper() {
 }
 feld('speichern').onclick = async () => {
   const r = await fetch('/api/config/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper()) }).then(r => r.json()).catch(() => ({}));
-  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Gespeichert und übernommen.' : 'Keine Antwort vom Server.');
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? T("drucker_gespeichert") : T("drucker_keine_antwort"));
 };
 /* Eine scanimage_-L-Zeile für Menschen übersetzen: Name und Adresse nach
    vorn, die rohe Zeile bleibt nur als Titel-Hinweis versteckt. */
@@ -102,7 +102,7 @@ function geraet_lesen(zeile) {
   return { name, ip, uri };
 }
 feld('suchen').onclick = async () => {
-  feld('status').textContent = 'Suche Geräte…';
+  feld('status').textContent = T("drucker_suche_laeuft");
   const antwort = await fetch('/api/config/scan/geraete').catch(() => null);
   if (!antwort || !antwort.ok) {
     feld('status').textContent = 'Der Server hat nicht richtig geantwortet (Status ' +
@@ -117,20 +117,20 @@ feld('suchen').onclick = async () => {
     ? geraete.map(g =>
         `<div class="geraet" data-uri="${flucht(g.uri)}" title="${flucht(g.uri)}">
            <span class="g-name">${flucht(g.name)}</span>
-           <span class="g-ip">${g.ip ? 'Adresse: ' + flucht(g.ip) : ''}</span>
+           <span class="g-ip">${g.ip ? T("drucker_adresse") + flucht(g.ip) : ''}</span>
            <span class="g-hinweis">Klick übernimmt die Adresse</span>
          </div>`).join('')
     : '<div class="hinweis">Keine Geräte gefunden – läuft der Drucker im Netz?</div>';
   feld('geraete-liste').querySelectorAll('.geraet').forEach(k => k.onclick = () => {
     feld('geraet').value = k.dataset.uri;
-    feld('status').textContent = 'Adresse übernommen – jetzt speichern.';
+    feld('status').textContent = T("drucker_uebernommen");
   });
   feld('status').textContent = geraete.length
-    ? (geraete.length + ' Gerät(e) gefunden – Klick auf eine Karte übernimmt die Adresse.')
-    : 'Nichts gefunden.';
+    ? (geraete.length + T("drucker_gefunden"))
+    : T("drucker_nichts");
 };
 feld('testen').onclick = async () => {
-  feld('status').textContent = 'Testlauf… ein Blatt kann dauern.';
+  feld('status').textContent = T("drucker_test_laeuft");
   const r = await fetch('/api/config/scan/testlauf', { method: 'POST' }).then(r => r.json()).catch(() => ({}));
   feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? ('Testlauf ok: ' + r.datei + ' liegt in der Zwischenablage.') : 'Keine Antwort.');
 };
