@@ -1,8 +1,19 @@
 # Migration, Umzug und Passwoerter – Design-Entwurf
 
-Stand 20.12.2026, **vom Nutzer freigegeben als Plan** (20.12.); noch nicht
-umgesetzt – Bau folgt mit der App-Bruecke. Nach der Umsetzung wird dieser
-Punkt in der nutzerseitigen Doku vermerkt (Doku-Pflege, siehe README).
+Stand 20.12.2026, **vom Nutzer freigegeben als Plan** (20.12.).
+
+Umsetzungsstand:
+- **Umzugs-Buendel: umgesetzt und durchgespielt** (20.12.):
+  `scripts/migration-export.ps1` holt das Server-Archiv und legt es als
+  einmalig verschlüsseltes Buendel ab (AES-256-CBC + HMAC-SHA256,
+  sha256-Beileger); `scripts/migration-import.ps1` prueft MAC und Hash und
+  entpackt in einen frischen Daten-Ordner. Das Buendel-Passwort wird
+  nirgends gespeichert – es kommt nur bei Export/Import zum Einsatz.
+  Testlauf: 33,6 MB Buendel, Import in frischen Ordner, falsches Passwort
+  wurde von der MAC verweigert.
+- **Offen:** Master-Passwort-Cache pro Maschine (DPAPI bzw. Linux-Pendant),
+  Menuepunkte in der App-Bruecke und der zugehoerige Nutzer-Doku-Text
+  (Doku-Pflege, siehe README).
 
 ## Das Problem, ehrlich auf den Punkt
 

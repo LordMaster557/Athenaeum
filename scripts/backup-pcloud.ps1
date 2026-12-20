@@ -1,4 +1,4 @@
-# Athenaeum-Backup: holt den Datenordner vom Pi und spiegelt ihn nach P:\Athenaeum_Backup.
+﻿# Athenaeum-Backup: holt den Datenordner vom Pi und spiegelt ihn nach P:\Athenaeum_Backup.
 #
 # P:\ ist das pCloud-Drive (vom PC und Jellyfin automatisch gemountet); die pCloud-App
 # auf den Mobilgeräten übernimmt von dort den Abgleich in die Cloud.

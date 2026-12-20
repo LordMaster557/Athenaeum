@@ -1,4 +1,4 @@
-# Athenaeum-Backup-Plan: legt die Task-Planer-Aufträge aus backup.toml an bzw.
+﻿# Athenaeum-Backup-Plan: legt die Task-Planer-Aufträge aus backup.toml an bzw.
 # ändert sie um. Aufruf (normaler PowerShell-Modus genügt für eigene Aufträge):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\backup-plan.ps1
 #
