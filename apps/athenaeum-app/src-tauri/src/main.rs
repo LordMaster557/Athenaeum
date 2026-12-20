@@ -26,26 +26,76 @@ fn fenster_bei_sprachwechsel_schliessen(app: &AppHandle, label: &str, sprache: &
     }
 }
 
+/// Fenstertitel in der aktuellen Sprache: die Masken folgen den Flaggen,
+/// damit auch die Titelzeile nicht die eine Sprache fuer alle ist.
+fn titel_fuer(app: &AppHandle, basis: &str) -> String {
+    let sprache = app
+        .state::<std::sync::Mutex<String>>()
+        .lock()
+        .map(|z| z.clone())
+        .unwrap_or_else(|_| "de".to_string());
+    let (prefix, hilfe_titel) = match sprache.as_str() {
+        "en" => ("Configuration · ", "Help & Docs"),
+        "zh" => ("配置 · ", "帮助与文档"),
+        "ja" => ("設定 · ", "ヘルプとドキュメント"),
+        _ => ("Konfiguration · ", "Hilfe & Dokus"),
+    };
+    if basis == "hilfe" {
+        return hilfe_titel.to_string();
+    }
+    let stueck = match (sprache.as_str(), basis) {
+        ("en", "backup") => "Backup & Restore",
+        ("zh", "backup") => "备份与恢复",
+        ("ja", "backup") => "バックアップと復元",
+        ("en", "migration") => "Migration",
+        ("zh", "migration") => "迁移",
+        ("ja", "migration") => "移行",
+        ("en", "sicherheit") => "Security",
+        ("zh", "sicherheit") => "安全",
+        ("ja", "sicherheit") => "セキュリティ",
+        ("en", "printer") => "Printer/Scanner",
+        ("zh", "printer") => "打印机/扫描仪",
+        ("ja", "printer") => "プリンター/スキャナー",
+        ("en", "mail") => "Mailboxes",
+        ("zh", "mail") => "邮箱",
+        ("ja", "mail") => "メールボックス",
+        ("en", "pfade") => "Database",
+        ("zh", "pfade") => "数据库",
+        ("ja", "pfade") => "データベース",
+        _ => match basis {
+            "backup" => "Backup & Wiederherstellung",
+            "migration" => "Migration",
+            "sicherheit" => "Sicherheit",
+            "printer" => "Drucker/Scanner",
+            "mail" => "Postfächer",
+            "pfade" => "Datenbank",
+            _ => "Athenaeum",
+        },
+    };
+    format!("{prefix}{stueck}")
+}
+
 /// App-eigene Seite (Backup, Migration, Sicherheit) in der aktuellen
 /// Sprache oeffnen: die Sprache wandert als URL-Parameter mit (Cookies
 /// zwischen WebView-Fenstern sind nicht immer verlaesslich), ein altes
 /// Fenster mit abweichender Sprach-URL wird vorher geschlossen.
-fn oeffne_app_seite(app: &AppHandle, label: &str, datei: &str, titel: &str) {
+fn oeffne_app_seite(app: &AppHandle, label: &str, datei: &str) {
     let sprache = app
         .state::<std::sync::Mutex<String>>()
         .lock()
         .map(|z| z.clone())
         .unwrap_or_else(|_| "de".to_string());
     fenster_bei_sprachwechsel_schliessen(app, label, &sprache);
+    let titel = titel_fuer(app, datei.trim_end_matches(".html"));
     seite_oeffnen(
         app,
         label,
         WebviewUrl::App(format!("{datei}?lang={sprache}").into()),
-        titel,
+        &titel,
     );
 }
 
-fn seite_server(app: &AppHandle, label: &str, seite: &str, titel: &str) {
+fn seite_server(app: &AppHandle, label: &str, seite: &str) {
     // Die Sprache wandert explizit mit in die URL (Cookies sind zwischen
     // WebView-Fenstern nicht immer geteilt); die Seite uebersetzt sich
     // selbst ueber das gemeinsame Wörterbuch i18n-konfig.js.
@@ -55,9 +105,10 @@ fn seite_server(app: &AppHandle, label: &str, seite: &str, titel: &str) {
         .map(|z| z.clone())
         .unwrap_or_else(|_| "de".to_string());
     fenster_bei_sprachwechsel_schliessen(app, label, &sprache);
+    let titel = titel_fuer(app, seite);
     let url = format!("{}/config/{seite}.html?lang={}", server_url(), sprache);
     match url.parse::<tauri::Url>() {
-        Ok(z) => seite_oeffnen(app, label, tauri::WebviewUrl::External(z), titel),
+        Ok(z) => seite_oeffnen(app, label, tauri::WebviewUrl::External(z), &titel),
         Err(_) => logzeile(&format!("Konfigurations-URL unbrauchbar: {url}")),
     }
 }
@@ -694,36 +745,16 @@ fn main() {
                     let _ = w.eval(js);
                 }
             }
-            "cfg-drucker" => seite_server(
-                app,
-                "cfg-drucker",
-                "printer",
-                "Konfiguration · Drucker/Scanner",
-            ),
-            "cfg-mail" => seite_server(app, "cfg-mail", "mail", "Konfiguration · Postfächer"),
-            "cfg-pfade" => seite_server(app, "cfg-pfade", "pfade", "Konfiguration · Datenbank"),
+            "cfg-drucker" => seite_server(app, "cfg-drucker", "printer"),
+            "cfg-mail" => seite_server(app, "cfg-mail", "mail"),
+            "cfg-pfade" => seite_server(app, "cfg-pfade", "pfade"),
             // Backup-Maske liegt lokal in der App: sie waehlt die Ordner
             // dieses Rechners und startet die Jobs hier.
-            "cfg-backup" => oeffne_app_seite(
-                app,
-                "cfg-backup",
-                "backup.html",
-                "Konfiguration · Backup & Wiederherstellung",
-            ),
-            "cfg-migration" => oeffne_app_seite(
-                app,
-                "cfg-migration",
-                "migration.html",
-                "Konfiguration · Migration",
-            ),
+            "cfg-backup" => oeffne_app_seite(app, "cfg-backup", "backup.html"),
+            "cfg-migration" => oeffne_app_seite(app, "cfg-migration", "migration.html"),
             // Sicherheits-Maske liegt lokal: Master-Passwort setzen und auf
             // diesem Rechner hinterlegen (DPAPI-Anmeldespeicher).
-            "cfg-sicherheit" => oeffne_app_seite(
-                app,
-                "cfg-sicherheit",
-                "sicherheit.html",
-                "Konfiguration · Sicherheit",
-            ),
+            "cfg-sicherheit" => oeffne_app_seite(app, "cfg-sicherheit", "sicherheit.html"),
             "hilfe-dokus" => {
                 // Die Sprache wandert explizit mit in die URL: Cookies teilt
                 // der WebView2-Zustand ueber Fenster hinweg nicht immer
@@ -738,7 +769,7 @@ fn main() {
                     app,
                     "hilfe",
                     WebviewUrl::App(format!("help.html?lang={}", sprache).into()),
-                    "Hilfe & Dokus",
+                    &titel_fuer(app, "hilfe"),
                 );
             }
             _ => {}

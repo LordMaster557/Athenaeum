@@ -147,13 +147,13 @@ async function zustand() {
   let ampel, text;
   if (!r.gesetzt) {
     ampel = 'amber';
-    text = 'Kein Master-Passwort gesetzt – Geheimnisse ruhen (noch) im Klartext auf dem Server.';
+    text = T("sich_zustand_kein");
   } else if (r.entsperrt) {
     ampel = 'gruen';
-    text = 'Master-Passwort gesetzt und diese Sitzung entsperrt.';
+    text = T("sich_zustand_frei");
   } else {
     ampel = 'rot';
-    text = 'Master-Passwort gesetzt – diese Sitzung ist gesperrt, bis das Master-Passwort eingegeben wird.';
+    text = T("sich_zustand_gesperrt");
   }
   feld('status').innerHTML = '<span class="ampel ' + ampel + '"></span>' + text;
 }
@@ -174,13 +174,13 @@ feld('setzen').onclick = async () => {
   const master = feld('master-setzen').value;
   const wiederholung = feld('master-wiederholen').value;
   if (master !== wiederholung) {
-    feld('status-setzen').textContent = 'Die beiden Einträge sind nicht gleich – bitte prüfen.';
+    feld('status-setzen').textContent = T("sich_nicht_gleich");
     return;
   }
   feld('status-setzen').textContent = '…';
   const r = await api('POST', '/api/config/master/setzen', { master });
   feld('status-setzen').textContent = r.fehler
-    ? ('Fehler: ' + r.fehler)
+    ? (T("fehler_prefix") + r.fehler)
     : (r.ok ? 'Gesetzt – die Klartext-Felder auf dem Server wurden geleert.' : 'Keine Antwort vom Server.');
   feld('master-setzen').value = '';
   feld('master-wiederholen').value = '';
@@ -191,7 +191,7 @@ feld('entsperren').onclick = async () => {
   feld('status-entsperren').textContent = '…';
   const r = await api('POST', '/api/config/master/entsperren', { master });
   feld('status-entsperren').textContent = r.fehler
-    ? ('Fehler: ' + r.fehler)
+    ? (T("fehler_prefix") + r.fehler)
     : (r.ok ? 'Gespart – die Sitzung ist entsperrt.' : 'Keine Antwort vom Server.');
   feld('master-entsperren').value = '';
   zustand();
@@ -201,13 +201,13 @@ feld('aendern').onclick = async () => {
   const neu = feld('master-neu').value;
   const wiederholung = feld('master-neu-wiederholen').value;
   if (neu !== wiederholung) {
-    feld('status-aendern').textContent = 'Die beiden neuen Einträge sind nicht gleich – bitte prüfen.';
+    feld('status-aendern').textContent = T("sich_neu_nicht_gleich");
     return;
   }
   feld('status-aendern').textContent = '…';
   const r = await api('POST', '/api/config/master/aendern', { aktuell, neu });
   feld('status-aendern').textContent = r.fehler
-    ? ('Fehler: ' + r.fehler)
+    ? (T("fehler_prefix") + r.fehler)
     : (r.ok ? ('Geändert. ' + (r.hinweis || '')) : 'Keine Antwort vom Server.');
   feld('master-aktuell').value = '';
   feld('master-neu').value = '';
@@ -220,10 +220,10 @@ feld('hinterlegen').onclick = async () => {
   try {
     const ausgabe = await invoke('master_hinterlegen', { passwort: master });
     feld('status-hinterlegen').textContent = ausgabe.includes('ok')
-      ? 'Im Windows-Anmeldespeicher hinterlegt.'
+      ? T("sich_hinterlegt_ok")
       : ('Antwort: ' + ausgabe);
   } catch (e) {
-    feld('status-hinterlegen').textContent = 'Fehler: ' + e;
+    feld('status-hinterlegen').textContent = T("fehler_prefix") + e;
   }
   feld('master-hinterlegen').value = '';
 };

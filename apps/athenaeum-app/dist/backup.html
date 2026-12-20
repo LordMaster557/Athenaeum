@@ -88,7 +88,7 @@
     <label><input type="checkbox" id="verschluesseln" style="width:auto"> <span data-i18n="bkapp_verschluesseln">Sicherungen verschlüsseln</span></label>
     <label data-i18n="bkapp_passwort_label">Passwort für die Verschlüsselung</label>
     <input type="password" id="passwort" maxlength="64">
-    <div class="standard">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
+    <div class="standard" data-i18n="bkapp_empfehlung">Empfehlung: möglichst komplex, ab 8 Zeichen mit Sonderzeichen,
     Zahlen und Groß-/Kleinschreibung (max. 64 Zeichen).</div>
   </div>
 
@@ -139,7 +139,7 @@ async function laden() {
   feld('ziel').value = r.ziel || '';
   feld('anzahl').value = r.anzahl || 7;
   feld('verschluesseln').checked = !!r.verschluesseln;
-  feld('ziel-standard').textContent = 'Standard: P:\\Athenaeum_Backup (pCloud-Mount)';
+  feld('ziel-standard').textContent = T("bkapp_standard_default");
 }
 feld('speichern').onclick = async () => {
   const r = await api('POST', '/api/config/backup', {
@@ -150,7 +150,7 @@ feld('speichern').onclick = async () => {
     verschluesseln: feld('verschluesseln').checked,
     passwort: feld('passwort').value || null,
   });
-  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? (r.hinweis || 'Gespeichert.') : 'Keine Antwort vom Server.');
+  feld('status').textContent = (T("fehler_prefix") + r.fehler) : (r.ok ? (r.hinweis || T("bkapp_gespeichert)) : T("bkapp_keine_antwort));
   if (r.ok) feld('passwort').value = '';
   laden();
 };
@@ -162,7 +162,7 @@ async function ordner_dialogn(aktuell) {
       options: { directory: true, defaultPath: aktuell || null, title: 'Ordner waehlen' },
     });
   } catch (e) {
-    feld('status').textContent = 'Dialog-Fehler: ' + e;
+    feld('status').textContent = T("fehler_prefix") + e;
     return null;
   }
 }
@@ -195,7 +195,7 @@ async function liste_laden() {
       : '<tr><td colspan="4">Noch keine Sicherungen im Ziel-Ordner.</td></tr>';
     zeilen.querySelectorAll('button').forEach(b => b.onclick = () => wiederherstellen(b.dataset.datei));
   } catch (e) {
-    zeilen.innerHTML = `<tr><td colspan="4">Fehler: ${flucht(e)}</td></tr>`;
+    zeilen.innerHTML = `<tr><td colspan="4">${T("fehler_prefix")}${flucht(e)}</td></tr>`;
   }
 }
 feld('liste').onclick = liste_laden;
