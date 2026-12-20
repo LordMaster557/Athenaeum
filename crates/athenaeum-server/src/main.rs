@@ -2735,14 +2735,18 @@ async fn dokus_seite(axum::extract::Path(name): axum::extract::Path<String>) -> 
         "mail" => include_str!("../../../ANLEITUNG-MAIL-IMPORT.md"),
         "sicherheit" => include_str!("../../../ANLEITUNG-SICHERHEIT.md"),
         "backup" => include_str!("../../../ANLEITUNG-BACKUP.md"),
+        "installation" => include_str!("../../../ANLEITUNG-INSTALLATION.md"),
+        "raspi" => include_str!("../../../ANLEITUNG-RASPI.md"),
+        "verteilt" => include_str!("../../../ANLEITUNG-VERTEILT.md"),
+        "ki" => include_str!("../../../ANLEITUNG-KI.md"),
         "migration" => include_str!("../../../MIGRATION.md"),
         "adressen" => include_str!("../../../ADRESSEN-ERMITTLUNG.md"),
         _ => "# Unbekannte Doku\n\nDiese Seite gibt es nicht.",
     };
     let stil = r#"
     :root { --grund:#17121f; --text:#e8e2f0; --gedimmt:#9a8fa8; --gold:#d4af6a; }
-    body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif;
-           padding:26px 34px; max-width:860px; line-height:1.6; font-size:14.5px; }
+    body { margin:0 auto; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif;
+           padding:26px 34px; max-width:1720px; line-height:1.6; font-size:14.5px; }
     h1 { color:var(--gold); font-size:21px; margin:0 0 10px; }
     h2 { color:var(--gold); font-size:16px; margin:20px 0 6px; }
     h3 { color:var(--text); font-size:14.5px; margin:16px 0 4px; }
