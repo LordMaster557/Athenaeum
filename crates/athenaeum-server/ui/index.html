@@ -540,38 +540,38 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
 <header class="kopf">
   <img class="logo" src="/icon.png" alt="Athenaeum – Eule auf Säule mit goldenem Schnabel">
   <div><h1>Athenaeum</h1>
-    <div class="unter">Bibliothek der Athene – Hüterin des Schriftguts</div>
-    <div class="unter">Dokumentenmanagement – <span class="gold">100 % lokal</span></div>
+    <div class="unter" data-i18n="sub1">Bibliothek der Athene – Hüterin des Schriftguts</div>
+    <div class="unter" data-i18n="sub2">Dokumentenmanagement – <span class="gold">100 % lokal</span></div>
   </div>
   <div class="sprache-wechsel" id="sprache-wechsel"
-    title="Sprache wählen: Cookie und lokaler Speicher werden gesetzt. Die Oberfläche schaltet mit der Programm-Etappe um; Doku-Ansichten respektieren die Wahl ab sofort.">
-    <button data-lang="de">🇩🇪 DE</button>
-    <button data-lang="en">🇬 EN</button>
-    <button data-lang="zh">🇨🇳 ZH</button>
-    <button data-lang="ja">🇯 JA</button>
+    title="Sprache wählen: Cookie und lokaler Speicher werden gesetzt. Kopf, Sidebar und Suche schalten sofort um; die tieferen Flächen folgen mit der Programm-Etappe.">
+    <button data-lang="de" title="Deutsch"><svg viewBox="0 0 5 3" width="18" height="11" aria-hidden="true"><rect width="5" height="1" fill="#000000"/><rect width="5" height="1" y="1" fill="#DD0000"/><rect width="5" height="1" y="2" fill="#FFCE00"/></svg></button>
+    <button data-lang="en" title="English"><svg viewBox="0 0 60 30" width="18" height="11" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#FFFFFF" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" stroke="#C8102E" stroke-width="4"/><path d="M30,0V30M0,15H60" stroke="#FFFFFF" stroke-width="10"/><path d="M30,0V30M0,15H60" stroke="#C8102E" stroke-width="6"/></svg></button>
+    <button data-lang="zh" title="中文"><svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true"><rect width="30" height="20" fill="#DE2910"/><defs><path id="stern" d="M0,-3 L0.88,-0.94 L2.85,-0.93 L1.28,0.35 L1.76,2.44 L0,1.2 L-1.76,2.44 L-1.28,0.35 L-2.85,-0.93 L-0.88,-0.94 Z" fill="#FFDE00"/></defs><use href="#stern" transform="translate(5,5)"/><use href="#stern" transform="translate(10,2) scale(0.4)"/><use href="#stern" transform="translate(12,4) scale(0.4)"/><use href="#stern" transform="translate(12,7) scale(0.4)"/><use href="#stern" transform="translate(10,9) scale(0.4)"/></svg></button>
+    <button data-lang="ja" title="日本語"><svg viewBox="0 0 3 2" width="18" height="12" aria-hidden="true"><rect width="3" height="2" fill="#FFFFFF"/><circle cx="1.5" cy="1" r="0.6" fill="#BC002D"/></svg></button>
   </div>
 </header>
 <div class="mail-leiste" id="mail-leiste" hidden></div>
 <div class="layout">
   <aside>
     <button class="navitem aktiv" id="nav-alle" onclick="filtern(null)">
-      <span>Alle Dokumente</span><span class="zahl" id="zahl-alle">0</span>
+      <span data-i18n="alle">Alle Dokumente</span><span class="zahl" id="zahl-alle">0</span>
     </button>
     <div class="navkopf" style="display:flex;justify-content:space-between;align-items:center">
-      <span id="navkopf-bereiche">Bereiche</span>
-      <button id="verwaltung-knopf" class="mini" onclick="verwaltungUmschalten()" title="Bereiche verwalten">Verwalten</button>
+      <span id="navkopf-bereiche" data-i18n="bereiche">Bereiche</span>
+      <button id="verwaltung-knopf" class="mini" onclick="verwaltungUmschalten()" title="Bereiche verwalten" data-i18n="verwalten">Verwalten</button>
     </div>
     <div id="nav-bereiche"></div>
     <div class="zeile" id="bereich-neu" style="margin:6px 6px 0">
-      <input id="sidebar-bereich" type="text" placeholder="Neuer Bereich …"
+      <input id="sidebar-bereich" type="text" placeholder="Neuer Bereich …" data-i18n-ph="bereich_neu"
         onkeydown="if(event.key==='Enter')bereichAnlegen()"
         style="min-width:0;flex:1;padding:7px 10px;font-size:12.5px">
       <button onclick="bereichAnlegen()" title="Bereich anlegen" style="padding:7px 14px">+</button>
     </div>
-    <div class="navkopf">Typen</div>
+    <div class="navkopf" data-i18n="typen">Typen</div>
     <div id="nav-typen"></div>
     <div class="zeile" style="margin:6px 6px 0">
-      <input id="sidebar-typ" type="text" placeholder="Neuer Typ …"
+      <input id="sidebar-typ" type="text" placeholder="Neuer Typ …" data-i18n-ph="typ_neu"
         onkeydown="if(event.key==='Enter')typAnlegen()"
         style="min-width:0;flex:1;padding:7px 10px;font-size:12.5px">
       <button onclick="typAnlegen()" title="Typ anlegen" style="padding:7px 14px">+</button>
@@ -579,10 +579,10 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
   </aside>
   <div class="haupt">
     <section class="karte">
-      <h2>Suche</h2>
+      <h2 data-i18n="suche">Suche</h2>
       <div class="zeile">
-        <input id="q" type="text" placeholder="Volltext durchsuchen …">
-        <button onclick="suchen()">Suchen</button>
+        <input id="q" type="text" placeholder="Volltext durchsuchen …" data-i18n-ph="q">
+        <button onclick="suchen()" data-i18n="suchen">Suchen</button>
       </div>
       <div id="treffer" style="margin-top:10px"></div>
     </section>
@@ -1450,6 +1450,53 @@ aktualisieren();
     location.reload();
   });
   sprache_markieren_wechsel();
+  // Erster sichtbarer Übersetzungs-Schnitt: Kopf, Sidebar und Suche tragen
+  // data-i18n; das Cookie steuert, welche Fassung geladen wird. Die tieferen
+  // Flächen (Listen, Details, Meldungen) folgen mit der Programm-Etappe.
+  const I18N = {
+    de: {
+      sub1: "Bibliothek der Athene – Hüterin des Schriftguts",
+      sub2: 'Dokumentenmanagement – <span class="gold">100 % lokal</span>',
+      alle: "Alle Dokumente", bereiche: "Bereiche", verwalten: "Verwalten",
+      bereich_neu: "Neuer Bereich …", typen: "Typen", typ_neu: "Neuer Typ …",
+      suche: "Suche", q: "Volltext durchsuchen …", suchen: "Suchen",
+    },
+    en: {
+      sub1: "Library of Athena – keeper of the written word",
+      sub2: 'Document management – <span class="gold">100 % local</span>',
+      alle: "All documents", bereiche: "Areas", verwalten: "Manage",
+      bereich_neu: "New area …", typen: "Types", typ_neu: "New type …",
+      suche: "Search", q: "Search full text …", suchen: "Search",
+    },
+    zh: {
+      sub1: "雅典娜图书馆 – 文字遗产的守护者",
+      sub2: '文档管理 – <span class="gold">100 % 本地</span>',
+      alle: "全部文档", bereiche: "区域", verwalten: "管理",
+      bereich_neu: "新区域 …", typen: "类型", typ_neu: "新类型 …",
+      suche: "搜索", q: "全文搜索 …", suchen: "搜索",
+    },
+    ja: {
+      sub1: "アテナの図書館 – 書記の守護者",
+      sub2: 'ドキュメント管理 – <span class="gold">100 % ローカル</span>',
+      alle: "全ドキュメント", bereiche: "領域", verwalten: "管理",
+      bereich_neu: "新しい領域 …", typen: "タイプ", typ_neu: "新しいタイプ …",
+      suche: "検索", q: "全文検索 …", suchen: "検索",
+    },
+  };
+  function i18n_anwenden() {
+    const s = sprache_aktiv();
+    const worte = I18N[s] || I18N.de;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (worte[k] !== undefined) el.innerHTML = worte[k];
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(el => {
+      const k = el.getAttribute("data-i18n-ph");
+      if (worte[k] !== undefined) el.placeholder = worte[k];
+    });
+    document.documentElement.lang = s;
+  }
+  i18n_anwenden();
 </script>
 </body>
 </html>
