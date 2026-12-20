@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konfiguration · Drucker/Scanner</title>
+<style>
+  :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:26px 32px; }
+  h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
+  .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
+  .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  label { display:block; margin:10px 0 4px; font-size:13px; color:var(--gedimmt); }
+  input[type=text], input[type=number], select {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid #3b2f55;
+    background:#1b1526; color:var(--text); font-size:14px;
+  }
+  button {
+    margin-top:14px; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
+  }
+  button:hover { background:rgba(217,184,120,.22); }
+  #status { margin-top:10px; font-size:13.5px; min-height:18px; }
+  code { background:#2c2340; border:1px solid #3b2f55; border-radius:5px; padding:1px 6px; color:var(--gold); font-size:12.5px; }
+</style>
+</head>
+<body>
+  <h1>Drucker / Scanner</h1>
+  <p class="hinweis">Treiberlos per eSCL-Pull: der Server zieht vom Drucker. Werte gelten sofort (warm),
+  die Ueberschreibung liegt in <code>athenaeum-lokal.toml</code>. Anleitung unter Hilfe → Dokus.</p>
+
+  <div class="karte">
+    <label><input type="checkbox" id="aktiv" style="width:auto"> Scanner aktiv</label>
+    <label>Geräte-URI (via <code>scanimage -L</code> auf dem Server ermitteln)</label>
+    <input type="text" id="geraet" placeholder="escl:http://192.0.2.30:80">
+    <label>Quelle (Voreinstellung; pro Aufruf waehlbar)</label>
+    <select id="quelle"><option>ADF</option><option>Flatbed</option></select>
+    <label>Format</label>
+    <select id="format"><option>pdf</option><option>png</option></select>
+    <label>Aufloesung in dpi (75–1200)</label>
+    <input type="number" id="auflosung" min="75" max="1200" step="25" value="300">
+    <button id="speichern">Speichern</button>
+    <div id="status"></div>
+  </div>
+
+<script>
+const feld = (id) => document.getElementById(id);
+async function laden() {
+  const r = await fetch('/api/config/scan').then(r => r.json()).catch(() => ({}));
+  const s = r.scan || {};
+  feld('aktiv').checked = !!s.aktiv;
+  feld('geraet').value = s['gerät'] || '';
+  feld('quelle').value = s.quelle || 'ADF';
+  feld('format').value = s.format || 'pdf';
+  feld('auflosung').value = s.auflösung || 300;
+}
+feld('speichern').onclick = async () => {
+  const koerper = {
+    aktiv: feld('aktiv').checked,
+    'gerät': feld('geraet').value.trim(),
+    quelle: feld('quelle').value,
+    format: feld('format').value,
+    'auflösung': parseInt(feld('auflosung').value, 10) || 300,
+  };
+  const r = await fetch('/api/config/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) }).then(r => r.json()).catch(() => ({}));
+  feld('status').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Gespeichert und uebernommen.' : 'Keine Antwort vom Server.');
+};
+laden();
+</script>
+</body>
+</html>

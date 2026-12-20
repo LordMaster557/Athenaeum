@@ -12,6 +12,16 @@
 
 use tauri::menu::{Menu, MenuItem, Submenu};
 
+/// Konfigurationsfenster fuer eine Server-Seite: die Maske liegt auf dem
+/// Server (gleiche Origin wie die API), damit Formulare ohne CORS speichern.
+fn seite_server(app: &AppHandle, label: &str, seite: &str, titel: &str) {
+    let url = format!("{}/config/{seite}.html", server_url());
+    match url.parse::<tauri::Url>() {
+        Ok(z) => seite_oeffnen(app, label, tauri::WebviewUrl::External(z), titel),
+        Err(_) => logzeile(&format!("Konfigurations-URL unbrauchbar: {url}")),
+    }
+}
+
 /// Eine Zeile ins App-Log (Prozess-Log statt Konsolen-Fenster).
 fn logzeile(what: &str) {
     let Some(appdata) = std::env::var("APPDATA").ok() else {
@@ -63,14 +73,14 @@ fn server_url() -> String {
         .unwrap_or_else(|| "http://192.0.2.10:8420".to_string())
 }
 
-/// Ein Konfigurations-/Hilfe-Fenster holen oder erzeugen (doppelte Fenster
-/// werden nur nach vorn geholt).
-fn seite_oeffnen(app: &AppHandle, label: &str, seite: &str, titel: &str) {
+/// Ein Fenster holen oder erzeugen (doppelte Fenster werden nur nach vorn
+/// geholt); die URL waehlt der Aufrufer (lokale Seite oder Server-Seite).
+fn seite_oeffnen(app: &AppHandle, label: &str, url: WebviewUrl, titel: &str) {
     if let Some(w) = app.get_webview_window(label) {
         let _ = w.set_focus();
         return;
     }
-    if let Ok(w) = WebviewWindowBuilder::new(app, label, WebviewUrl::App(seite.into()))
+    if let Ok(w) = WebviewWindowBuilder::new(app, label, url)
         .title(titel)
         .inner_size(860.0, 700.0)
         .min_inner_size(640.0, 480.0)
@@ -93,7 +103,8 @@ fn main() {
             let drucker = MenuItem::with_id(app, "cfg-drucker", "Drucker/Scanner…", true, None::<&str>)?;
             let postfaecher = MenuItem::with_id(app, "cfg-mail", "Postfächer…", true, None::<&str>)?;
             let gmail = MenuItem::with_id(app, "cfg-gmail", "G-Mail…", true, None::<&str>)?;
-            let hilfe = MenuItem::with_id(app, "hilfe", "Hilfe & Dokus…", true, None::<&str>)?;
+            let dokus = MenuItem::with_id(app, "hilfe-dokus", "Dokus…", true, None::<&str>)?;
+            let hilfe = Submenu::with_items(app, "Hilfe", true, &[&dokus])?;
             let konfig = Submenu::with_items(
                 app,
                 "Konfiguration",
@@ -171,25 +182,20 @@ fn main() {
                     let _ = w.eval(js);
                 }
             }
-            "cfg-drucker" => seite_oeffnen(
+            "cfg-drucker" => seite_server(
                 app,
                 "cfg-drucker",
-                "settings-printer.html",
+                "printer",
                 "Konfiguration · Drucker/Scanner",
             ),
-            "cfg-mail" => seite_oeffnen(
+            "cfg-mail" => seite_server(app, "cfg-mail", "mail", "Konfiguration · Postfächer"),
+            "cfg-gmail" => seite_server(app, "cfg-gmail", "gmail", "Konfiguration · G-Mail"),
+            "hilfe-dokus" => seite_oeffnen(
                 app,
-                "cfg-mail",
-                "settings-mail.html",
-                "Konfiguration · Postfächer",
+                "hilfe",
+                WebviewUrl::App("help.html".into()),
+                "Hilfe & Dokus",
             ),
-            "cfg-gmail" => seite_oeffnen(
-                app,
-                "cfg-gmail",
-                "settings-gmail.html",
-                "Konfiguration · G-Mail",
-            ),
-            "hilfe" => seite_oeffnen(app, "hilfe", "help.html", "Hilfe & Dokus"),
             _ => {}
         })
         .run(tauri::generate_context!())

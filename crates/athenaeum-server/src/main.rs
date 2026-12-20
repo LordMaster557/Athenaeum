@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use athenaeum_core::Config;
+use athenaeum_core::{Config, ScanConfig};
 use axum::{
     extract::{multipart::Multipart, DefaultBodyLimit, Path, Query, State},
     http::StatusCode,
@@ -63,6 +63,9 @@ use serde_json::{json, Value};
 struct Zustand {
     db: Mutex<rusqlite::Connection>,
     konfig: Config,
+    /// Scanner-Config warm im RAM: die App-Config-Maske schreibt hier
+    /// hinein und persistiert zusaetzlich die Ueberschreibungs-Datei.
+    scan: Mutex<ScanConfig>,
     gestartet: Instant,
     regeln: Vec<rules::Regel>,
     /// Name des gefundenen LibreOffice-Binaries (None = Feature aus).
@@ -169,9 +172,11 @@ async fn main() -> anyhow::Result<()> {
         }
     );
 
+    let scan_start = konfig.scan.clone();
     let zustand = Arc::new(Zustand {
         db: Mutex::new(conn),
         konfig,
+        scan: Mutex::new(scan_start),
         gestartet: Instant::now(),
         regeln,
         libreoffice,
@@ -231,6 +236,9 @@ async fn main() -> anyhow::Result<()> {
         )
         .route("/api/mail/addy", post(mail_addy_setzen))
         .route("/api/mail/ordner", post(mail_ordner_setzen))
+        .route("/api/config/scan", get(config_scan_holen).post(config_scan_speichern))
+        .route("/api/mail/konten", get(mail_konten_list))
+        .route("/config/{name}", get(config_seite))
         .route("/api/vorschlaege/{id}/annehmen", post(vorschlag_annehmen))
         .route("/api/vorschlaege/{id}/ablehnen", post(vorschlag_ablehnen))
         .route("/api/tags", get(tags).post(tag_anlegen))
@@ -847,7 +855,7 @@ async fn scan_holen(
     State(zustand): State<Geteilter>,
     Query(felder): Query<std::collections::HashMap<String, String>>,
 ) -> Json<Value> {
-    let cfg = zustand.konfig.scan.clone();
+    let cfg = zustand.scan.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if !cfg.aktiv {
         return Json(json!({ "fehler": "Scanner ist nicht aktiviert ([scan] in athenaeum.toml)" }));
     }
@@ -1727,6 +1735,85 @@ struct Uebernahme {
     /// Die Adresse des Kontos (für die Mail-Leiste), wenn der Runner sie kennt.
     #[serde(default)]
     addy: Option<String>,
+}
+
+/// Die Konfigurations-Seiten der App: gleiche Origin wie die API, damit
+/// die Formulare ohne CORS-Krimskrams speichern können.
+async fn config_seite(Path(name): Path<String>) -> axum::response::Html<&'static str> {
+    // Axum-0.8-Routen tragen Parameter ganzer Segmente; die Endung wird
+    // hier wieder abgenommen (App fragt /config/printer.html an).
+    let name = name.trim_end_matches(".html");
+    match name {
+        "printer" => axum::response::Html(include_str!("../ui/config-printer.html")),
+        "mail" => axum::response::Html(include_str!("../ui/config-mail.html")),
+        "gmail" => axum::response::Html(include_str!("../ui/config-gmail.html")),
+        _ => axum::response::Html("<h1>Seite unbekannt</h1>"),
+    }
+}
+
+/// Aktuelle Scanner-Config für die Konfigurations-Maske der App.
+async fn config_scan_holen(State(zustand): State<Geteilter>) -> Json<Value> {
+    let cfg = zustand.scan.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    Json(json!({
+        "scan": {
+            "aktiv": cfg.aktiv,
+            "gerät": cfg.gerät,
+            "quelle": cfg.quelle,
+            "format": cfg.format,
+            "auflösung": cfg.auflösung,
+        }
+    }))
+}
+
+/// Scanner-Config speichern: Ueberschreibungs-Datei persistieren und warm
+/// anwenden (kein Neustart noetig).
+async fn config_scan_speichern(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let aktiv = felder.get("aktiv").and_then(|v| v.as_bool()).unwrap_or(false);
+    let geraet = felder.get("gerät").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let quelle = felder.get("quelle").and_then(|v| v.as_str()).unwrap_or("ADF").to_string();
+    let format = felder.get("format").and_then(|v| v.as_str()).unwrap_or("pdf").to_string();
+    let auflösung = felder
+        .get("auflösung")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(300)
+        .clamp(75, 1200) as u32;
+    if !matches!(format.as_str(), "pdf" | "png") {
+        return Json(json!({ "fehler": "format muss pdf oder png sein" }));
+    }
+    let text = format!(
+        "[scan]\naktiv = {aktiv}\ngerät = \"{geraet}\"\nquelle = \"{quelle}\"\nformat = \"{format}\"\nauflösung = {auflösung}\n"
+    );
+    if let Err(e) = std::fs::write(Config::lokal_pfad(&zustand.konfig.data_dir), text) {
+        return Json(json!({ "fehler": format!("Ueberschreibungs-Datei nicht schreibbar: {e}") }));
+    }
+    *zustand.scan.lock().unwrap_or_else(|e| e.into_inner()) =
+        ScanConfig { aktiv, gerät: geraet, quelle, format, auflösung };
+    Json(json!({ "ok": true }))
+}
+
+/// Bekannte Mail-Konten mit Ordner-Zaehlung für die Postfach-Maske der App.
+async fn mail_konten_list(State(zustand): State<Geteilter>) -> Json<Value> {
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let mut zeilen = Vec::new();
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT k.konto, k.addy,
+                (SELECT COUNT(*) FROM mail_ordner o WHERE o.konto = k.konto)
+         FROM mail_konten k ORDER BY k.konto",
+    ) {
+        if let Ok(rows) = stmt.query_map([], |r| {
+            Ok(json!({
+                "konto": r.get::<_, String>(0)?,
+                "addy": r.get::<_, String>(1)?,
+                "ordner": r.get::<_, i64>(2)?,
+            }))
+        }) {
+            zeilen = rows.filter_map(Result::ok).collect();
+        }
+    }
+    Json(json!({ "konten": zeilen }))
 }
 
 /// Ordnerstruktur eines Kontos vom Runner übernehmen: ersetzt die bisherige

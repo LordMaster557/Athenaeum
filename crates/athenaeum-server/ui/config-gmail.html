@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konfiguration · G-Mail</title>
+<style>
+  :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:26px 32px; }
+  h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
+  .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
+  .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th { text-align:left; color:var(--gedimmt); font-weight:600; padding:6px 8px; border-bottom:1px solid #35294a; }
+  td { padding:6px 8px; border-bottom:1px solid #241c33; }
+  button {
+    margin:12px 8px 0 0; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
+  }
+  button:hover { background:rgba(217,184,120,.22); }
+  #status { margin-top:10px; font-size:13.5px; min-height:18px; }
+</style>
+</head>
+<body>
+  <h1>G-Mail</h1>
+  <p class="hinweis">G-Mail-Konten aus Thunderbird erscheinen hier, sobald der Runner sie gemeldet hat –
+  der Weg läuft ueber das TB-Profil, ohne Passwort im Server. Fuer direktes IMAP liegt die Maske im
+  Postfach-Fenster bzw. in der Server-Config.</p>
+
+  <div class="karte">
+    <table>
+      <thead><tr><th>Konto</th><th>Adresse</th><th>Ordner gemeldet</th></tr></thead>
+      <tbody id="zeilen"></tbody>
+    </table>
+    <button id="abrufen">Jetzt Mails abrufen</button>
+    <button id="neu">Liste neu laden</button>
+    <div id="status"></div>
+  </div>
+
+<script>
+const feld = (id) => document.getElementById(id);
+async function laden() {
+  const r = await fetch('/api/mail/konten').then(r => r.json()).catch(() => ({}));
+  const konten = (r.konten || []).filter(k => (k.addy || '').includes('gmail') || (k.addy || '').includes('googlemail'));
+  feld('zeilen').innerHTML = konten.length
+    ? konten.map(k => `<tr><td>${k.konto}</td><td>${k.addy || '—'}</td><td>${k.ordner}</td></tr>`).join('')
+    : '<tr><td colspan="3">Keine G-Mail-Konten gemeldet – Runner-Lauf ausfuehren.</td></tr>';
+}
+feld('abrufen').onclick = async () => {
+  const r = await fetch('/api/mail/abrufen', { method: 'POST' }).then(r => r.json()).catch(() => ({}));
+  feld('status').textContent = r.ok ? 'Auftrag liegt in der Queue – der Runner zieht gleich.' : ('Fehler: ' + (r.fehler || 'keine Antwort'));
+};
+feld('neu').onclick = laden;
+laden();
+</script>
+</body>
+</html>

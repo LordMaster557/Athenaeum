@@ -208,13 +208,21 @@ impl Default for MailConfig {
 
 impl Config {
     /// Konfiguration laden; fehlt die Datei, gilt alles Default.
+    /// Daneben liegt eine maschinen-geschriebene Ueberschreibungs-Datei
+    /// (`athenaeum-lokal.toml`, z. B. aus der App-Config); ihre Werte
+    /// gewinnen, die Kommentar-Datei bleibt unangetastet.
     pub fn laden(pfad: &Path) -> anyhow::Result<Self> {
-        if pfad.exists() {
-            let text = std::fs::read_to_string(pfad)?;
-            Ok(toml::from_str(&text)?)
+        let mut wert: toml::Value = if pfad.exists() {
+            toml::from_str(&std::fs::read_to_string(pfad)?)?
         } else {
-            Ok(Self::default())
+            toml::Value::Table(Default::default())
+        };
+        let lokal = pfad.with_file_name("athenaeum-lokal.toml");
+        if lokal.exists() {
+            let ueber: toml::Value = toml::from_str(&std::fs::read_to_string(&lokal)?)?;
+            zusammenfuehren(&mut wert, ueber);
         }
+        Ok(wert.try_into()?)
     }
 
     /// Pfad zur Konfigurationsdatei im Datenordner.
@@ -222,6 +230,34 @@ impl Config {
         data_dir.join("athenaeum.toml")
     }
 
+    /// Pfad zur maschinen-geschriebenen Ueberschreibungs-Datei im Datenordner.
+    pub fn lokal_pfad(data_dir: &Path) -> PathBuf {
+        data_dir.join("athenaeum-lokal.toml")
+    }
+}
+
+/// Tiefes Zusammenfuehren von TOML-Werten: Tabellen verschmelzen, Einzel-
+/// werte ueberschreiben (die Ueberschreibung gewinnt).
+fn zusammenfuehren(ziel: &mut toml::Value, ueber: toml::Value) {
+    let beide_tabellen =
+        matches!(ueber, toml::Value::Table(_)) && matches!(ziel, toml::Value::Table(_));
+    if beide_tabellen {
+        if let (toml::Value::Table(z), toml::Value::Table(u)) = (ziel, ueber) {
+            for (schluessel, wert) in u {
+                match z.get_mut(&schluessel) {
+                    Some(ziel_wert) => zusammenfuehren(ziel_wert, wert),
+                    None => {
+                        z.insert(schluessel, wert);
+                    }
+                }
+            }
+        }
+        return;
+    }
+    *ziel = ueber;
+}
+
+impl Config {
     /// Hauptort der Dokument-Ordnerstruktur; Standard: `<daten>/bibliothek`.
     pub fn bibliothek_root(&self) -> PathBuf {
         self.bibliothek_pfad
