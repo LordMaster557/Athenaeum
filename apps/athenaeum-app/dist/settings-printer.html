@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konfiguration · Drucker/Scanner</title>
+<style>
+  :root { --grund:#17121f; --karte:#221a2e; --gold:#d4af6a; --text:#e8e2f0; --gedimmt:#9a8fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--grund); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:28px 34px; }
+  h1 { color:var(--gold); font-size:22px; margin:0 0 4px; }
+  h2 { color:var(--gold); font-size:15px; margin:22px 0 6px; letter-spacing:.03em; }
+  p, li { color:var(--text); line-height:1.55; font-size:14px; }
+  .hinweis { color:var(--gedimmt); }
+  code { background:#2c2340; border:1px solid #3b2f55; border-radius:5px; padding:1px 6px; color:var(--gold); font-size:13px; }
+  .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:18px 22px; margin-top:14px; }
+</style>
+</head>
+<body>
+  <h1>Drucker / Scanner</h1>
+  <p class="hinweis">Treiberlos per eSCL-Pull – der Server zieht vom Drucker, die App ruft den Server. Details: ANLEITUNG-SCANNER.md.</p>
+
+  <div class="karte">
+    <h2>So läuft der Weg</h2>
+    <p>1. Auf dem Server <code>sane-airscan</code> installiert (stellt <code>scanimage</code> bereit).</p>
+    <p>2. Geräte-URI ermitteln: <code>scanimage -L</code> (z. B. <code>escl:http://192.0.2.30:80</code>).</p>
+    <p>3. In <code>athenaeum.toml</code> auf dem Server: <code>[scan] aktiv = true</code>, <code>gerät = "…"</code>, <code>quelle</code>, <code>format</code>, <code>auflösung</code>.</p>
+    <p>4. Dienst neu starten; in der Oberfläche die Knöpfe „Vom Einzug holen" und „Vom Glas einlesen" drücken.</p>
+  </div>
+
+  <div class="karte">
+    <h2>Konfigurations-Oberfläche</h2>
+    <p class="hinweis">Die eigene Konfigurations-Maske für Drucker und Scanner (URI testen, Quelle wählen)
+    folgt in einem späteren App-Schritt; bis dahin liegt die Wahrheit in der Server-Config.
+    Jeder Fehlschlag steht in <code>daten/scan-fehler.log</code>.</p>
+  </div>
+</body>
+</html>
