@@ -684,12 +684,22 @@ fn main() {
                 WebviewUrl::App("sicherheit.html".into()),
                 "Konfiguration · Sicherheit",
             ),
-            "hilfe-dokus" => seite_oeffnen(
-                app,
-                "hilfe",
-                WebviewUrl::App("help.html".into()),
-                "Hilfe & Dokus",
-            ),
+            "hilfe-dokus" => {
+                // Die Sprache wandert explizit mit in die URL: Cookies teilt
+                // der WebView2-Zustand ueber Fenster hinweg nicht immer
+                // verlaesslich, der Zustand hier kennt sie dagegen sicher.
+                let sprache = app
+                    .state::<std::sync::Mutex<String>>()
+                    .lock()
+                    .map(|z| z.clone())
+                    .unwrap_or_else(|_| "de".to_string());
+                seite_oeffnen(
+                    app,
+                    "hilfe",
+                    WebviewUrl::App(format!("help.html?lang={}", sprache).into()),
+                    "Hilfe & Dokus",
+                );
+            }
             _ => {}
         })
         .run(tauri::generate_context!())

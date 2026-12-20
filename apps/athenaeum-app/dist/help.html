@@ -64,10 +64,14 @@ const knoepfe = document.querySelectorAll('#nav button');
 // holt beim Fokus neu ab, damit ein Sprachwechsel im Hauptfenster hier
 // sichtbar nachzieht, ohne dass es neu geoeffnet werden muss.
 let aktuelle_doku = 'scanner';
+// Die Sprache kommt aus der URL (Rust haengt sie beim Oeffnen an) – Cookies
+// sind zwischen WebView-Fenstern nicht immer geteilt, die URL ist es immer.
+const PARAM_LANG = (location.search.match(/[?&]lang=([a-z]{2})/) || [])[1] || null;
 async function zeige(name) {
   aktuelle_doku = name;
   const server = await invoke('server_url_holen');
-  document.getElementById('viewer').src = server + '/dokus/' + name;
+  const frage = PARAM_LANG ? '?lang=' + PARAM_LANG : '';
+  document.getElementById('viewer').src = server + '/dokus/' + name + frage;
   knoepfe.forEach(k => k.classList.toggle('aktiv', k.dataset.doku === name));
 }
 knoepfe.forEach(k => k.onclick = () => zeige(k.dataset.doku));
@@ -96,11 +100,14 @@ const HILFE_I18N = {
   },
 };
 async function hilfe_i18n_anwenden() {
-  let s = 'de';
-  try {
-    const roh = await invoke('api_anfrage', { methode: 'GET', pfad: '/api/sprache' });
-    s = JSON.parse(roh).lang || 'de';
-  } catch (e) {}
+  let s = PARAM_LANG;
+  if (!s) {
+    try {
+      const roh = await invoke('api_anfrage', { methode: 'GET', pfad: '/api/sprache' });
+      s = JSON.parse(roh).lang || 'de';
+    } catch (e) {}
+  }
+  s = s || 'de';
   const w = HILFE_I18N[s] || HILFE_I18N.de;
   const titel = document.querySelector('h1');
   if (titel) titel.textContent = w.titel;
