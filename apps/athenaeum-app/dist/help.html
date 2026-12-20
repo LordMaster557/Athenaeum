@@ -12,11 +12,12 @@
   h1 { color:var(--gold); font-size:20px; margin:0 0 2px; }
   p.hinweis { color:var(--gedimmt); font-size:12.5px; margin:0; }
   .layout { flex:1; display:flex; min-height:0; }
-  nav { flex:0 0 210px; padding:6px 10px 16px 22px; }
+  nav { flex:0 0 250px; padding:6px 10px 16px 22px; }
   nav button {
     display:block; width:100%; text-align:left; margin:0 0 6px; padding:8px 12px;
     border-radius:9px; border:1px solid #35294a; background:var(--karte);
-    color:var(--text); font-size:13.5px; cursor:pointer;
+    color:var(--text); font-size:13px; line-height:1.35; cursor:pointer;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
   nav button:hover { border-color:rgba(217,184,120,.5); }
   nav button.aktiv { border-color:var(--gold); background:rgba(217,184,120,.12); color:var(--gold); font-weight:600; }
@@ -33,7 +34,8 @@
     <nav id="nav">
       <button data-doku="scanner">Scanner einrichten</button>
       <button data-doku="mail">Mails importieren</button>
-      <button data-doku="sicherheit">Sicherheit &amp; Passwoerter</button>
+      <button data-doku="sicherheit">Sicherheit &amp; Passwörter</button>
+      <button data-doku="backup">Sicherung &amp; Wiederherstellung</button>
       <button data-doku="migration">Migration &amp; Umzug</button>
       <button data-doku="adressen">Adressen-Ermittlung</button>
     </nav>

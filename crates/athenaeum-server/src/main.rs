@@ -2734,6 +2734,7 @@ async fn dokus_seite(axum::extract::Path(name): axum::extract::Path<String>) -> 
         "scanner" => include_str!("../../../ANLEITUNG-SCANNER.md"),
         "mail" => include_str!("../../../ANLEITUNG-MAIL-IMPORT.md"),
         "sicherheit" => include_str!("../../../ANLEITUNG-SICHERHEIT.md"),
+        "backup" => include_str!("../../../ANLEITUNG-BACKUP.md"),
         "migration" => include_str!("../../../MIGRATION.md"),
         "adressen" => include_str!("../../../ADRESSEN-ERMITTLUNG.md"),
         _ => "# Unbekannte Doku\n\nDiese Seite gibt es nicht.",
