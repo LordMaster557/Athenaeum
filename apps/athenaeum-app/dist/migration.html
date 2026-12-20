@@ -64,7 +64,7 @@
     <label>Ziel-Datei für das Bündel</label>
     <div class="zeile">
       <input type="text" id="export-ziel" placeholder="D:\Temp\athenaeum-migration.tar.enc">
-      <button class="klein" id="waehle-export">Wähle Ordner…</button>
+      <button class="klein" id="waehle-export">Ordner wählen…</button>
     </div>
     <label>Passwort für das Bündel (mindestens 8 Zeichen)</label>
     <input type="password" id="export-passwort" maxlength="64">
@@ -78,10 +78,10 @@
 
   <div class="karte">
     <h2>Import (neue Maschine)</h2>
-    <p class="hinweis">Der Import entpackt in den gewählten Ordner. Zwei Fälle: Geht es in einen
-    <b>frischen</b> Daten-Ordner, ist nichts zu stoppen – auch nicht die App. Geht es dagegen in den
-    Daten-Ordner einer <b>laufenden</b> Instanz (etwa nach einem Umzug auf dieselbe Maschine), stoppe
-    deren Dienst zuerst – mit dem Knopf unten oder auf dem Server per systemd.</p>
+    <p class="hinweis">Entpackt das Bündel in den gewählten Ordner. In einen neuen, leeren
+    Daten-Ordner kannst du direkt importieren. Überschreibst du dagegen den Daten-Ordner einer
+    laufenden Instanz (z. B. beim Umzug auf derselben Maschine), stoppe deren Dienst zuerst – oben
+    mit „Dienst hier stoppen" oder auf dem Server per systemd.</p>
     <div class="zeile" style="margin-top:8px">
       <button class="klein" id="dienst-stopp">Dienst hier stoppen</button>
       <button class="klein" id="dienst-start">Dienst hier starten</button>
@@ -90,12 +90,12 @@
     <label>Bündel-Datei</label>
     <div class="zeile">
       <input type="text" id="import-buendel" placeholder="D:\Temp\athenaeum-migration.tar.enc">
-      <button class="klein" id="waehle-buendel">Wähle Datei…</button>
+      <button class="klein" id="waehle-buendel">Datei wählen…</button>
     </div>
-    <label>Ziel-Ordner (frischer Daten-Ordner)</label>
+    <label>Ziel-Ordner für den Import</label>
     <div class="zeile">
       <input type="text" id="import-ziel" placeholder="D:\Athenaeum\daten">
-      <button class="klein" id="waehle-import-ziel">Wähle Ordner…</button>
+      <button class="klein" id="waehle-import-ziel">Ordner wählen…</button>
     </div>
     <label>Passwort für das Bündel</label>
     <input type="password" id="import-passwort" maxlength="64">
