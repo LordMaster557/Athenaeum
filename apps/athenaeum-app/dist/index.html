@@ -36,6 +36,21 @@
     // Faellt die Ramme aus (Server weg), darf der Hinweis sichtbar bleiben:
     // der iframe ueberdeckt ihn erst, wenn Inhalt kommt.
     window.addEventListener('error', function () {}, true);
+    // Original oeffnen aus der Ramme: die Server-UI laeuft in der iframe-
+    // Origin ohne IPC und funkt hierher; die Shell oeffnet die Adresse im
+    // Standard-Programm des Betriebssystems (Browser behaelt window.open).
+    window.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.athenaeum_oeffne) {
+        var url = ev.data.athenaeum_oeffne;
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          window.__TAURI__.core.invoke('oeffne_url', { url: url }).catch(function () {
+            window.open(url, '_blank');
+          });
+        } else {
+          window.open(url, '_blank');
+        }
+      }
+    });
   </script>
 </body>
 </html>

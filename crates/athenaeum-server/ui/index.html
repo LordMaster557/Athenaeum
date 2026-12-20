@@ -589,24 +589,24 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
     <section class="karte">
       <h2>Hinzufügen</h2>
       <div class="zeile">
-        <label class="datei-knopf" for="datei">Datei wählen</label>
+        <label class="datei-knopf" for="datei" data-i18n="datei_waehlen">Datei wählen</label>
         <input id="datei" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" onchange="hochladen(this)">
-        <label class="datei-knopf" for="ordner" title="Ganzen Ordner – oder einen Speicher – durchblättern und übernehmen">Ordner wählen</label>
+        <label class="datei-knopf" for="ordner" title="Ganzen Ordner – oder einen Speicher – durchblättern und übernehmen" data-i18n="ordner_waehlen">Ordner wählen</label>
         <input id="ordner" type="file" webkitdirectory multiple onchange="ordnerHochladen(this)">
       </div>
       <div id="dateiname" class="dateiname"></div>
       <div class="progress"><div id="balken"></div></div>
       <div class="status" id="status"></div>
       <div class="zeile" style="margin-top:10px">
-        <button onclick="bestandPruefen()">Bestand prüfen (Regeln + KI)</button>
-        <button onclick="scanholen('ADF')" title="Blatt in den Dokumenteinzug legen und hier klicken">Vom Einzug holen</button>
-        <button onclick="scanholen('Flatbed')" title="Seite auf das Scannerglas legen und hier klicken">Vom Glas einlesen</button>
-        <button id="mail-knopf" onclick="mailAbrufen()" title="Ungelesene Mails als Dokumente übernehmen – der Server zieht selbst (IMAP) oder legt den Auftrag in die Queue für den Thunderbird-Runner">Mails abrufen</button>
+        <button onclick="bestandPruefen()" data-i18n="bestand">Bestand prüfen (Regeln + KI)</button>
+        <button onclick="scanholen('ADF')" title="Blatt in den Dokumenteinzug legen und hier klicken" data-i18n="einzug">Vom Einzug holen</button>
+        <button onclick="scanholen('Flatbed')" title="Seite auf das Scannerglas legen und hier klicken" data-i18n="glas">Vom Glas einlesen</button>
+        <button id="mail-knopf" onclick="mailAbrufen()" title="Ungelesene Mails als Dokumente übernehmen – der Server zieht selbst (IMAP) oder legt den Auftrag in die Queue für den Thunderbird-Runner" data-i18n="mails">Mails abrufen</button>
       </div>
     </section>
     <section class="karte" id="vorschlaege-karte" hidden>
       <h2>Vorschläge</h2>
-      <div class="m" style="margin-bottom:8px">Tipp: Titel anklicken, um das Dokument in der Vorschau zu sehen und die Zuordnung zu ändern – erst dann Annehmen oder Ablehnen.</div>
+      <div class="m" style="margin-bottom:8px" data-i18n="vorschlaege_tipp">Tipp: Titel anklicken, um das Dokument in der Vorschau zu sehen und die Zuordnung zu ändern – erst dann Annehmen oder Ablehnen.</div>
       <div id="vorschlaege-liste"></div>
     </section>
     <div class="dokbereich">
@@ -753,11 +753,11 @@ async function aktualisieren(){
       <div class="m">Vorschlag: ${fluchter(was)} · Stichworte: ${fluchter(s.begruendung)}</div>
     </div>
     <div class="dok-aktionen">
-      <button onclick="vorschlagAnnehmen(${s.id})">Annehmen</button>
-      <button class="sekundaer" onclick="vorschlagAblehnen(${s.id})">Ablehnen</button>
+      <button onclick="vorschlagAnnehmen(${s.id})">${t("annehmen")}</button>
+      <button class="sekundaer" onclick="vorschlagAblehnen(${s.id})">${t("ablehnen")}</button>
     </div></div>`;
   }).join('') + (vorsch.length > zeigt.length
-    ? `<div class="zeile" style="margin-top:10px"><button class="ghost" onclick="vorschZeigeAlle(true)">Alle ${vorsch.length} Vorschläge zeigen</button></div>`
+    ? `<div class="zeile" style="margin-top:10px"><button class="ghost" onclick="vorschZeigeAlle(true)">${t("alle_zeigen", vorsch.length)}</button></div>`
     : (vorschAlle && vorsch.length > 4
         ? `<div class="zeile" style="margin-top:10px"><button class="ghost" onclick="vorschZeigeAlle(false)">Weniger zeigen</button></div>`
         : ''));
@@ -931,7 +931,7 @@ async function oeffnen(id){
   document.getElementById('detail-fuss').innerHTML = `
     <div class="trenn"></div>
     <div class="zeile">
-      <button title="Original öffnen: der Browser zeigt darstellbare Dateien an, alles andere lädt sie – das Betriebssystem öffnet sie dann mit dem Standard-Programm" onclick="window.open('/api/dokumente/${id}/datei','_blank')">Original öffnen</button>
+      <button title="Original öffnen: der Browser zeigt darstellbare Dateien an, alles andere lädt sie – das Betriebssystem öffnet sie dann mit dem Standard-Programm" data-i18n="original" onclick="oeffneExtern(location.origin + '/api/dokumente/${id}/datei')">Original öffnen</button>
       <button class="gefahr" onclick="loseschen(${id})">Löschen</button>
       <button onclick="schliessen()">Schließen</button>
     </div>`;
@@ -1460,6 +1460,12 @@ aktualisieren();
       alle: "Alle Dokumente", bereiche: "Bereiche", verwalten: "Verwalten",
       bereich_neu: "Neuer Bereich …", typen: "Typen", typ_neu: "Neuer Typ …",
       suche: "Suche", q: "Volltext durchsuchen …", suchen: "Suchen",
+      datei_waehlen: "Datei wählen", ordner_waehlen: "Ordner wählen",
+      bestand: "Bestand prüfen (Regeln + KI)", einzug: "Vom Einzug holen",
+      glas: "Vom Glas einlesen", mails: "Mails abrufen",
+      vorschlaege_tipp: "Tipp: Titel anklicken, um das Dokument in der Vorschau zu sehen und die Zuordnung zu ändern – erst dann Annehmen oder Ablehnen.",
+      annehmen: "Annehmen", ablehnen: "Ablehnen",
+      alle_zeigen: "Alle {n} Vorschläge zeigen", original: "Original öffnen",
     },
     en: {
       sub1: "Library of Athena – keeper of the written word",
@@ -1467,6 +1473,12 @@ aktualisieren();
       alle: "All documents", bereiche: "Areas", verwalten: "Manage",
       bereich_neu: "New area …", typen: "Types", typ_neu: "New type …",
       suche: "Search", q: "Search full text …", suchen: "Search",
+      datei_waehlen: "Choose file", ordner_waehlen: "Choose folder",
+      bestand: "Check inventory (rules + AI)", einzug: "Fetch from feeder",
+      glas: "Read from glass", mails: "Fetch mails",
+      vorschlaege_tipp: "Tip: click a title to see the document in the preview and change its assignment – only then accept or reject.",
+      annehmen: "Accept", ablehnen: "Reject",
+      alle_zeigen: "Show all {n} suggestions", original: "Open original",
     },
     zh: {
       sub1: "雅典娜图书馆 – 文字遗产的守护者",
@@ -1474,6 +1486,12 @@ aktualisieren();
       alle: "全部文档", bereiche: "区域", verwalten: "管理",
       bereich_neu: "新区域 …", typen: "类型", typ_neu: "新类型 …",
       suche: "搜索", q: "全文搜索 …", suchen: "搜索",
+      datei_waehlen: "选择文件", ordner_waehlen: "选择文件夹",
+      bestand: "检查库存（规则 + AI）", einzug: "从进纸器获取",
+      glas: "从玻璃板读取", mails: "收取邮件",
+      vorschlaege_tipp: "提示：点击标题可在预览中查看文档并修改归类 – 之后再接受或拒绝。",
+      annehmen: "接受", ablehnen: "拒绝",
+      alle_zeigen: "显示全部 {n} 条建议", original: "打开原件",
     },
     ja: {
       sub1: "アテナの図書館 – 書記の守護者",
@@ -1481,8 +1499,37 @@ aktualisieren();
       alle: "全ドキュメント", bereiche: "領域", verwalten: "管理",
       bereich_neu: "新しい領域 …", typen: "タイプ", typ_neu: "新しいタイプ …",
       suche: "検索", q: "全文検索 …", suchen: "検索",
+      datei_waehlen: "ファイルを選択", ordner_waehlen: "フォルダを選択",
+      bestand: "在庫チェック（ルール + AI）", einzug: "給紙から取得",
+      glas: "ガラスから読み取り", mails: "メールを受信",
+      vorschlaege_tipp: "ヒント：タイトルをクリックするとプレビューで文書を確認し、分類を変更できます – その後に承認または却下。",
+      annehmen: "承認", ablehnen: "却下",
+      alle_zeigen: "全 {n} 件の提案を表示", original: "原本を開く",
     },
   };
+  // Uebersetzungs-Helfer fuer zur Laufzeit gebaute Textstellen (Vorschlaege,
+  // Zaehler); {n} wird ersetzt.
+  function t(k, n) {
+    const s = sprache_aktiv();
+    let w = (I18N[s] && I18N[s][k]) || I18N.de[k] || k;
+    if (n !== undefined) w = w.replace("{n}", n);
+    return w;
+  }
+  // Original oeffnen: in der App funkt die Ramme zur Shell (postMessage),
+  // im Browser oeffnet window.open wie bisher.
+  function oeffneExtern(url) {
+    if (window.parent !== window) {
+      window.parent.postMessage({ athenaeum_oeffne: url }, "*");
+      return;
+    }
+    if (window.__TAURI__ && window.__TAURI__.core) {
+      window.__TAURI__.core
+        .invoke("oeffne_url", { url: url })
+        .catch(() => window.open(url, "_blank"));
+    } else {
+      window.open(url, "_blank");
+    }
+  }
   function i18n_anwenden() {
     const s = sprache_aktiv();
     const worte = I18N[s] || I18N.de;

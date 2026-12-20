@@ -242,6 +242,33 @@ fn server_url_holen() -> String {
     server_url()
 }
 
+/// Adresse im Standard-Programm des Betriebssystems oeffnen: die Server-UI
+/// laeuft in der App im iframe ohne IPC und funkt zur Shell; nur http(s),
+/// damit die Shell kein willkuerliches Kommando wird.
+#[tauri::command]
+fn oeffne_url(url: String) -> Result<(), String> {
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Err("Nur http- und https-Adressen".to_string());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = std::process::Command::new("cmd");
+        cmd.args(["/C", "start", "", &url]);
+        cmd.creation_flags(0x0800_0000);
+        cmd.spawn().map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    {
+        let programm = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+        std::process::Command::new(programm)
+            .arg(&url)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 
 
 /// Dienst auf diesem Rechner stoppen/starten: der Import braucht freie
@@ -451,7 +478,8 @@ fn main() {
             fortschritt_holen,
             dienst_umschalten,
             master_hinterlegen,
-            server_url_holen
+            server_url_holen,
+            oeffne_url
         ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,
