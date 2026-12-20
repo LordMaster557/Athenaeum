@@ -68,6 +68,9 @@ Fehlerhistorien – wird **nach der Umsetzung in der nutzerseitigen Doku
 vermerkt** (Anleitungen, UI-Vertrag, IDEEN-Roadmap), nicht nur im Commit.
 Entwürfe und freigegebene Pläne tragen ihren Status in der eigenen Datei
 (z. B. `MIGRATION.md`), damit niemand einen Entwurf für umgesetzt hält.
+Geht ein neuer Roadmap-Punkt an, bekommt er **gleich bei Umsetzung seine
+eigene Doku** (Renderer-Route plus Navigation), nicht später (User-Wunsch,
+20.12.).
 
 ## Status (20.12.2026)
 
