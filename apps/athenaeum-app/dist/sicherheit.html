@@ -10,6 +10,11 @@
   h1 { color:var(--gold); font-size:21px; margin:0 0 4px; }
   h2 { color:var(--gold); font-size:15px; margin:0 0 6px; }
   .hinweis { color:var(--gedimmt); font-size:13.5px; line-height:1.5; }
+  code, .badge {
+    font-family:Consolas,monospace; font-size:12px;
+    background:#120e1a; border:1px solid #35294a; border-radius:6px;
+    padding:1px 6px; color:var(--text);
+  }
   .karte { background:var(--karte); border:1px solid #35294a; border-radius:12px; padding:16px 20px; margin-top:14px; }
   .warnung {
     border:1px solid rgba(217,184,120,.55);
@@ -18,53 +23,73 @@
     font-size:13.5px; line-height:1.55; color:var(--text);
   }
   label { display:block; margin:10px 0 4px; font-size:13px; color:var(--gedimmt); }
-  input[type=password] {
+  input[type=password], input[type=text] {
     width:100%; padding:8px 10px; border-radius:8px; border:1px solid #3b2f55;
     background:#1b1526; color:var(--text); font-size:14px;
   }
   button {
-    margin:12px 8px 0 0; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
+    margin:16px 8px 0 0; padding:8px 18px; border-radius:999px; border:1px solid rgba(217,184,120,.5);
     background:rgba(217,184,120,.12); color:var(--gold); font-size:14px; font-weight:600; cursor:pointer;
   }
   button:hover { background:rgba(217,184,120,.22); }
-  .status { margin-top:10px; font-size:13.5px; }
+  .zeile-pass { display:flex; gap:8px; align-items:center; }
+  .zeile-pass input { flex:1; }
+  .auge {
+    flex:0 0 auto; padding:6px 10px; border-radius:8px; border:1px solid #3b2f55;
+    background:#1b1526; color:var(--gedimmt); font-size:13px; cursor:pointer;
+  }
+  .status { margin-top:10px; font-size:13.5px; line-height:1.5; }
   .ampel { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
   .ampel.gruen { background:#7ec98f; }
   .ampel.rot { background:#d98b8b; }
-  .ampel.grau { background:#5a5068; }
+  .ampel.amber { background:#d9b878; }
 </style>
 </head>
 <body>
   <h1>Sicherheit</h1>
-  <p class="hinweis">Geheimnisse ruhen auf dem Server verschlüsselt (Master-Passwort-Kern); auf
-  diesem Rechner liegt das Master-Passwort im DPAPI-Anmeldespeicher, damit der
-  Sicherungs-Job es ohne Eingriff holen kann. Details in MIGRATION.md.</p>
+  <p class="hinweis">Geheimnisse liegen auf dem Server verschlüsselt (gesichert durch ein
+  Master-Passwort). Auf diesem Rechner kann das Passwort im Windows-Anmeldespeicher (DPAPI)
+  abgelegt werden, damit der Sicherungs-Job es ohne Eingriff abrufen kann. Details siehe
+  <code>MIGRATION.md</code>.</p>
 
   <div class="karte">
     <h2>Zustand</h2>
-    <div class="status" id="status"><span class="ampel grau"></span>…</div>
+    <div class="status" id="status"><span class="ampel amber"></span>…</div>
   </div>
 
   <div class="karte">
     <h2>Master-Passwort auf dem Server setzen</h2>
     <div class="warnung">
       <b>Bitte beachten:</b> Beim Setzen wandern vorhandene Klartext-Geheimnisse einmalig in den
-      verschlüsselten Blob, danach steht in der Server-Datei kein Klartext mehr. Ohne das
-      Master-Passwort ist der Blob später nicht zu öffnen – im Passwortmanager aufbewahren!
+      verschlüsselten Blob, danach steht in der Server-Datei kein Klartext mehr. Das Master-Passwort
+      ist ein einmaliger, unverzichtbarer Schlüssel: geht es verloren, ist der Blob später nicht zu
+      öffnen – es gibt keinen Reset und keine Recovery. Bewahre es im Passwortmanager auf!
     </div>
     <label>Master-Passwort (mindestens 8 Zeichen)</label>
-    <input type="password" id="master-setzen" maxlength="64">
+    <div class="zeile-pass">
+      <input type="password" id="master-setzen" maxlength="64">
+      <button class="auge" id="auge-setzen" title="Passwort ein-/ausblenden">👁</button>
+    </div>
+    <label>Master-Passwort wiederholen</label>
+    <div class="zeile-pass">
+      <input type="password" id="master-wiederholen" maxlength="64">
+      <button class="auge" id="auge-wiederholen" title="Passwort ein-/ausblenden">👁</button>
+    </div>
     <button id="setzen">Master-Passwort setzen</button>
     <div class="status" id="status-setzen"></div>
   </div>
 
   <div class="karte">
     <h2>Auf diesem Rechner hinterlegen</h2>
-    <p class="hinweis">Legt das Master-Passwort im DPAPI-Anmeldespeicher dieses Windows-Benutzers
-    ab (%APPDATA%\Athenaeum\master.bin). Der Sicherungs-Job holt es dort, wenn der Server
-    gemeldet hat, dass das Geheimnis gesperrt ist.</p>
+    <p class="hinweis">Legt das Master-Passwort im Windows-Anmeldespeicher dieses Benutzers ab
+    (<code>%APPDATA%\Athenaeum\master.bin</code>). Der Sicherungs-Job holt es dort, sobald der
+    Server das gespeicherte Geheimnis nachfragt. Die Reihenfolge ist egal: hinterlegen kannst du
+    jederzeit – genutzt wird es erst, wenn der Server danach fragt.</p>
     <label>Master-Passwort</label>
-    <input type="password" id="master-hinterlegen" maxlength="64">
+    <div class="zeile-pass">
+      <input type="password" id="master-hinterlegen" maxlength="64">
+      <button class="auge" id="auge-hinterlegen" title="Passwort ein-/ausblenden">👁</button>
+    </div>
     <button id="hinterlegen">Im Anmeldespeicher hinterlegen</button>
     <div class="status" id="status-hinterlegen"></div>
   </div>
@@ -79,20 +104,42 @@ async function api(methode, pfad, body) {
 }
 async function zustand() {
   const r = await api('GET', '/api/config/master/status');
-  const ampel = r.gesetzt ? (r.entsperrt ? 'gruen' : 'rot') : 'grau';
-  const text = r.gesetzt
-    ? (r.entsperrt
-        ? 'Master-Passwort gesetzt und diese Sitzung entsperrt.'
-        : 'Master-Passwort gesetzt – diese Sitzung ist gesperrt (erst entsperren, dann läuft der Job mit).')
-    : 'Kein Master-Passwort gesetzt – Geheimnisse ruhen (noch) im Klartext auf dem Server.';
+  let ampel, text;
+  if (!r.gesetzt) {
+    ampel = 'amber';
+    text = 'Kein Master-Passwort gesetzt – Geheimnisse ruhen (noch) im Klartext auf dem Server.';
+  } else if (r.entsperrt) {
+    ampel = 'gruen';
+    text = 'Master-Passwort gesetzt und diese Sitzung entsperrt.';
+  } else {
+    ampel = 'rot';
+    text = 'Master-Passwort gesetzt – diese Sitzung ist gesperrt, bis das Master-Passwort eingegeben wird.';
+  }
   feld('status').innerHTML = '<span class="ampel ' + ampel + '"></span>' + text;
 }
+function auge_binden(input_id, knopf_id) {
+  feld(knopf_id).onclick = () => {
+    const eingabe = feld(input_id);
+    eingabe.type = eingabe.type === 'password' ? 'text' : 'password';
+  };
+}
+auge_binden('master-setzen', 'auge-setzen');
+auge_binden('master-wiederholen', 'auge-wiederholen');
+auge_binden('master-hinterlegen', 'auge-hinterlegen');
 feld('setzen').onclick = async () => {
   const master = feld('master-setzen').value;
+  const wiederholung = feld('master-wiederholen').value;
+  if (master !== wiederholung) {
+    feld('status-setzen').textContent = 'Die beiden Einträge sind nicht gleich – bitte prüfen.';
+    return;
+  }
   feld('status-setzen').textContent = '…';
   const r = await api('POST', '/api/config/master/setzen', { master });
-  feld('status-setzen').textContent = r.fehler ? ('Fehler: ' + r.fehler) : (r.ok ? 'Gesetzt – Klartext-Felder wurden geleert.' : 'Keine Antwort vom Server.');
+  feld('status-setzen').textContent = r.fehler
+    ? ('Fehler: ' + r.fehler)
+    : (r.ok ? 'Gesetzt – die Klartext-Felder auf dem Server wurden geleert.' : 'Keine Antwort vom Server.');
   feld('master-setzen').value = '';
+  feld('master-wiederholen').value = '';
   zustand();
 };
 feld('hinterlegen').onclick = async () => {
@@ -101,7 +148,7 @@ feld('hinterlegen').onclick = async () => {
   try {
     const ausgabe = await invoke('master_hinterlegen', { passwort: master });
     feld('status-hinterlegen').textContent = ausgabe.includes('ok')
-      ? 'Im Anmeldespeicher hinterlegt.'
+      ? 'Im Windows-Anmeldespeicher hinterlegt.'
       : ('Antwort: ' + ausgabe);
   } catch (e) {
     feld('status-hinterlegen').textContent = 'Fehler: ' + e;
