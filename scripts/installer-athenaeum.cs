@@ -462,15 +462,17 @@ static class AthenaeumSetup
         ClearPanel();
         // Erst das Was und Warum, dann der Check: die Werkzeug-Liste steht
         // vor dem Knopf, nicht hinter ihm.
-        MakeLabel(T("werk_t_text"), 0, 60, Gedaempft);
-        MakeLabel(T("werk_intro"), 66, 24, Hell);
-        MakeLabel(T("werk_ocr"), 92, 22, Gedaempft);
-        MakeLabel(T("werk_vorschau"), 114, 22, Gedaempft);
-        MakeLabel(T("werk_pdf"), 136, 22, Gedaempft);
-        MakeLabel(T("werk_scan"), 158, 22, Gedaempft);
-        MakeLabel(T("werk_ollama_t"), 186, 26, Gedaempft);
-        MakeLabel(T("werk_check_nichts"), 214, 26, Hell);
-        MakeButton(T("werk_pruefen"), new Point(0, 246), new Size(200, 30), delegate {
+        // Hoehen bewusst gross genug fuer zweizeilige Texte:Labels mit
+        // fester Hoehe schneiden ab, wenn die Zeile umbricht.
+        MakeLabel(T("werk_t_text"), 0, 44, Gedaempft);
+        MakeLabel(T("werk_intro"), 46, 22, Hell);
+        MakeLabel(T("werk_ocr"), 70, 20, Gedaempft);
+        MakeLabel(T("werk_vorschau"), 92, 20, Gedaempft);
+        MakeLabel(T("werk_pdf"), 114, 20, Gedaempft);
+        MakeLabel(T("werk_scan"), 136, 20, Gedaempft);
+        MakeLabel(T("werk_ollama_t"), 160, 44, Gedaempft);
+        MakeLabel(T("werk_check_nichts"), 206, 44, Hell);
+        MakeButton(T("werk_pruefen"), new Point(0, 254), new Size(200, 30), delegate {
             Log(T("werk_ergebnis"));
             foreach (string w in new[] { "tesseract", "pdftoppm", "qpdf", "scanimage" })
             {
@@ -571,7 +573,21 @@ static class AthenaeumSetup
         MakeLabel(T("fertig_t_text"), 0, 120, Gedaempft);
     }
 
+    /// Installations-Kern, gekapselt: ein Fehler im Lauf darf den Wizard
+    /// nicht zu Fall bringen, sondern landet als Zeile im Protokoll.
     static void Installiere()
+    {
+        try
+        {
+            InstalliereKern();
+        }
+        catch (Exception e)
+        {
+            Log("FEHLER: " + e.Message);
+        }
+    }
+
+    static void InstalliereKern()
     {
         if (string.IsNullOrEmpty(zielPfad)) { Log("FEHLER: " + T("fehler_ziel")); return; }
         balken.Value = 0;
@@ -579,7 +595,7 @@ static class AthenaeumSetup
         int i = 0;
         string zielAth = Path.Combine(zielPfad, "athenaeum");
         Log(Format("log_ordner", zielAth));
-        foreach (string ordner in new[] { zielAth, Path.Combine(zielAth, "daten"), Path.Combine(zielAth, "eingang"), Path.Combine(zielAth, "scripts"), Path.Combine(zielAth, "icons") })
+        foreach (string ordner in new[] { zielAth, Path.Combine(zielAth, "daten"), Path.Combine(zielAth, "eingang"), Path.Combine(zielAth, "scripts"), Path.Combine(zielAth, "icons"), Path.Combine(zielAth, "server"), Path.Combine(zielAth, "app") })
         {
             if (!Directory.Exists(ordner)) Directory.CreateDirectory(ordner);
             i++; balken.Value = 100 * i / schritte;
