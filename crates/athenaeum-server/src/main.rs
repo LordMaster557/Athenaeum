@@ -3158,6 +3158,9 @@ async fn dokus_seite(
         ("en", "mail") => include_str!("../../../Language/EN/ANLEITUNG-MAIL-IMPORT.md"),
         ("en", "raspi") => include_str!("../../../Language/EN/ANLEITUNG-RASPI.md"),
         ("en", "verteilt") => include_str!("../../../Language/EN/ANLEITUNG-VERTEILT.md"),
+        ("en", "adressen") => include_str!("../../../Language/EN/ADRESSEN-ERMITTLUNG.md"),
+        ("en", "config") => include_str!("../../../Language/EN/ANLEITUNG-CONFIG.md"),
+        ("en", "migration") => include_str!("../../../Language/EN/MIGRATION.md"),
         ("en", "pdf") => include_str!("../../../Language/EN/ANLEITUNG-PDF-WERKZEUGE.md"),
         ("en", "verknuepfungen") => include_str!("../../../Language/EN/ANLEITUNG-VERKNUEPFUNGEN.md"),
         _ => match name.as_str() {

@@ -21,7 +21,7 @@ const CONFIG_I18N = {
     mail_sp_name: "Name", mail_sp_server: "Server", mail_sp_benutzer: "Benutzer",
     mail_sp_aktiv: "Aktiv", mail_sp_passwort: "Passwort",
     mail_anlegen_karte: "Neues Postfach anlegen – Thunderbird oder Outlook",
-    mail_tb: "<b>Thunderbird – danach läuft alles automatisch:</b> Öffne Thunderbird einmalig und lege das Postfach dort an (Menü → „Konto hinzufügen", Adresse und Passwort eingeben; Thunderbird verbindet das Postfach selbst). Athenaeum übernimmt ab da selbst: beim nächsten Lauf werden <b>alle</b> Mailkästen aus Thunderbird automatisch erkannt, gelesen und hier sowie in der Mails-Leiste angezeigt. Du musst in Athenaeum danach nichts einrichten, verbinden oder testen.",
+    mail_tb: "<b>Thunderbird – danach läuft alles automatisch:</b> Öffne Thunderbird einmalig und lege das Postfach dort an (Menü → „Konto hinzufügen“, Adresse und Passwort eingeben; Thunderbird verbindet das Postfach selbst). Athenaeum übernimmt ab da selbst: beim nächsten Lauf werden <b>alle</b> Mailkästen aus Thunderbird automatisch erkannt, gelesen und hier sowie in der Mails-Leiste angezeigt. Du musst in Athenaeum danach nichts einrichten, verbinden oder testen.",
     mail_outlook: "<b>Outlook – aktuell noch nicht automatisch:</b> Outlook legt Mails in eigene Datei-Postfächer (PST/OST), die Athenaeum derzeit nicht lesen kann. Zwei Wege stehen dir offen: das IMAP-Formular weiter oben verwenden (Server-Abruf, bitte den Hinweis dort beachten) – oder warten, bis der Outlook-Leser als eigene Ausbaustufe dazukommt.",
     mail_kein: "<b>Überhaupt kein Mail-Programm?</b> Dann füll das IMAP-Formular oben aus; der Server ruft das Postfach dann ganz allein ab.",
     mail_keine_konten: "Noch keine Konten gemeldet – Runner-Lauf ausführen.",
