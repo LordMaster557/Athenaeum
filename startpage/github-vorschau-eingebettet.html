@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub-Vorschau: Athenaeum README</title>
+<style>
+  /* Nachbau der GitHub-Optik (dark), damit die README zeigt, wie sie auf
+     GitHub rendern wuerde. Badges als CSS-Chips im shields-Stil. */
+  :root {
+    --gh-bg: #0d1117; --gh-karte: #161b22; --gh-rand: #30363d;
+    --gh-text: #e6edf3; --gh-gedaempft: #8d96a0; --gh-link: #4493f8;
+    --gold: #d4af6a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--gh-bg); color: var(--gh-text);
+         font-family: -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+         font-size: 14px; line-height: 1.6; }
+  .topleiste { border-bottom: 1px solid var(--gh-rand); padding: 12px 20px;
+               display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .topleiste .besitzer { color: var(--gh-gedaempft); }
+  .topleiste .repo { color: var(--gh-link); font-weight: 600; }
+  .public { border: 1px solid var(--gh-rand); border-radius: 999px;
+            padding: 1px 8px; font-size: 12px; color: var(--gh-gedaempft); }
+  .tabs { border-bottom: 1px solid var(--gh-rand); padding: 0 20px;
+          display: flex; gap: 4px; font-size: 14px; }
+  .tabs .tab { padding: 10px 12px; color: var(--gh-gedaempft);
+               border-bottom: 2px solid transparent; }
+  .tabs .tab.aktiv { color: var(--gh-text); border-bottom-color: #fd8c73; font-weight: 600; }
+  .layout { display: flex; gap: 24px; padding: 20px; max-width: 1280px; margin: 0 auto; }
+  .main { flex: 1; min-width: 0; }
+  .sidebar { width: 296px; flex: 0 0 296px; font-size: 12.5px; }
+  .sidebar h3 { font-size: 14px; margin: 0 0 6px; }
+  .sidebar .about { color: var(--gh-gedaempft); margin-bottom: 10px; }
+  .topics { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
+  .topics span { background: rgba(56,139,253,.15); color: var(--gh-link);
+                 border-radius: 999px; padding: 2px 8px; font-size: 11.5px; }
+  .sidebar .box { border-bottom: 1px solid var(--gh-rand); padding-bottom: 14px;
+                  margin-bottom: 14px; }
+  .sidebar .zeile { display: flex; align-items: center; gap: 6px; color: var(--gh-gedaempft);
+                    margin-bottom: 4px; }
+  .sidebar b { color: var(--gh-text); }
+  /* README-Inhalt in GitHub-Optik */
+  .readme { border: 1px solid var(--gh-rand); border-radius: 6px;
+            background: var(--gh-karte); padding: 32px 40px; }
+  .readme p { margin: 0 0 16px; }
+  .readme h1 { font-size: 2em; font-weight: 600; border-bottom: 1px solid var(--gh-rand);
+               padding-bottom: .3em; margin: .67em 0 .4em; }
+  .readme h2 { font-size: 1.5em; font-weight: 600; border-bottom: 1px solid var(--gh-rand);
+               padding-bottom: .3em; margin: 24px 0 16px; }
+  .readme h3 { font-size: 1.25em; font-weight: 600; margin: 24px 0 16px; }
+  .readme a { color: var(--gh-link); text-decoration: none; }
+  .readme a:hover { text-decoration: underline; }
+  .readme code { background: rgba(110,118,129,.4); border-radius: 6px;
+                 padding: .2em .4em; font-family: ui-monospace, Consolas, monospace;
+                 font-size: 85%; }
+  .readme pre { background: rgba(110,118,129,.4); border-radius: 6px; padding: 16px;
+                overflow: auto; }
+  .readme pre code { background: none; padding: 0; }
+  .readme table { border-collapse: collapse; margin: 0 0 16px; width: 100%; }
+  .readme th, .readme td { border: 1px solid var(--gh-rand); padding: 6px 13px; }
+  .readme th { background: rgba(110,118,129,.4); font-weight: 600; }
+  .readme ul { padding-left: 2em; margin: 0 0 16px; }
+  .zentriert { text-align: center; }
+  .logo { width: 96px; border-radius: 16px; }
+  .claim { font-weight: 700; font-size: 16px; }
+  .built { color: var(--gh-gedaempft); }
+  .badges { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .badge { display: inline-flex; font-size: 11px; font-family: Verdana, sans-serif;
+           border-radius: 3px; overflow: hidden; }
+  .badge .l { background: #555; color: #fff; padding: 3px 8px; letter-spacing: .3px; }
+  .badge .r { padding: 3px 8px; letter-spacing: .3px; }
+  .r.grau { background: #9f9f9f; color: #333; } .r.gold { background: #d4af6a; color: #241c08; }
+  .r.rot { background: #c8102e; color: #fff; } .r.blau { background: #6a5acd; color: #fff; }
+  .r.orange { background: #ce9178; color: #333; } .r.dunkel { background: #444; color: #fff; }
+  .sprachen { color: var(--gh-gedaempft); }
+  .download-badge { display: inline-flex; align-items: center; gap: 6px;
+    background: #d4af6a; color: #241c08; font-weight: 700; border-radius: 6px;
+    padding: 8px 16px; font-size: 13px; }
+  .bilder { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bilder figure { margin: 0; text-align: center; }
+  .bilder img { width: 100%; border: 1px solid var(--gh-rand); border-radius: 6px; }
+  .bilder figcaption { color: var(--gh-gedaempft); font-size: 12px; margin-top: 6px; }
+  hr { border: none; border-top: 1px solid var(--gh-rand); margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<div class="topleiste">
+  <span class="besitzer">LordMaster557</span> /
+  <span class="repo">Athenaeum</span>
+  <span class="public">Public</span>
+</div>
+
+<div class="tabs">
+  <span class="tab">Code</span>
+  <span class="tab">Issues</span>
+  <span class="tab">Pull requests</span>
+  <span class="tab">Actions</span>
+  <span class="tab">Insights</span>
+  <span class="tab">Settings</span>
+</div>
+
+<div class="layout">
+  <div class="main">
+    <div class="tabs" style="border:none; padding:0 0 12px;">
+      <span class="tab aktiv">README</span>
+      <span class="tab">MIT license</span>
+      <span class="tab">Security</span>
+    </div>
+
+    <div class="readme">
+      <p class="zentriert"><svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Athenaeum"><rect x="20" y="52" width="24" height="6" rx="2" fill="#d4af6a"/><rect x="24" y="46" width="16" height="6" rx="2" fill="#d4af6a"/><path d="M32 8c-10 0-16 8-16 18 0 8 4 14 8 18h16c4-4 8-10 8-18 0-10-6-18-16-18z" fill="#d4af6a"/><circle cx="26" cy="24" r="5" fill="#17121f"/><circle cx="38" cy="24" r="5" fill="#17121f"/><circle cx="26" cy="24" r="2" fill="#d4af6a"/><circle cx="38" cy="24" r="2" fill="#d4af6a"/><path d="M32 31l-3 4h6z" fill="#17121f"/></svg></p>
+      <h1 class="zentriert" style="border:none;">Athenaeum</h1>
+      <p class="zentriert claim">A local-first document management – at home on your own hardware, at home with your own documents.</p>
+      <p class="zentriert built">Built with Rust · Axum · Tauri 2 · SQLite</p>
+
+      <div class="badges">
+        <span class="badge"><span class="l">VERSION</span><span class="r grau">1.0.0</span></span>
+        <span class="badge"><span class="l">PLATFORM</span><span class="r dunkel">WINDOWS x64</span></span>
+        <span class="badge"><span class="l">RUST</span><span class="r orange">stable</span></span>
+        <span class="badge"><span class="l">AXUM + TAURI</span><span class="r blau">2</span></span>
+        <span class="badge"><span class="l">LICENSE</span><span class="r gold">MIT</span></span>
+        <span class="badge"><span class="l">MADE WITH</span><span class="r rot">❤</span></span>
+      </div>
+
+      <p class="zentriert sprachen">🌐 <b>English</b> · <a href="#">de Deutsch</a> · <a href="#">cn 中文</a> · <a href="#">ja 日本語</a></p>
+
+      <p class="zentriert"><span class="download-badge">⬇ DOWNLOAD · 1.0.0</span></p>
+
+      <p class="zentriert">The release contains four pieces: <code>Athenaeum-Setup.exe</code> (seven-step wizard, language choice on page one) · <code>Athenaeum_v1.0.0_portable.zip</code> (unzip the folder, double-click <code>Athenaeum-Start.cmd</code>, done) · <code>Athenaeum_v1.0.0_Source-Code.zip</code> (complete source code) · <code>Doku\</code> (handbook in four languages).</p>
+
+      <hr>
+
+      <h2>Why Athenaeum?</h2>
+      <p>Windows and the web have had document managers for years – and most of them send your paperwork to someone else's servers, charge for it monthly, and phone home while you work. Files end up in stranger's clouds, search lives on vendor machines, and the AI that 'organizes' your documents runs somewhere you cannot see.</p>
+      <p>Athenaeum is the opposite bet: a single self-hosted folder that keeps everything offline on your machine – library, full-text search (FTS5), OCR text layer, deterministic rules and, if you want, a local AI model (Ollama) that only ever <i>suggests</i> into a confirmation queue. Mails come from your own mailboxes (Thunderbird mbox without a password, or IMAP you configure); scans arrive driverless over eSCL; PDFs split, rebuild and merge with qpdf. No accounts, no telemetry, no subscription. One folder, double-click, done.</p>
+      <p>And the name says it all: Athenaeum is Latin for the library of Athena – keeper of the written word. The two halves this app joins: the archive and the reader.</p>
+
+      <h2>Looks</h2>
+      <p>Dark and gold, the same house style as our other releases (Auris, Captor Sonus) – glass-dark surfaces, gold accents, and German, English, 中文 and 日本語 throughout the interface and the docs.</p>
+      <div class="bilder">
+        <figure><img src="Screenshots/Athenaeum-Start.png" alt="Start"><figcaption>Start – library and mail bar</figcaption></figure>
+        <figure><img src="Screenshots/Athenaeum-App+Dokus.png" alt="App"><figcaption>App with docs and help</figcaption></figure>
+        <figure><img src="Screenshots/Athenaeum-Dokumentenvorschau.png" alt="Preview"><figcaption>Document preview</figcaption></figure>
+        <figure><svg viewBox="0 0 64 64" style="width:120px;height:120px;background:#221a2e;border-radius:12px;" role="img" aria-label="Icon"><rect x="20" y="52" width="24" height="6" rx="2" fill="#d4af6a"/><rect x="24" y="46" width="16" height="6" rx="2" fill="#d4af6a"/><path d="M32 8c-10 0-16 8-16 18 0 8 4 14 8 18h16c4-4 8-10 8-18 0-10-6-18-16-18z" fill="#d4af6a"/><circle cx="26" cy="24" r="5" fill="#17121f"/><circle cx="38" cy="24" r="5" fill="#17121f"/><circle cx="26" cy="24" r="2" fill="#d4af6a"/><circle cx="38" cy="24" r="2" fill="#d4af6a"/><path d="M32 31l-3 4h6z" fill="#17121f"/></svg><figcaption>The owl on the column</figcaption></figure>
+      </div>
+
+      <h2>Features</h2>
+      <p><b>Ingest &amp; mail</b></p>
+      <ul>
+        <li>Upload by drag &amp; drop or file dialog, sha256 duplicate check</li>
+        <li>Driverless scanner pull over eSCL/AirScan (ADF or flatbed, pdf or png)</li>
+        <li>Mail import from Thunderbird profiles (mbox, no password) or IMAP</li>
+        <li>Mails become documents with attachments and full text; mail bar per mailbox</li>
+      </ul>
+      <p><b>Search &amp; reading</b></p>
+      <ul>
+        <li>Local full-text search (FTS5) with excerpt</li>
+        <li>OCR text layer via tesseract (deu+eng by default)</li>
+        <li>Page preview (first page as png), per-document detail view</li>
+        <li>Areas and types, rename, merge, delete</li>
+      </ul>
+      <p><b>Rules &amp; optional AI</b></p>
+      <ul>
+        <li>Deterministic keyword rules first, free and immediate</li>
+        <li>Local Ollama models only suggest into a confirmation queue – never auto</li>
+        <li>Switchable main source and fallback (PC ↔ Pi) without rebuild</li>
+      </ul>
+      <p><b>PDF &amp; links</b></p>
+      <ul>
+        <li>Split, rebuild and merge PDFs (qpdf); results become own documents</li>
+        <li>Links between documents, maintained by hand, valid in both directions</li>
+      </ul>
+      <p><b>Sovereignty</b></p>
+      <ul>
+        <li>Master password (AES-256-CBC + HMAC-SHA256, encrypt-then-MAC)</li>
+        <li>Encrypted backups and migration bundles</li>
+        <li>Everything travels with you – no lock-in</li>
+      </ul>
+      <p><b>Languages</b></p>
+      <ul>
+        <li>UI in German, English, Chinese and Japanese – all four live</li>
+        <li>Docs and installer in four languages</li>
+        <li>The README: Deutsch · English · 中文 · 日本語</li>
+      </ul>
+
+      <h2>Install</h2>
+      <p><b>Way 1 – installer:</b> run <code>Athenaeum-Setup.exe</code>. The wizard asks for the target folder, checks the tools (tesseract, poppler, qpdf, sane-airscan) and offers a visible winget fetch for what is missing; it installs server, app, config and shortcuts, optionally starts the server.</p>
+      <p><b>Way 2 – portable:</b> unzip <code>Athenaeum_v1.0.0_portable.zip</code>, double-click <code>Athenaeum-Start.cmd</code>. First run asks the language, starts the server minimized and opens the app. No install, no account.</p>
+      <p><b>Way 3 – from source:</b> <code>cargo build --release</code>, then <code>./target/release/athenaeum-server</code> – runs on http://localhost:8420.</p>
+      <p>Athenaeum is built self-contained: you need a Windows 10/11 x64 machine and optionally tesseract/poppler/qpdf/sane-airscan for scan and PDF work. All personal data (settings, archives, cache) stays in the <code>daten/</code> folder – move the folder and everything moves with it.</p>
+
+      <h3>For developers: build from source</h3>
+      <pre><code>cargo build --release
+./target/release/athenaeum-server
+# runs on http://localhost:8420</code></pre>
+
+      <h3>Something wrong? Tell us.</h3>
+      <p>Athenaeum has no closed doors – the app grows from what people actually do with it. If something crashes, misfiles or feels off: open an issue with the steps to reproduce. Feature wishes live in the same place.</p>
+
+      <h2>License</h2>
+      <p>Athenaeum is open source under the <a href="#">MIT license</a> – free for use, modify, and redistribute, with attribution. © 2026 Athenaeum.</p>
+      <p>Athenaeum v1.0 – made with ❤ for people whose documents Microsoft broke.</p>
+      <p>Part of our distinct family: also <a href="#">Auris</a> the music player and <a href="#">Captor-Sonus</a> the YouTube downloader &amp; sorter – and the README you are reading.</p>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="box">
+      <h3>About</h3>
+      <p class="about">Local-first document management: documents, mails and scans in your own library – OCR, full-text search, rules and optional local AI. Self-contained – no install, no account, no telemetry. README in EN, DE, zh, ja.</p>
+      <div class="topics">
+        <span>document-management</span><span>local-first</span><span>self-hosted</span>
+        <span>no-cloud</span><span>no-telemetry</span><span>rust</span><span>tauri</span>
+        <span>axum</span><span>sqlite</span><span>ocr</span><span>full-text-search</span>
+        <span>ollama</span><span>mit-license</span><span>portable</span>
+      </div>
+      <div class="zeile">📖 <b>MIT</b> license</div>
+    </div>
+    <div class="box">
+      <h3>Releases</h3>
+      <div class="zeile">🏷 <b>Athenaeum v1.0.0</b> · Latest</div>
+      <div class="zeile">First public release · 2026-12-20</div>
+    </div>
+    <div class="box">
+      <h3>Languages</h3>
+      <div class="zeile">Rust <b>72%</b> · HTML <b>14%</b> · JavaScript <b>8%</b> · PowerShell <b>6%</b></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

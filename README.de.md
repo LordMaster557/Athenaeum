@@ -115,7 +115,7 @@ Captor Sonus) – glass-dunkle Flächen, Gold-Akzente, und Deutsch, Englisch,
 - Alles reist mit dir – kein Lock-in
 
 **Sprachen**
-- Oberfläche in Deutsch und Englisch (Chinesisch/Japanisch in Arbeit)
+- Oberfläche in Deutsch, Englisch, Chinesisch und Japanisch – alle vier lebendig
 - Doku und Installer in vier Sprachen
 - Die README: Deutsch · English · 中文 · 日本語
 

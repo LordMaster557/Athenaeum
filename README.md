@@ -110,7 +110,7 @@ Sonus) – glass-dark surfaces, gold accents, and German, English, 中文 and
 - Everything travels with you – no lock-in
 
 **Languages**
-- UI in German and English (Chinese/Japanese in progress)
+- UI in German, English, Chinese and Japanese – all four live
 - Docs and installer in four languages
 - The README: Deutsch · English · 中文 · 日本語
 
