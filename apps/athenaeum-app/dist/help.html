@@ -67,24 +67,29 @@ const { invoke } = window.__TAURI__.core;
 const knoepfe = document.querySelectorAll('#nav button');
 const sprache_knoepfe = document.querySelectorAll('#sprache button');
 let aktuelle_doku = 'scanner';
-function sprache() {
-  return localStorage.getItem('athenaeum-sprache') || 'de';
+async function sprache() {
+  try { return await invoke('sprache_holen'); } catch { return 'de'; }
 }
-function sprache_markieren() {
-  sprache_knoepfe.forEach(b => b.classList.toggle('aktiv', b.dataset.lang === sprache()));
+async function sprache_markieren() {
+  const s = await sprache();
+  sprache_knoepfe.forEach(b => b.classList.toggle('aktiv', b.dataset.lang === s));
 }
 async function zeige(name) {
   aktuelle_doku = name;
   const server = await invoke('server_url_holen');
-  document.getElementById('viewer').src = server + '/dokus/' + name + '?lang=' + sprache();
+  const s = await sprache();
+  document.getElementById('viewer').src = server + '/dokus/' + name + '?lang=' + s;
   knoepfe.forEach(k => k.classList.toggle('aktiv', k.dataset.doku === name));
   sprache_markieren();
 }
 knoepfe.forEach(k => k.onclick = () => zeige(k.dataset.doku));
-sprache_knoepfe.forEach(b => b.onclick = () => {
-  localStorage.setItem('athenaeum-sprache', b.dataset.lang);
+sprache_knoepfe.forEach(b => b.onclick = async () => {
+  await invoke('sprache_setzen', { lang: b.dataset.lang });
   zeige(aktuelle_doku);
 });
+// Live-Umschaltung: die Sprach-Seite funkt ins Haus, offene Fenster
+// rendern sofort neu – kein Neustart noetig.
+window.__TAURI__.core.listen('sprache-gewechselt', () => zeige(aktuelle_doku));
 zeige('scanner');
 </script>
 </body>

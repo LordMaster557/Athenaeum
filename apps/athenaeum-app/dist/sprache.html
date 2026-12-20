@@ -38,16 +38,20 @@
   Etappen (siehe Language/PLAN-SPRACHEN.md); bis dahin trägt diese Wahl die
   Doku-Ansicht.</p>
 <script>
+const { invoke } = window.__TAURI__.core;
 const feld = (id) => document.getElementById(id);
-function sprache() { return localStorage.getItem('athenaeum-sprache') || 'de'; }
-function markieren() {
-  document.querySelectorAll('input[name=sprache]').forEach(r => { r.checked = r.value === sprache(); });
+async function sprache() {
+  try { return await invoke('sprache_holen'); } catch { return 'de'; }
 }
-feld('speichern').onclick = () => {
+async function markieren() {
+  const s = await sprache();
+  document.querySelectorAll('input[name=sprache]').forEach(r => { r.checked = r.value === s; });
+}
+feld('speichern').onclick = async () => {
   const gewaehlt = document.querySelector('input[name=sprache]:checked');
   if (!gewaehlt) return;
-  localStorage.setItem('athenaeum-sprache', gewaehlt.value);
-  feld('status').textContent = 'Übernommen: ' + gewaehlt.value + ' – die Doku-Ansicht nutzt die Wahl ab dem nächsten Öffnen.';
+  await invoke('sprache_setzen', { lang: gewaehlt.value });
+  feld('status').textContent = 'Übernommen: ' + gewaehlt.value + ' – offene Hilfe-Fenster schalten sofort live um.';
 };
 markieren();
 </script>

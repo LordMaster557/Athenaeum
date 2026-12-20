@@ -242,6 +242,35 @@ fn server_url_holen() -> String {
     server_url()
 }
 
+/// Aktuelle Sprachwahl (Standard: Deutsch) aus der App-Config.
+#[tauri::command]
+fn sprache_holen() -> String {
+    let pfad = std::env::var("APPDATA").unwrap_or_else(|_| ".".into());
+    let datei = std::path::Path::new(&pfad).join("Athenaeum").join("sprache.txt");
+    std::fs::read_to_string(datei)
+        .ok()
+        .map(|z| z.trim().to_lowercase())
+        .filter(|z| ["de", "en", "zh", "ja"].contains(&z.as_str()))
+        .unwrap_or_else(|| "de".into())
+}
+
+/// Sprachwahl setzen: Datei schreiben und alle Fenster live umschalten –
+/// offene Hilfe-Fenster hoeren das Event und rendern neu, ohne Neustart.
+#[tauri::command]
+async fn sprache_setzen(app: tauri::AppHandle, lang: String) -> Result<String, String> {
+    let laenge = lang.to_lowercase();
+    if !["de", "en", "zh", "ja"].contains(&laenge.as_str()) {
+        return Err("Unbekannte Sprache".to_string());
+    }
+    let pfad = std::env::var("APPDATA").unwrap_or_else(|_| ".".into());
+    let ordner = std::path::Path::new(&pfad).join("Athenaeum");
+    std::fs::create_dir_all(&ordner).map_err(|e| e.to_string())?;
+    std::fs::write(ordner.join("sprache.txt"), &laenge).map_err(|e| e.to_string())?;
+    use tauri::Emitter;
+    app.emit("sprache-gewechselt", laenge.clone());
+    Ok(laenge)
+}
+
 /// Dienst auf diesem Rechner stoppen/starten: der Import braucht freie
 /// Dateien im Daten-Ordner; laeuft hier kein Dienst, sagt die App das klar.
 #[tauri::command]
@@ -449,7 +478,9 @@ fn main() {
             fortschritt_holen,
             dienst_umschalten,
             master_hinterlegen,
-            server_url_holen
+            server_url_holen,
+            sprache_holen,
+            sprache_setzen
         ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,
