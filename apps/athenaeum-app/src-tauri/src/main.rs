@@ -206,6 +206,27 @@ fn fortschritt_holen(zustand: tauri::State<'_, std::sync::Mutex<Fortschritt>>) -
     zustand.lock().unwrap().clone()
 }
 
+/// Dienst auf diesem Rechner stoppen/starten: der Import braucht freie
+/// Dateien im Daten-Ordner; laeuft hier kein Dienst, sagt die App das klar.
+#[tauri::command]
+async fn dienst_umschalten(aktion: String) -> Result<String, String> {
+    if aktion != "Stop-Service" && aktion != "Start-Service" {
+        return Err("Unbekannte Aktion".to_string());
+    }
+    let befehl = format!(
+        "if (-not (Get-Service -Name athenaeum -ErrorAction SilentlyContinue)) {{ Write-Output 'Auf diesem Rechner laeuft kein Athenaeum-Dienst.' }} else {{ {aktion} -Service athenaeum; Write-Output 'Dienst {aktion}: erledigt.' }}"
+    );
+    let mut cmd = tokio::process::Command::new("powershell.exe");
+    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &befehl]);
+    ohne_konsole(&mut cmd);
+    let ausgabe = cmd.output().await.map_err(|e| e.to_string())?;
+    Ok(format!(
+        "{}{}",
+        String::from_utf8_lossy(&ausgabe.stdout),
+        String::from_utf8_lossy(&ausgabe.stderr)
+    ))
+}
+
 /// Migrations-Buendel exportieren: Archiv vom Server holen und mit dem
 /// einmaligen Passwort verschluesseln ablegen.
 #[tauri::command]
@@ -389,7 +410,8 @@ fn main() {
             wiederherstellen,
             migration_export,
             migration_import,
-            fortschritt_holen
+            fortschritt_holen,
+            dienst_umschalten
         ])
         .setup(move |app| {
             // Menueband oben (natives Menue auf Windows): Oberflaeche,

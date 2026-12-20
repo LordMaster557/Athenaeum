@@ -37,16 +37,13 @@ Write-Host "Lade Archiv von $ServerUrl/api/backup/archiv …"
 # Gestreamter Download: der Aufrufer sieht den Fortschritt als
 # "PROGRESS <bytes> <gesamt>"-Zeilen (alle 10 MB) und zeichnet daraus
 # Balken, Prozent und Restzeit.
-Add-Type -AssemblyName System.Net.Http
-$client = New-Object System.Net.Http.HttpClient
-$client.Timeout = [TimeSpan]::FromHours(1)
-$antwort = $client.GetAsync("$ServerUrl/api/backup/archiv", [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).Result
-if (-not $antwort.IsSuccessStatusCode) { throw "Server antwortete mit $([int]$antwort.StatusCode)" }
-$gesamt = [long]0
-if ($antwort.Content.Headers.Contains("Content-Length")) {
-    $gesamt = [long]$antwort.Content.Headers.GetValues("Content-Length")[0]
-}
-$strom = $antwort.Content.ReadAsStream()
+# Synchroner Download ueber HttpWebRequest: HttpClient mit .Result
+# haengt sich im Synchron-Kontext von PowerShell 5.1 fest.
+$req = [System.Net.HttpWebRequest]::Create("$ServerUrl/api/backup/archiv")
+$req.Timeout = 3600000
+$antwort = $req.GetResponse()
+$gesamt = [long]$antwort.ContentLength
+$strom = $antwort.GetResponseStream()
 $datei = [System.IO.File]::Create($zwisch)
 $puffer = New-Object byte[] 1048576
 $geladen = [long]0
@@ -61,7 +58,7 @@ while (($gelesen = $strom.Read($puffer, 0, $puffer.Length)) -gt 0) {
 }
 $datei.Close()
 $strom.Close()
-$client.Dispose()
+$antwort.Close()
 Write-Host "PROGRESS $geladen $gesamt"
 $hash_plain = (Get-FileHash -Path $zwisch -Algorithm SHA256).Hash.ToLower()
 Write-Host "Archiv geladen ($([math]::Round((Get-Item $zwisch).Length / 1MB, 1)) MB, sha256 $hash_plain)"
