@@ -58,6 +58,20 @@
   </div>
 
   <div class="karte">
+    <h2>Sitzung entsperren</h2>
+    <p class="hinweis">Nach einem Server-Neustart ist die Sitzung gesperrt (rote Ampel): mit dem
+    Master-Passwort wird sie wieder entsperrt. Der Sicherungs-Job kommt auch ohne diese Eingabe
+    zurecht, sobald das Master-Passwort auf diesem Rechner hinterlegt ist.</p>
+    <label>Master-Passwort</label>
+    <div class="zeile-pass">
+      <input type="password" id="master-entsperren" maxlength="64">
+      <button class="auge" id="auge-entsperren" title="Passwort ein-/ausblenden">👁</button>
+    </div>
+    <button id="entsperren">Sitzung entsperren</button>
+    <div class="status" id="status-entsperren"></div>
+  </div>
+
+  <div class="karte">
     <h2>Master-Passwort auf dem Server setzen</h2>
     <div class="warnung">
       <b>Bitte beachten:</b> Beim Setzen wandern vorhandene Klartext-Geheimnisse einmalig in den
@@ -150,6 +164,7 @@ function auge_binden(input_id, knopf_id) {
 auge_binden('master-setzen', 'auge-setzen');
 auge_binden('master-wiederholen', 'auge-wiederholen');
 auge_binden('master-hinterlegen', 'auge-hinterlegen');
+auge_binden('master-entsperren', 'auge-entsperren');
 auge_binden('master-aktuell', 'auge-aktuell');
 auge_binden('master-neu', 'auge-neu');
 auge_binden('master-neu-wiederholen', 'auge-neu-wiederholen');
@@ -167,6 +182,16 @@ feld('setzen').onclick = async () => {
     : (r.ok ? 'Gesetzt – die Klartext-Felder auf dem Server wurden geleert.' : 'Keine Antwort vom Server.');
   feld('master-setzen').value = '';
   feld('master-wiederholen').value = '';
+  zustand();
+};
+feld('entsperren').onclick = async () => {
+  const master = feld('master-entsperren').value;
+  feld('status-entsperren').textContent = '…';
+  const r = await api('POST', '/api/config/master/entsperren', { master });
+  feld('status-entsperren').textContent = r.fehler
+    ? ('Fehler: ' + r.fehler)
+    : (r.ok ? 'Gespart – die Sitzung ist entsperrt.' : 'Keine Antwort vom Server.');
+  feld('master-entsperren').value = '';
   zustand();
 };
 feld('aendern').onclick = async () => {
