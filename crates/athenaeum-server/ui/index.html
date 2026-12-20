@@ -879,12 +879,15 @@ async function oeffnen(id){
       <button title="Stichwort hinzufügen" style="min-width:38px" onclick="stichwortHinzufuegen(${id})">+</button>
     </div>
     <div class="navkopf" style="margin:12px 0 0">Verknüpfungen</div>
-    <div class="meta" style="margin-top:4px">Beziehung zu einem anderen Dokument: Titel eingeben, Treffer wählen – die Verknüpfung gilt in beide Richtungen.</div>
     <div id="verknuepfung-liste" class="chip-zeile"></div>
-    <div style="position:relative;margin-top:6px">
-      <input id="verknuepfung-suche" type="text" placeholder="Dokument suchen und verknüpfen …" style="width:100%;padding:7px 12px">
-      <div id="verknuepfung-treffer" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--karte);border:1px solid var(--hairline);border-radius:9px;max-height:220px;overflow:auto;z-index:30"></div>
-    </div>
+    <details style="margin-top:6px">
+      <summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:13px">Verknüpfungen bearbeiten …</summary>
+      <div class="meta" style="margin-top:4px">Beziehung zu einem anderen Dokument: Titel eingeben, Treffer wählen – die Verknüpfung gilt in beide Richtungen.</div>
+      <div style="position:relative;margin-top:6px">
+        <input id="verknuepfung-suche" type="text" placeholder="Dokument suchen und verknüpfen …" style="width:100%;padding:7px 12px">
+        <div id="verknuepfung-treffer" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--karte);border:1px solid var(--hairline);border-radius:9px;max-height:220px;overflow:auto;z-index:30"></div>
+      </div>
+    </details>
     ${d.titel.toLowerCase().endsWith('.pdf') ? `
     <details style="margin-top:12px">
     <summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:13.5px">PDF bearbeiten …</summary>
