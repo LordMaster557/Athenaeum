@@ -60,9 +60,10 @@ der Nutzer noch treffen muss.
    (ANLEITUNG-KI.md, Ein-Befehl-Pull).
 5. **Samba-Freigabe nur auf Wunsch:** wie 4: anhaackbar, sonst Doku und
    manuelle Anpassung.
-6. **Signierung, wenn moeglich:** Wird signiert, wo eine Moeglichkeit
-   besteht; ohne Signatur warnt Windows beim ersten Start – Doku verweist
-   darauf.
+6. **Unsigniert – Entscheidung final:** Kein Zertifikat-Kauf (keine
+   PayPal-/Support-Route, das ist nicht die Art des Nutzers); ohne
+   Signatur warnt Windows beim ersten Start, die Doku erklaert die Warnung
+   und ihren Grund.
 
 **Portable (Grundform):** Ein Ordner mit allem: App, Server-Binary,
 Skripte, optionale Werkzeuge und dem Erststart-Programm zum Nachziehen
@@ -93,6 +94,69 @@ und Konfigurieren. Ohne Registry-Zwang; Daten-Ordner waehlbar.
 - **Dienst vs. App-Modell:** Faellt als Checkbox mit Kurzbeschreibung
   (“Server als Dienst installieren – startet ohne Anmeldung”) nach
   Entscheidung 2.
+
+## Remote-Installation von Windows auf den Pi
+
+Der Installer kann auf Wunsch auch einen Pi aus fern einrichten:
+
+1. **Verbindung:** Host, Benutzer und SSH-Schluessel (oder Passwort) werden
+   je Lauf eingegeben – niemals dauerhaft gespeichert; Schluessel laufen
+   ueber den Agenten.
+2. **Routine:** derselbe bewaehrte Pfad wie das bisherige Deploy: Archiv
+   uebertragen, auf dem Pi mit Rust bauen (`cargo build --release`),
+   systemd-Unit registrieren, Dienst starten. Spaeter optional vorgebaute
+   aarch64-Binaeries, um die Bauzeit auf dem Pi zu sparen.
+3. **Voraussetzungen, die der Installer prueft und meldet:** Pi OS 64 Bit
+   (Bookworm oder neuer), Rust-Toolchain oder Binaer-Transfer, sudo-Recht
+   fuer den Dienst, Port 8420 frei.
+4. **Entscheidungen, die dabei dazukommen:** Online-Paket Nachzug auf dem
+   Pi (apt) oder vollstaendig offline (Vorbau-Archiv mit .deb-Bundeln,
+   spaetere Option); Dienst-Name und Daten-Ordner wie bei der
+   Local-Installation.
+
+## Transparenz: Herkunft und Groesse je Download
+
+Jeder nachziehbare Posten nennt im Installer Original-Repo, Groesse und
+Lizenz – damit der Nutzer weiss, wo was herkommt:
+
+| Posten | Original | Groesse (naeherung) | Lizenz |
+|---|---|---|---|
+| Ollama (Windows) | ollama.com, github.com/ollama/ollama | ~300 MB Installer | MIT |
+| Qwen2.5 7B q4_K_M | Ollama-Registry, upstream github.com/QwenLM/Qwen2.5 | ~4,7 GB | Apache-2.0 |
+| Qwen2.5 3B q4_K_M | wie oben | ~1,9 GB | Apache-2.0 |
+| Tesseract OCR | github.com/tesseract-ocr/tesseract (Windows: github.com/UB-Mannheim/tesseract) | ~20 MB + deu ~10 MB | Apache-2.0 |
+| Poppler (pdftoppm) | poppler.freedesktop.org | ~20 MB | GPL-2+ |
+| qpdf | qpdf.sourceforge.io, github.com/qpdf/qpdf | ~5 MB | Apache-2.0 |
+| sane-airscan | github.com/alexpevzner/sane-airscan (Debian-Paket) | ~1 MB | GPL-2+ |
+| LibreOffice (optional) | libreoffice.org | ~350 MB | MPL-2.0 |
+| App + Server | eigenes Repo (Platzhalter bis oeffentlich) | ~30 MB | eigene Lizenz (noch festzulegen) |
+
+Die Groessen sind Naehrungen und werden im Bauskript gegen die echten
+Artefakte geprueft; der Installer zeigt dann exakte Zahlen plus die
+URL der Original-Repo je Posten.
+
+## Pruef-Runde (20.12.): Kompatibilitaet und vergessene Punkte
+
+- **Eigene Lizenz fehlt noch:** MIT oder Apache-2.0 vorschlagen; noetig
+  vor dem oeffentlichen Repo und dem Update-Kanal.
+- **Pi-Architektur:** aarch64 (Pi 5); der Remote-Pfad baut auf dem Pi
+  selbst (bewaehrt), Vorbau-Binaeries spaeter.
+- **SSH-Geheimnisse:** nie persistieren; sudo auf dem Pi als Voraussetzung
+  dokumentieren.
+- **Erststart-Programm:** skriptbasierter Launcher (kein eigenes Binary):
+  Server verdeckt starten, auf den Port warten, App zeigt auf 127.0.0.1;
+  die Maschinen-Config schreibt nur der erste Lauf.
+- **Mail-Runner nur Windows/Thunderbird:** auf Linux-Portables laeuft der
+  IMAP-Weg statt des mbox-Readers – in der Doku nennen.
+- **Plattform-Grenzen:** Tauri braucht Windows 10+; Pi OS 64 Bit.
+- **Deinstallation:** Ordner, Dienst, Verknuepfungen; Daten nur nach
+  ausdruecklicher Bestaetigung mitloeschen.
+- **SmartScreen/Virenscanner:** unsignierte Exe und PowerShell-Skripte
+  bekommen einen Doku-Abschnitt mit Erklaerung der Warnung.
+- **Offline-Pi:** ohne Internet fehlen apt-Pakete; Vorbau-Archiv mit
+  .deb-Bundeln bleibt spaetere Option.
+- **Größen:** im Bauskript gegen echte Artefakte pruefen und exakt
+  anzeigen.
 
 ## Reifegrad-Fazit
 
