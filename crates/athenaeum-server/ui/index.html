@@ -884,42 +884,42 @@ async function oeffnen(id){
       ${tagsCache.map(t=>`<button class="chip ${hatBereich(t.id)?'aktiv':''}" onclick="toggleBereich(${t.id})">${fluchter(t.name)}</button>`).join('')}
     </div>
     <div class="zeile" style="margin-top:6px">
-      <input id="neuer-bereich" type="text" placeholder="Neuer Bereich …" style="min-width:130px;padding:7px 12px">
+      <input id="neuer-bereich" type="text" placeholder="${t("bereich_neu")}" style="min-width:130px;padding:7px 12px">
       <button title="Bereich hinzufügen" style="min-width:38px" onclick="bereichHinzufuegen()">+</button>
     </div>
-    <div class="navkopf" style="margin:12px 0 0">Stichworte</div>
+    <div class="navkopf" style="margin:12px 0 0">${t("stichworte")}</div>
     <div class="chip-zeile">
       ${(d.stichworte||[]).map((w,i)=>`<span class="chip" title="Klick zum Entfernen" style="cursor:pointer" onclick="stichwortLoeschen(${id},${i})">${fluchter(w)}<span style="opacity:.65;margin-left:5px">×</span></span>`).join('')}
     </div>
     <div class="zeile" style="margin-top:6px">
-      <input id="neues-stichwort" type="text" placeholder="Stichwort …" style="min-width:130px;padding:7px 12px">
+      <input id="neues-stichwort" type="text" placeholder="${t("stichwort")}" style="min-width:130px;padding:7px 12px">
       <button title="Stichwort hinzufügen" style="min-width:38px" onclick="stichwortHinzufuegen(${id})">+</button>
     </div>
-    <div class="navkopf" style="margin:12px 0 0">Verknüpfungen</div>
+    <div class="navkopf" style="margin:12px 0 0">${t("verknuepfungen")}</div>
     <div id="verknuepfung-liste" class="chip-zeile"></div>
     <details style="margin-top:6px">
-      <summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:13px">Verknüpfungen bearbeiten …</summary>
-      <div class="meta" style="margin-top:4px">Beziehung zu einem anderen Dokument: Titel eingeben, Treffer wählen – die Verknüpfung gilt in beide Richtungen.</div>
+      <summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:13px">${t("verkn_bearbeiten")}</summary>
+      <div class="meta" style="margin-top:4px">${t("verkn_tipp")}</div>
       <div style="position:relative;margin-top:6px">
-        <input id="verknuepfung-suche" type="text" placeholder="Dokument suchen und verknüpfen …" style="width:100%;padding:7px 12px">
+        <input id="verknuepfung-suche" type="text" placeholder="${t("verkn_suche")}" style="width:100%;padding:7px 12px">
         <div id="verknuepfung-treffer" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--karte);border:1px solid var(--hairline);border-radius:9px;max-height:220px;overflow:auto;z-index:30"></div>
       </div>
     </details>
     ${d.titel.toLowerCase().endsWith('.pdf') ? `
     <details style="margin-top:12px">
-    <summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:13.5px">PDF bearbeiten …</summary>
-    <div class="meta" style="margin-top:4px">Teilen und Umbauen schneiden Seiten aus diesem PDF heraus. Zusammennehmen legt mehrere PDFs in der gewählten Reihenfolge zu einem neuen Dokument zusammen: im Feld darunter Titel tippen, Treffer anklicken – jedes hängt sich an die Liste, die Reihenfolge ist von Hand nachordbar. Das Ergebnis wird ein eigenes Dokument; das Original bleibt unangetastet.</div>
+    <summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:13.5px">${t("pdf_bearbeiten")}</summary>
+    <div class="meta" style="margin-top:4px">${t("pdf_tipp")}</div>
     <div class="zeile" style="margin-top:6px">
-      <input id="pdf-seiten" type="text" placeholder="Seiten (z. B. 1-3 oder 3,1,2)" style="min-width:150px;padding:7px 12px">
-      <button onclick="pdfTeilen(${id})">Teilen</button>
-      <button onclick="pdfUmbauen(${id})">Umbauen</button>
+      <input id="pdf-seiten" type="text" placeholder="${t("pdf_seiten")}" style="min-width:150px;padding:7px 12px">
+      <button onclick="pdfTeilen(${id})">${t("pdf_teilen")}</button>
+      <button onclick="pdfUmbauen(${id})">${t("pdf_umbauen")}</button>
     </div>
     <div style="position:relative;margin-top:6px">
-      <input id="pdf-zusammen" type="text" placeholder="Weitere Dokumente suchen und an die Liste haengen …" style="width:100%;padding:7px 12px">
+      <input id="pdf-zusammen" type="text" placeholder="${t("pdf_zusammen_ph")}" style="width:100%;padding:7px 12px">
       <div id="pdf-treffer" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--karte);border:1px solid var(--hairline);border-radius:9px;max-height:220px;overflow:auto;z-index:30"></div>
     </div>
     <div class="zeile" style="margin-top:6px">
-      <button onclick="pdfZusammenfuehren(${id})">Zusammenführen</button>
+      <button onclick="pdfZusammenfuehren(${id})">${t("pdf_zusammen")}</button>
     </div>
     </details>` : ''}
     <img src="/api/dokumente/${id}/vorschau" alt="Seitenvorschau"
@@ -931,9 +931,9 @@ async function oeffnen(id){
   document.getElementById('detail-fuss').innerHTML = `
     <div class="trenn"></div>
     <div class="zeile">
-      <button title="Original öffnen: der Browser zeigt darstellbare Dateien an, alles andere lädt sie – das Betriebssystem öffnet sie dann mit dem Standard-Programm" data-i18n="original" onclick="oeffneExtern(location.origin + '/api/dokumente/${id}/datei')">Original öffnen</button>
-      <button class="gefahr" onclick="loseschen(${id})">Löschen</button>
-      <button onclick="schliessen()">Schließen</button>
+      <button title="Original öffnen: der Browser zeigt darstellbare Dateien an, alles andere lädt sie – das Betriebssystem öffnet sie dann mit dem Standard-Programm" onclick="oeffneExtern(location.origin + '/api/dokumente/${id}/datei')">${t("original")}</button>
+      <button class="gefahr" onclick="loseschen(${id})">${t("loeschen")}</button>
+      <button onclick="schliessen()">${t("schliessen")}</button>
     </div>`;
   verknuepfungenLaden(id);
   bindeSuche('verknuepfung-suche', 'verknuepfung-treffer', (wahl) => verknuepfungSetzen(id, wahl));
@@ -985,7 +985,7 @@ async function verknuepfungenLaden(id) {
   if (!Array.isArray(liste)) { box.innerHTML = ''; return; }
   box.innerHTML = liste.length
     ? liste.map(v => `<span class="chip" title="${fluchter(v.art)}${v.notiz ? ' – ' + fluchter(v.notiz) : ''}">#${v.partner_id} ${fluchter(v.titel)}<span style="opacity:.65;margin-left:5px;cursor:pointer" onclick="verknuepfungLoeschen(${id},${v.id})">×</span></span>`).join('')
-    : '<span class="meta">Noch keine Verknüpfungen.</span>';
+    : `<span class="meta">${t("keine_verknuepfungen")}</span>`;
 }
 async function verknuepfungSetzen(aktuell, ziel) {
   const r = await fetch('/api/dokumente/' + aktuell + '/verknuepfungen', {
@@ -1466,6 +1466,15 @@ aktualisieren();
       vorschlaege_tipp: "Tipp: Titel anklicken, um das Dokument in der Vorschau zu sehen und die Zuordnung zu ändern – erst dann Annehmen oder Ablehnen.",
       annehmen: "Annehmen", ablehnen: "Ablehnen",
       alle_zeigen: "Alle {n} Vorschläge zeigen", original: "Original öffnen",
+      stichworte: "Stichworte", stichwort: "Stichwort …",
+      verknuepfungen: "Verknüpfungen", verkn_bearbeiten: "Verknüpfungen bearbeiten …",
+      verkn_tipp: "Beziehung zu einem anderen Dokument: Titel eingeben, Treffer wählen – die Verknüpfung gilt in beide Richtungen.",
+      verkn_suche: "Dokument suchen und verknüpfen …",
+      pdf_bearbeiten: "PDF bearbeiten …",
+      pdf_tipp: "Teilen und Umbauen schneiden Seiten aus diesem PDF heraus. Zusammennehmen legt mehrere PDFs in der gewählten Reihenfolge zu einem neuen Dokument zusammen: im Feld darunter Titel tippen, Treffer anklicken – jedes hängt sich an die Liste, die Reihenfolge ist von Hand nachordbar. Das Ergebnis wird ein eigenes Dokument; das Original bleibt unangetastet.",
+      pdf_seiten: "Seiten (z. B. 1-3 oder 3,1,2)", pdf_teilen: "Teilen", pdf_umbauen: "Umbauen",
+      pdf_zusammen_ph: "Weitere Dokumente suchen und an die Liste haengen …", pdf_zusammen: "Zusammenführen",
+      loeschen: "Löschen", schliessen: "Schließen", keine_verknuepfungen: "Noch keine Verknüpfungen.",
     },
     en: {
       sub1: "Library of Athena – keeper of the written word",
@@ -1479,6 +1488,15 @@ aktualisieren();
       vorschlaege_tipp: "Tip: click a title to see the document in the preview and change its assignment – only then accept or reject.",
       annehmen: "Accept", ablehnen: "Reject",
       alle_zeigen: "Show all {n} suggestions", original: "Open original",
+      stichworte: "Keywords", stichwort: "Keyword …",
+      verknuepfungen: "Links", verkn_bearbeiten: "Edit links …",
+      verkn_tipp: "Relation to another document: type a title, pick a hit – the link counts in both directions.",
+      verkn_suche: "Search a document and link it …",
+      pdf_bearbeiten: "Edit PDF …",
+      pdf_tipp: "Split and rebuild cut pages out of this PDF. Merging combines several PDFs in the chosen order into one new document: type a title in the field below, click hits – each appends to the list, the order can be rearranged by hand. The result becomes its own document; the original stays untouched.",
+      pdf_seiten: "Pages (e.g. 1-3 or 3,1,2)", pdf_teilen: "Split", pdf_umbauen: "Rebuild",
+      pdf_zusammen_ph: "Search more documents and append to the list …", pdf_zusammen: "Merge",
+      loeschen: "Delete", schliessen: "Close", keine_verknuepfungen: "No links yet.",
     },
     zh: {
       sub1: "雅典娜图书馆 – 文字遗产的守护者",
@@ -1492,6 +1510,15 @@ aktualisieren();
       vorschlaege_tipp: "提示：点击标题可在预览中查看文档并修改归类 – 之后再接受或拒绝。",
       annehmen: "接受", ablehnen: "拒绝",
       alle_zeigen: "显示全部 {n} 条建议", original: "打开原件",
+      stichworte: "关键词", stichwort: "关键词 …",
+      verknuepfungen: "链接", verkn_bearbeiten: "编辑链接 …",
+      verkn_tipp: "与另一文档的关联：输入标题、选择命中项 – 链接双向生效。",
+      verkn_suche: "搜索文档并建立链接 …",
+      pdf_bearbeiten: "编辑 PDF …",
+      pdf_tipp: "拆分与重建从该 PDF 切出页面。合并按选定顺序将多个 PDF 合为一个新文档：在下方字段输入标题、点击命中项 – 每项追加到列表，顺序可手动重排。结果成为独立文档；原件保持不变。",
+      pdf_seiten: "页面（如 1-3 或 3,1,2）", pdf_teilen: "拆分", pdf_umbauen: "重建",
+      pdf_zusammen_ph: "搜索更多文档并追加到列表 …", pdf_zusammen: "合并",
+      loeschen: "删除", schliessen: "关闭", keine_verknuepfungen: "暂无链接。",
     },
     ja: {
       sub1: "アテナの図書館 – 書記の守護者",
@@ -1505,6 +1532,15 @@ aktualisieren();
       vorschlaege_tipp: "ヒント：タイトルをクリックするとプレビューで文書を確認し、分類を変更できます – その後に承認または却下。",
       annehmen: "承認", ablehnen: "却下",
       alle_zeigen: "全 {n} 件の提案を表示", original: "原本を開く",
+      stichworte: "キーワード", stichwort: "キーワード …",
+      verknuepfungen: "リンク", verkn_bearbeiten: "リンクを編集 …",
+      verkn_tipp: "別文書との関係：タイトルを入力し、候補を選択 – リンクは双方向に有効。",
+      verkn_suche: "文書を検索してリンク …",
+      pdf_bearbeiten: "PDF を編集 …",
+      pdf_tipp: "分割と再構築はこの PDF からページを切り出します。結合は選んだ順序で複数の PDF を新しい 1 つの文書にまとめます：下の欄にタイトルを入力し、候補をクリック – すべてがリストに追加され、順序は手動で並べ替え可能です。結果は独立した文書になり、原本は変わりません。",
+      pdf_seiten: "ページ（例 1-3 または 3,1,2）", pdf_teilen: "分割", pdf_umbauen: "再構築",
+      pdf_zusammen_ph: "他の文書を検索してリストに追加 …", pdf_zusammen: "結合",
+      loeschen: "削除", schliessen: "閉じる", keine_verknuepfungen: "リンクはまだありません。",
     },
   };
   // Uebersetzungs-Helfer fuer zur Laufzeit gebaute Textstellen (Vorschlaege,
