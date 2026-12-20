@@ -48,14 +48,40 @@ Log "Archiv geladen ($([math]::Round((Get-Item $zwisch).Length / 1MB, 1)) MB, sh
 
 # 2) Optional verschluesseln (AES-256-CBC + HMAC-SHA256, Encrypt-then-MAC).
 if ($cfg.verschluesseln) {
-    if ([string]::IsNullOrWhiteSpace($cfg.passwort)) { throw "Verschluesselung gewaehlt, aber kein Passwort gesetzt" }
+    # Das Passwort kommt aus dem DPAPI-Anmeldespeicher (pro Windows-Benutzer
+    # verschluesselt, nur hier enthuellbar). Fehlt der Eintrag, wird die
+    # Klartext-Fassung der Server-Config einmalig uebernommen und in den
+    # Speicher migriert; danach steht nirgends mehr Klartext-Notdurft.
+    Add-Type -AssemblyName System.Security
+    $pw = $null
+    $secret_pfad = Join-Path $env:APPDATA "Athenaeum\backup-secret.bin"
+    if (Test-Path $secret_pfad) {
+        try {
+            $blob = [System.IO.File]::ReadAllBytes($secret_pfad)
+            $klar = [System.Security.Cryptography.ProtectedData]::Unprotect($blob, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+            if ($klar -and $klar.Length -gt 0) { $pw = [System.Text.Encoding]::UTF8.GetString($klar) }
+        } catch { Log "DPAPI-Fehler beim Lesen des Passwort-Speichers: $_" }
+    }
+    if (-not $pw -and -not [string]::IsNullOrWhiteSpace($cfg.passwort)) {
+        $pw = $cfg.passwort
+        try {
+            $blob = [System.Security.Cryptography.ProtectedData]::Protect([System.Text.Encoding]::UTF8.GetBytes($pw), $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+            $ordner = Split-Path $secret_pfad -Parent
+            if (-not (Test-Path $ordner)) { New-Item -ItemType Directory -Path $ordner -Force | Out-Null }
+            [System.IO.File]::WriteAllBytes($secret_pfad, $blob)
+            Log "Passwort in den DPAPI-Anmeldespeicher uebernommen (Server-Feld kann leer bleiben)"
+        } catch { Log "DPAPI-Store nicht verfuegbar: $_" }
+    }
+    if ([string]::IsNullOrWhiteSpace($pw)) {
+        throw "Verschluesselung gewaehlt, aber kein Passwort: Server-Feld leer und kein DPAPI-Eintrag"
+    }
     $salt = New-Object byte[] 16
     $iv = New-Object byte[] 16
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($salt)
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($iv)
     # Passwort bewusst als UTF-8-Bytes uebergeben: so leitet PBKDF2
     # unabhaengig von PowerShell-Version oder System-Encoding gleich ab.
-    $pw_bytes = [System.Text.Encoding]::UTF8.GetBytes($cfg.passwort)
+    $pw_bytes = [System.Text.Encoding]::UTF8.GetBytes($pw)
     $ableiter = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($pw_bytes, $salt, 200000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
     $material = $ableiter.GetBytes(64)
     $schluessel = $material[0..31]

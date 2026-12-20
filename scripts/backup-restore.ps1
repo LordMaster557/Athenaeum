@@ -19,6 +19,20 @@ $klartext_pfad = $Datei
 # die Sicherung selbst verschluesselt ist.
 $beileger = if ($vershluesselt) { ($Datei -replace "\.enc$", "") + ".sha256" } else { "$Datei.sha256" }
 
+# Ohne angegebenes Passwort: aus dem DPAPI-Anmeldespeicher holen (derselbe
+# Speicher, in den der Sicherungslauf sein Passwort abgelegt hat).
+if ($vershluesselt -and [string]::IsNullOrWhiteSpace($Passwort)) {
+    Add-Type -AssemblyName System.Security
+    $secret_pfad = Join-Path $env:APPDATA "Athenaeum\backup-secret.bin"
+    if (Test-Path $secret_pfad) {
+        try {
+            $blob = [System.IO.File]::ReadAllBytes($secret_pfad)
+            $klar = [System.Security.Cryptography.ProtectedData]::Unprotect($blob, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+            if ($klar -and $klar.Length -gt 0) { $Passwort = [System.Text.Encoding]::UTF8.GetString($klar) }
+        } catch { }
+    }
+}
+
 if ($vershluesselt) {
     if ([string]::IsNullOrWhiteSpace($Passwort)) { throw "Diese Sicherung ist verschluesselt – Passwort noetig" }
     $all_bytes = [System.IO.File]::ReadAllBytes($Datei)

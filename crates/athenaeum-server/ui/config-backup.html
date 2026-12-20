@@ -60,6 +60,11 @@
       <code>athenaeum-lokal.toml</code> im Klartext abgelegt und ist damit ein Sicherheitsrisiko bei
       fremdem Zugriff auf den Server. Nutze ein eigenes, zweckgebundenes Passwort und halte den
       Server zugriffsgeschützt. Ohne Verschlüsselung ruht die Sicherung unverschlüsselt am Ziel.
+      <br><br>
+      <b>Aufbewahrung:</b> Beim ersten Sicherungslauf auf diesem Rechner wird das Passwort in den
+      DPAPI-Anmeldespeicher übernommen (pro Windows-Benutzer verschlüsselt, nur dort enthuellbar);
+      danach kann das Feld auf dem Server leer bleiben – der Sicherungslauf holt es dann aus dem
+      Anmeldespeicher.
     </div>
     <label><input type="checkbox" id="verschluesseln" style="width:auto"> Sicherungen verschlüsseln</label>
     <label>Passwort für die Verschlüsselung</label>
