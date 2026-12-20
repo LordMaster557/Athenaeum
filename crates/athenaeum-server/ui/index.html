@@ -868,7 +868,7 @@ async function oeffnen(id){
   document.getElementById('detail-karte').hidden = false;
   // Das Hauptfenster zur Karte rollen, damit die Vorschau sofort sichtbar ist.
   document.getElementById('detail-karte').scrollIntoView({behavior:'smooth', block:'start'});
-  document.getElementById('detail-titel').innerHTML = 'Vorschau: ' + fluchter(d.titel)
+  document.getElementById('detail-titel').innerHTML = t("ui_vorschau") + ': ' + fluchter(d.titel)
     + ' <button class="chip" style="margin-left:8px" title="Dokument umbenennen" onclick="dokumentUmbenennen(' + id + ')">✎</button>';
   const optionen = ['<option value="">'].concat(
     typenCache.map(t => `<option value="${t.id}" ${d.typ_id===t.id?'selected':''}>${fluchter(t.name)}</option>`)).join('');
@@ -876,7 +876,7 @@ async function oeffnen(id){
   const hatBereich = tid => (d.bereiche||[]).some(b=>b.id===tid);
   document.getElementById('detail-inhalt').innerHTML = `
     <div class="meta">${fluchter(d.angelegt)}</div>
-    <div class="meta">Dokument-ID: ${d.id}</div>
+    <div class="meta">${t("ui_dokument_id")}: ${d.id}</div>
     <div class="meta">sha256: ${d.sha256.slice(0,16)}…</div>
     <div class="trenn"></div>
     <select onchange="typWaehlen(${id}, this.value)">${optionen}</select>
