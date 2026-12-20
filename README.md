@@ -69,6 +69,23 @@ vermerkt** (Anleitungen, UI-Vertrag, IDEEN-Roadmap), nicht nur im Commit.
 Entwürfe und freigegebene Pläne tragen ihren Status in der eigenen Datei
 (z. B. `MIGRATION.md`), damit niemand einen Entwurf für umgesetzt hält.
 
+## Status (20.12.2026)
+
+- **Sicherheits-Strecke komplett:** Master-Passwort-Kern auf dem Server
+  (Geheimnisse ruhen als AES-256-CBC-Blob, RAM-Entsperren pro Sitzung,
+  Rotation mit Prüfung des aktuellen Passworts), App-Seite
+  „Konfiguration → Sicherheit" mit Zustands-Ampel, Gegencheck und DPAPI-
+  Hinterlegung; Sicherungs- und Wiederherstellungslauf entsperrt sich über
+  `master.bin`. Doku: ANLEITUNG-SICHERHEIT.md, MIGRATION.md.
+- **App-Brücke:** lokale Masken für Backup und Migration (Ordner-/Datei-
+  Dialoge, Sicherungs-Liste, „Jetzt sichern", Wiederherstellung,
+  Fortschrittsbalken mit Prozent und Restzeit); Task-Planer läuft auf dem
+  neuen Sicherungslauf.
+- **Migrations-Bündel:** Export/Import als einmalig verschlüsselte Kapsel mit
+  MAC- und Hash-Prüfung, App-Menuepunkt „Migration".
+- **Kleinigkeiten:** Reload über Menü-Glyphe und Klick auf den Seitenkopf;
+  Datenbank-Seite klar beschriftet (Server-Ordner-Baum, nicht nativer Dialog).
+
 ## Status (19.12.2026, Feierabend)
 
 - **Mail-Weg komplett durchgearbeitet:** GUI-Knopf „Mails abrufen" legt einen

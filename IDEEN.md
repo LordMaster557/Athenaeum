@@ -58,11 +58,12 @@ wo es hingehört und wie es mit anderem zusammenhängt.
 - [ ] K: User-Dokus ansprechend aufbereiten (die App-Hilfe zeigt aktuell
       Plain-Text-Snapshots) und anschließend deutsche Übersetzung,
       Wortfindung und Grammatik durchgehen (User-Wunsch, 20.12.)
-- [ ] M: Master-Passwort-Konzept und Migrations-Buendel bauen (Design in
-      MIGRATION.md): ruhende Geheimnisse master-verschluesselt, pro Maschine
-      einmalige Eingabe mit Cache im Anmeldespeicher, Umzugs-Buendel als
-      einzelnes verschluesseltes Archiv – App-Bruecke bekommt Dialog und
-      Assistent als Menuepunkte (User-Wunsch, 20.12.)
+- [x] M: Master-Passwort-Konzept und Migrations-Buendel gebaut (20.12.):
+      Server-Kern (setzen/entsperren/aendern, Blob statt Klartext), App-Seite
+      „Sicherheit" mit Ampel und DPAPI-Hinterlegung, Sync-/Restore-Kette
+      entsperrt sich über master.bin, Umzugs-Buendel als Skripte und
+      App-Menuepunkt. Doku: ANLEITUNG-SICHERHEIT.md und MIGRATION.md.
+      Offen nur der optionale Linux-Cache.
 - [ ] L: Standardpfade für Neu-Installationen plattformbasiert ableiten
       (Daten-Ordner an der Installationsstelle bzw. Plattform-Konvention,
       Bibliothek und Mail-Ablage per Selbsterkennung daraus; Projekt-

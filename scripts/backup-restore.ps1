@@ -33,6 +33,34 @@ if ($vershluesselt -and [string]::IsNullOrWhiteSpace($Passwort)) {
     }
 }
 
+# Zweite Stufe des Anmeldespeichers: Master-Passwort aus master.bin. Der
+# Server entsperrt damit die Sitzung und liefert das Backup-Passwort –
+# so kommt der Wiederherstellungsweg auch nach Server-Neustarts durch.
+if ($vershluesselt -and [string]::IsNullOrWhiteSpace($Passwort)) {
+    Add-Type -AssemblyName System.Security
+    $master_pfad = Join-Path $env:APPDATA "Athenaeum\master.bin"
+    if (Test-Path $master_pfad) {
+        try {
+            $konfig_text = ""
+            $pfad_toml = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "backup.toml"
+            if (Test-Path $pfad_toml) { $konfig_text = Get-Content $pfad_toml -Raw }
+            $server = $env:ATHENAEUM_SERVER
+            if (-not $server -and $konfig_text -match "(?m)^\s*server_url\s*=\s*(.+?)\s*$") {
+                $server = $Matches[1].Trim().Trim('"')
+            }
+            if (-not $server) { $server = "http://192.0.2.10:8420" }
+            $blob = [System.IO.File]::ReadAllBytes($master_pfad)
+            $klar = [System.Security.Cryptography.ProtectedData]::Unprotect($blob, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+            $master = [System.Text.Encoding]::UTF8.GetString($klar)
+            $entsperrung = Invoke-RestMethod -Uri "$server/api/config/master/entsperren" -Method Post -ContentType 'application/json' -Body (@{ master = $master } | ConvertTo-Json)
+            if (-not $entsperrung.fehler) {
+                $cfg = Invoke-RestMethod -Uri "$server/api/config/backup" -TimeoutSec 30
+                if ($cfg.passwort) { $Passwort = $cfg.passwort }
+            }
+        } catch { }
+    }
+}
+
 if ($vershluesselt) {
     if ([string]::IsNullOrWhiteSpace($Passwort)) { throw "Diese Sicherung ist verschluesselt – Passwort noetig" }
     $all_bytes = [System.IO.File]::ReadAllBytes($Datei)

@@ -12,8 +12,20 @@ Umsetzungsstand:
   Testlauf: 33,6 MB Bündel, Import in frischen Ordner, falsches Passwort
   wurde von der MAC verweigert. In der App gibt es den Menuepunkt
   „Konfiguration → Migration" mit denselben Schritten als Klickweg.
-- **Offen:** Master-Passwort-Cache pro Maschine (DPAPI bzw. Linux-Pendant)
-  und der zugehörige Nutzer-Doku-Text (Doku-Pflege, siehe README).
+- **Master-Passwort-Kern: umgesetzt und durchgespielt** (20.12.):
+  Server-Endpunkte `master/status`, `master/setzen` (migriert Klartext-
+  Geheimnisse einmalig in den Blob), `master/entsperren` (RAM pro Sitzung),
+  `master/aendern` (prüft das aktuelle Passwort gegen den Blob und
+  verschlüsselt dasselbe Geheimnis mit neuem Material neu). App-Seite
+  „Konfiguration → Sicherheit" mit Zustands-Ampel, Gegencheck-Feldern,
+  Anzeigen-Schaltern und DPAPI-Hinterlegung (`master.bin`). Der
+  Sicherungs-Job und die Wiederherstellung entsperrt sich über `master.bin`,
+  sobald der Server das Geheimnis nachfragt. Testlauf: setzen, Sperren nach
+  Neustart, Ablehnung falscher Master, Rotation, Sync- und Restore-Kette ohne
+  Eingriff – alles grün. Nutzer-Doku: `ANLEITUNG-SICHERHEIT.md`.
+- **Offen (optional):** Linux-Pendant für den Anmeldespeicher-Cache (Secret
+  Service bzw. 0600-Datei) für den Fall, dass die App je auf Linux läuft;
+  auf dem Server ist der RAM-Cache pro Sitzung bewusst genug.
 
 ## Das Problem, ehrlich auf den Punkt
 
