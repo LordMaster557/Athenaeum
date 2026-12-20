@@ -83,6 +83,20 @@ CREATE TABLE IF NOT EXISTS mail_ordner (
     ordner TEXT NOT NULL,
     PRIMARY KEY (konto, ordner)
 );
+
+-- Verknuepfungen Dokument <-> Dokument (Roadmap D): Beziehungen zwischen
+-- Eintraegen, gepflegt ueber die Detail-Ansicht; beide Richtungen zaehlen
+-- als eine Kante.
+CREATE TABLE IF NOT EXISTS verknuepfung (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    von      INTEGER NOT NULL REFERENCES dokument(id) ON DELETE CASCADE,
+    zu       INTEGER NOT NULL REFERENCES dokument(id) ON DELETE CASCADE,
+    art      TEXT NOT NULL DEFAULT 'verwandt',
+    notiz    TEXT NOT NULL DEFAULT '',
+    angelegt TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_verknuepfung_von ON verknuepfung(von);
+CREATE INDEX IF NOT EXISTS idx_verknuepfung_zu ON verknuepfung(zu);
 "#;
 
 pub fn oeffnen_und_schema(db_pfad: &std::path::Path) -> anyhow::Result<Connection> {

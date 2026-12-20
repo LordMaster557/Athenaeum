@@ -247,6 +247,14 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/dokumente", get(liste))
         .route("/api/dokumente/{id}/vorschau", get(vorschau_png))
         .route("/api/dokumente/{id}/datei", get(original_datei))
+        .route(
+            "/api/dokumente/{id}/verknuepfungen",
+            get(verknuepfungen_holen).post(verknuepfung_setzen),
+        )
+        .route(
+            "/api/dokumente/{id}/verknuepfungen/{vid}",
+            axum::routing::delete(verknuepfung_loeschen),
+        )
         .route("/api/integritaet", get(integritaet))
         .route("/api/typen", get(typen).post(typ_anlegen))
         .route("/api/typen/{id}", patch(typ_umbenennen).delete(typ_loeschen))
@@ -2552,6 +2560,109 @@ async fn config_master_aendern(
 }
 
 // ---------------------------------------------------------------------------
+// Verknuepfungen Dokument <-> Dokument (Roadmap D): eine Kante gilt in
+// beide Richtungen; die Detail-Ansicht pflegt sie, der Index bleibt ruhig.
+// ---------------------------------------------------------------------------
+
+/// Alle Verknuepfungen eines Dokuments, mit Partner-Titel.
+async fn verknuepfungen_holen(
+    State(zustand): State<Geteilter>,
+    Path(id): Path<i64>,
+) -> Json<Value> {
+    let conn = zustand.db.lock().unwrap();
+    let mut stmt = match conn.prepare(
+        "SELECT v.id,
+                CASE WHEN v.von = ?1 THEN v.zu ELSE v.von END,
+                d.titel, v.art, v.notiz
+         FROM verknuepfung v
+         JOIN dokument d ON d.id = (CASE WHEN v.von = ?1 THEN v.zu ELSE v.von END)
+         WHERE v.von = ?1 OR v.zu = ?1
+         ORDER BY d.titel",
+    ) {
+        Ok(s) => s,
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    };
+    let mut liste = Vec::new();
+    let ergebnis = stmt.query_map([id], |zeile| {
+        Ok(json!({
+            "id": zeile.get::<_, i64>(0)?,
+            "partner_id": zeile.get::<_, i64>(1)?,
+            "titel": zeile.get::<_, String>(2)?,
+            "art": zeile.get::<_, String>(3)?,
+            "notiz": zeile.get::<_, String>(4)?,
+        }))
+    });
+    match ergebnis {
+        Ok(mut map) => {
+            while let Some(zeile) = map.next().transpose().ok().flatten() {
+                liste.push(zeile);
+            }
+        }
+        Err(e) => return Json(json!({ "fehler": e.to_string() })),
+    }
+    Json(Value::Array(liste))
+}
+
+/// Eine Verknuepfung anlegen (Dubletten in eine Richtung werden abgelehnt).
+async fn verknuepfung_setzen(
+    State(zustand): State<Geteilter>,
+    Path(id): Path<i64>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let zu = felder.get("zu").and_then(|v| v.as_i64()).unwrap_or(0);
+    if zu <= 0 || zu == id {
+        return Json(json!({ "fehler": "Zieldokument ungueltig" }));
+    }
+    {
+        let conn = zustand.db.lock().unwrap();
+        let vorhanden: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM dokument WHERE id IN (?1, ?2)",
+                [id, zu],
+                |zeile| zeile.get(0),
+            )
+            .unwrap_or(0);
+        if vorhanden != 2 {
+            return Json(json!({ "fehler": "Eines der beiden Dokumente existiert nicht" }));
+        }
+        let besteht: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM verknuepfung WHERE (von = ?1 AND zu = ?2) OR (von = ?2 AND zu = ?1)",
+                [id, zu],
+                |zeile| zeile.get(0),
+            )
+            .unwrap_or(0);
+        if besteht > 0 {
+            return Json(json!({ "ok": true, "dublette": true }));
+        }
+        let art = felder.get("art").and_then(|v| v.as_str()).unwrap_or("verwandt");
+        let notiz = felder.get("notiz").and_then(|v| v.as_str()).unwrap_or("");
+        if let Err(e) = conn.execute(
+            "INSERT INTO verknuepfung (von, zu, art, notiz) VALUES (?1, ?2, ?3, ?4)",
+            rusqlite::params![id, zu, art, notiz],
+        ) {
+            return Json(json!({ "fehler": e.to_string() }));
+        }
+    }
+    Json(json!({ "ok": true }))
+}
+
+/// Eine Verknuepfung wieder entfernen.
+async fn verknuepfung_loeschen(
+    State(zustand): State<Geteilter>,
+    Path((id, vid)): Path<(i64, i64)>,
+) -> Json<Value> {
+    let conn = zustand.db.lock().unwrap();
+    if let Err(e) = conn.execute(
+        "DELETE FROM verknuepfung WHERE id = ?1 AND (von = ?2 OR zu = ?2)",
+        rusqlite::params![vid, id],
+    ) {
+        return Json(json!({ "fehler": e.to_string() }));
+    }
+    Json(json!({ "ok": true }))
+}
+
+// ---------------------------------------------------------------------------
 // Doku-Renderer: die Markdown-Dokus des Repos werden als gestyltes HTML
 // ausgeliefert, damit die App-Hilfe nicht mehr als Text-Snapshots arbeitet.
 // Bewusst knapp: Ueberschriften, Listen, Code-Blöcke, Fett und Code.
@@ -2741,6 +2852,7 @@ async fn dokus_seite(axum::extract::Path(name): axum::extract::Path<String>) -> 
         "ki" => include_str!("../../../ANLEITUNG-KI.md"),
         "grundoperation" => include_str!("../../../ANLEITUNG-GRUNDOPERATION.md"),
         "config" => include_str!("../../../ANLEITUNG-CONFIG.md"),
+        "verknuepfungen" => include_str!("../../../ANLEITUNG-VERKNUEPFUNGEN.md"),
         "migration" => include_str!("../../../MIGRATION.md"),
         "adressen" => include_str!("../../../ADRESSEN-ERMITTLUNG.md"),
         _ => "# Unbekannte Doku\n\nDiese Seite gibt es nicht.",
