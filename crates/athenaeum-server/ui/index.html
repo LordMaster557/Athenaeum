@@ -870,7 +870,7 @@ async function oeffnen(id){
   document.getElementById('detail-karte').scrollIntoView({behavior:'smooth', block:'start'});
   document.getElementById('detail-titel').innerHTML = t("ui_vorschau") + ': ' + fluchter(d.titel)
     + ' <button class="chip" style="margin-left:8px" title="Dokument umbenennen" onclick="dokumentUmbenennen(' + id + ')">✎</button>';
-  const optionen = ['<option value="">'].concat(
+  const optionen = ['<option value="">' + t("ui_kein_typ") + '</option>'].concat(
     typenCache.map(t => `<option value="${t.id}" ${d.typ_id===t.id?'selected':''}>${fluchter(t.name)}</option>`)).join('');
   const inhalt = d.inhalt || '';
   const hatBereich = tid => (d.bereiche||[]).some(b=>b.id===tid);
@@ -1481,6 +1481,10 @@ aktualisieren();
       pdf_zusammen_ph: "Weitere Dokumente suchen und an die Liste haengen …", pdf_zusammen: "Zusammenführen",
       loeschen: "Löschen", schliessen: "Schließen", keine_verknuepfungen: "Noch keine Verknüpfungen.",
       hinzufuegen: "Hinzufügen", vorschlaege: "Vorschläge",
+      ui_dokumente: "Dokumente", ui_vorschau: "Vorschau", ui_alle_ordner: "Alle Ordner",
+      ui_keine_ordner: "Keine Ordner mit Dokumenten.", ui_keine_dokumente: "Keine Dokumente in dieser Ansicht. 📄",
+      ui_zeichen: "Zeichen", ui_ohne_ordner: "(ohne Ordner)", ui_vorschlag: "Vorschlag:",
+      ui_kein_typ: "— kein Typ —", ui_abbrechen: "Abbrechen", ui_loeschen: "Löschen", ui_dokument_id: "Dokument-ID",
     },
     en: {
       sub1: "Library of Athena – keeper of the written word",
@@ -1504,6 +1508,10 @@ aktualisieren();
       pdf_zusammen_ph: "Search more documents and append to the list …", pdf_zusammen: "Merge",
       loeschen: "Delete", schliessen: "Close", keine_verknuepfungen: "No links yet.",
       hinzufuegen: "Add", vorschlaege: "Suggestions",
+      ui_dokumente: "Documents", ui_vorschau: "Preview", ui_alle_ordner: "All folders",
+      ui_keine_ordner: "No folders with documents.", ui_keine_dokumente: "No documents in this view. 📄",
+      ui_zeichen: "characters", ui_ohne_ordner: "(no folder)", ui_vorschlag: "Suggestion:",
+      ui_kein_typ: "— no type —", ui_abbrechen: "Cancel", ui_loeschen: "Delete", ui_dokument_id: "Document ID",
     },
     zh: {
       sub1: "雅典娜图书馆 – 文字遗产的守护者",
@@ -1527,6 +1535,10 @@ aktualisieren();
       pdf_zusammen_ph: "搜索更多文档并追加到列表 …", pdf_zusammen: "合并",
       loeschen: "删除", schliessen: "关闭", keine_verknuepfungen: "暂无链接。",
       hinzufuegen: "添加", vorschlaege: "建议",
+      ui_dokumente: "文档", ui_vorschau: "预览", ui_alle_ordner: "全部文件夹",
+      ui_keine_ordner: "没有含文档的文件夹。", ui_keine_dokumente: "此视图没有文档。📄",
+      ui_zeichen: "字符", ui_ohne_ordner: "（无文件夹）", ui_vorschlag: "建议：",
+      ui_kein_typ: "— 无类型 —", ui_abbrechen: "取消", ui_loeschen: "删除", ui_dokument_id: "文档 ID",
     },
     ja: {
       sub1: "アテナの図書館 – 書記の守護者",
@@ -1550,6 +1562,10 @@ aktualisieren();
       pdf_zusammen_ph: "他の文書を検索してリストに追加 …", pdf_zusammen: "結合",
       loeschen: "削除", schliessen: "閉じる", keine_verknuepfungen: "リンクはまだありません。",
       hinzufuegen: "追加", vorschlaege: "提案",
+      ui_dokumente: "ドキュメント", ui_vorschau: "プレビュー", ui_alle_ordner: "全フォルダ",
+      ui_keine_ordner: "ドキュメントのあるフォルダはありません。", ui_keine_dokumente: "このビューにドキュメントはありません。📄",
+      ui_zeichen: "文字", ui_ohne_ordner: "（フォルダなし）", ui_vorschlag: "提案：",
+      ui_kein_typ: "— タイプなし —", ui_abbrechen: "キャンセル", ui_loeschen: "削除", ui_dokument_id: "ドキュメント ID",
     },
   };
   // Uebersetzungs-Helfer fuer zur Laufzeit gebaute Textstellen (Vorschlaege,
