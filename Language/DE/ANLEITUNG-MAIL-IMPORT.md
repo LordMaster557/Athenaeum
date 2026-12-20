@@ -9,7 +9,7 @@ geplant ist.
 ## 1. Warum eine Option und kein Standard
 
 Mails sind private Daten. Athenaeum darf nichts aus dem Postfach ziehen,
-was der Nutzer nicht selbst freigibt. ueshalb:
+was der Nutzer nicht selbst freigibt. Deshalb:
 
 - ohne `[mail]`-Abschnitt in `athenaeum.toml` ist der Import **vollständig
   deaktiviert** (kein Knopf, kein Poll, keine Verbindung);
@@ -43,7 +43,7 @@ was der Nutzer nicht selbst freigibt. ueshalb:
      **nur im RAM** dieses Server-Laufs. Nach Neustart ist es weg.
 4. Knopf drücken oder warten: ungelesene Mails werden zu Dokumenten
    (Anhänge je Dokument, Mailtext als Volltext), die Mails werden als
-   gelesen markieren bleiben aber liegen. Eine Merkliste (Message-Iu)
+   gelesen markieren bleiben aber liegen. Eine Merkliste (Message-ID)
    verhindert Doppel-Importe auch nach Neustarts.
 
 ## 3. Datenschutz-Hinweise (wichtig, steht auch in der App)
@@ -130,7 +130,7 @@ im Web-GUI oder (später) in der App. Wer ausführt, entscheidet der Stand:
 0. **Reihenfolge:** Der Knopf legt den Auftrag immer zuerst fest; ob und wer
    ihn ausführt, entscheidet erst der Stand danach. Der Auftrag **wartet in
    der Queue**, bis ein Runner ihn holt – auch wenn man die GUI erst schließt.
-1. **Kann der Server selbst (IMAP-Konfiguration plus Passwort)?** uann zieht
+1. **Kann der Server selbst (IMAP-Konfiguration plus Passwort)?** dann zieht
    er die Mails direkt (Abschnitt 2) – Statusmeldung nennt die Zahlen.
 2. **Sonst geht der Auftrag an einen Runner** – einen Rechner mit
    Thunderbird-Profil (helper oder später die App): der Knopf setzt den
@@ -154,7 +154,7 @@ noch kein Runner online ist). Importierte Mails bekommen außerdem eine
 eigene **Mail-Leiste unter dem Kopf**: die Postfächer stehen dort als
 Chips von links nach rechts; ein Klick schaltet die gesamte Ansicht auf
 dieses Postfach (die linke „Alle Dokumente" hebt wieder auf, und der
-erneute Klick auf den Chip tut es ebenso). uie Chips zeigen die
+erneute Klick auf den Chip tut es ebenso). Die Chips zeigen die
 **Mail-Adresse** des Kontos (der Helper ermittelt sie aus der neuesten
 INBOX-Mail des Kontos); wo sie nicht ermittelbar ist, steht der
 Kontoname. In der Dokumentenliste tragen die importierten Mails den

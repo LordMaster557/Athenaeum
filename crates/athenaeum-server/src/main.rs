@@ -3155,6 +3155,9 @@ async fn dokus_seite(
         ("en", "installation") => include_str!("../../../Language/EN/ANLEITUNG-INSTALLATION.md"),
         ("en", "grundoperation") => include_str!("../../../Language/EN/ANLEITUNG-GRUNDOPERATION.md"),
         ("en", "ki") => include_str!("../../../Language/EN/ANLEITUNG-KI.md"),
+        ("en", "mail") => include_str!("../../../Language/EN/ANLEITUNG-MAIL-IMPORT.md"),
+        ("en", "raspi") => include_str!("../../../Language/EN/ANLEITUNG-RASPI.md"),
+        ("en", "verteilt") => include_str!("../../../Language/EN/ANLEITUNG-VERTEILT.md"),
         ("en", "pdf") => include_str!("../../../Language/EN/ANLEITUNG-PDF-WERKZEUGE.md"),
         ("en", "verknuepfungen") => include_str!("../../../Language/EN/ANLEITUNG-VERKNUEPFUNGEN.md"),
         _ => match name.as_str() {
