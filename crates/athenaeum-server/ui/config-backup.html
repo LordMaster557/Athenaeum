@@ -56,10 +56,11 @@
     <h2>Verschlüsselung</h2>
     <div class="warnung">
       <b>Bitte beachten:</b> Verschlüsselte Sicherungen schützen deine Daten vor fremden Blicken am
-      Zielort – das Passwort selbst wird (wie beim externen IMAP) in der Server-Datei
-      <code>athenaeum-lokal.toml</code> im Klartext abgelegt und ist damit ein Sicherheitsrisiko bei
-      fremdem Zugriff auf den Server. Nutze ein eigenes, zweckgebundenes Passwort und halte den
-      Server zugriffsgeschützt. Ohne Verschlüsselung ruht die Sicherung unverschlüsselt am Ziel.
+      Zielort. Das Passwort wird beim ersten Sicherungslauf auf dem Sicherungs-Rechner in den
+      DPAPI-Anmeldespeicher übernommen; danach kann dieses Feld leer bleiben. Solange hier noch ein
+      Passwort steht, liegt es auf dem Server im Klartext – ein Sicherheitsrisiko bei fremdem
+      Zugriff. Nutze ein eigenes, zweckgebundenes Passwort (Passwortmanager!) und leere das Feld
+      nach der ersten Migration. Ohne Verschlüsselung ruht die Sicherung unverschlüsselt am Ziel.
       <br><br>
       <b>Aufbewahrung:</b> Beim ersten Sicherungslauf auf diesem Rechner wird das Passwort in den
       DPAPI-Anmeldespeicher übernommen (pro Windows-Benutzer verschlüsselt, nur dort enthuellbar);

@@ -1,6 +1,9 @@
 {
   "identifier": "default",
-  "description": "Athenaeum-App-Fenster: Standard-Rechte des WebView-Fensters",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "Athenaeum-App-Fenster: Standard-Rechte plus nativer Ordner-Dialog",
+  "windows": ["main", "cfg-drucker", "cfg-mail", "cfg-pfade", "cfg-backup", "hilfe"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open"
+  ]
 }

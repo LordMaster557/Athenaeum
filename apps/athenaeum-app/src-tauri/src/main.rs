@@ -242,6 +242,7 @@ fn main() {
     let url = server_url();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             api_anfrage,
             pc_ordner_lesen,

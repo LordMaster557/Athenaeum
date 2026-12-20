@@ -71,25 +71,19 @@
     <input type="number" id="anzahl" min="1" max="99" value="7">
     <button id="speichern">Backup-Einstellungen speichern</button>
     <div id="status"></div>
-    <div id="auswahl">
-      <div class="standard" id="auswahl-pfad"></div>
-      <div id="auswahl-liste"></div>
-      <div style="margin-top:10px">
-        <button class="klein" id="auswahl-up">…eine Ebene höher</button>
-        <button class="klein" id="auswahl-uebernehmen">Diesen Ordner übernehmen</button>
-        <button class="klein" id="auswahl-zu">Auswahl schließen</button>
-      </div>
-    </div>
   </div>
 
   <div class="karte">
     <h2>Verschlüsselung</h2>
     <div class="warnung">
       <b>Bitte beachten:</b> Verschlüsselte Sicherungen schützen deine Daten vor fremden Blicken am
-      Zielort – das Passwort selbst wird (wie beim externen IMAP) auf dem Server in der Datei
-      <code>athenaeum-lokal.toml</code> im Klartext abgelegt und ist damit ein Sicherheitsrisiko bei
-      fremdem Zugriff. Nutze ein eigenes, zweckgebundenes Passwort (Passwortmanager!) und halte den
-      Server zugriffsgeschützt. Ohne Verschlüsselung ruht die Sicherung unverschlüsselt am Ziel.
+      Zielort. Das Passwort wird beim ersten Sicherungslauf auf diesem Rechner in den
+      DPAPI-Anmeldespeicher übernommen (pro Windows-Benutzer verschlüsselt, nur dort enthüllbar);
+      danach kann das Feld auf dem Server leer bleiben – der Sicherungslauf holt es dann aus dem
+      Anmeldespeicher. Solange das Feld auf dem Server noch gefüllt ist, liegt es dort allerdings im
+      Klartext: ein Sicherheitsrisiko bei fremdem Zugriff. Nutze daher ein eigenes, zweckgebundenes
+      Passwort (Passwortmanager!) und leere das Server-Feld nach der ersten Migration. Ohne
+      Verschlüsselung ruht die Sicherung unverschlüsselt am Ziel.
     </div>
     <label><input type="checkbox" id="verschluesseln" style="width:auto"> Sicherungen verschlüsseln</label>
     <label>Passwort für die Verschlüsselung</label>
@@ -118,6 +112,8 @@
       <input type="text" id="wieder-ziel" placeholder="D:\Temp\wiederherstellung">
       <button class="klein" id="waehle-wieder">Wähle Ordner…</button>
     </div>
+    <div class="standard">Der „Wähle Ordner…"-Knopf öffnet den nativen Auswahldialog dieses
+    Rechners (Explorer-ähnlich), nicht die Seiten-Struktur.</div>
     <label>Passwort (nur bei verschlüsselten Sicherungen; sonst leer – der Anmeldespeicher greift)</label>
     <input type="password" id="wieder-passwort" maxlength="64">
     <div id="wieder-status" class="standard"></div>
@@ -156,32 +152,26 @@ feld('speichern').onclick = async () => {
   if (r.ok) feld('passwort').value = '';
   laden();
 };
-async function ordner_zeigen(pfad) {
-  auswahl_pfad = pfad;
+/* Nativer Ordner-Dialog (Explorer-aehnlich) statt Seiten-Kasten: die
+   Pfade dieser Maske liegen auf diesem Rechner. */
+async function ordner_dialogn(aktuell) {
   try {
-    const unter = await invoke('pc_ordner_lesen', { pfad });
-    feld('auswahl-pfad').textContent = 'Ordner: ' + pfad;
-    feld('auswahl-liste').innerHTML = unter.length
-      ? unter.map(o => `<div class="ordner" data-pfad="${flucht(pfad.replace(/\\+$/, '') + '\\' + o)}">📁 ${flucht(o)}</div>`).join('')
-      : '<div class="hinweis">Keine Unterordner.</div>';
-    feld('auswahl-liste').querySelectorAll('div.ordner').forEach(d => d.onclick = () => ordner_zeigen(d.dataset.pfad));
-    feld('auswahl').classList.add('offen');
+    return await invoke('plugin:dialog|open', {
+      options: { directory: true, defaultPath: aktuell || null, title: 'Ordner waehlen' },
+    });
   } catch (e) {
-    feld('status').textContent = 'Fehler: ' + e;
+    feld('status').textContent = 'Dialog-Fehler: ' + e;
+    return null;
   }
 }
-feld('waehle-ziel').onclick = () => { auswahl_ziel = 'ziel'; ordner_zeigen(feld('ziel').value.trim() || 'C:\\'); };
-feld('waehle-wieder').onclick = () => { auswahl_ziel = 'wieder'; ordner_zeigen(feld('wieder-ziel').value.trim() || 'C:\\'); };
-feld('auswahl-up').onclick = () => {
-  const teile = auswahl_pfad.replace(/\\+$/, '').split('\\');
-  teile.pop();
-  ordner_zeigen(teile.join('\\') || 'C:\\');
+feld('waehle-ziel').onclick = async () => {
+  const pfad = await ordner_dialogn(feld('ziel').value.trim());
+  if (pfad) feld('ziel').value = pfad;
 };
-feld('auswahl-uebernehmen').onclick = () => {
-  feld(auswahl_ziel).value = auswahl_pfad;
-  feld('auswahl').classList.remove('offen');
+feld('waehle-wieder').onclick = async () => {
+  const pfad = await ordner_dialogn(feld('wieder-ziel').value.trim());
+  if (pfad) feld('wieder-ziel').value = pfad;
 };
-feld('auswahl-zu').onclick = () => feld('auswahl').classList.remove('offen');
 feld('sichern').onclick = async () => {
   feld('lauf').classList.add('offen');
   feld('lauf').textContent = 'Sicherungslauf läuft… einen Moment bitte.';
