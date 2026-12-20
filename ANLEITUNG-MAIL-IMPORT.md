@@ -173,8 +173,11 @@ GUI löschen).
 1. `[mail]` setzen, Dienst neu starten;
 2. Knopf „Mails abrufen", Passwort im Dialog eingeben (RAM);
 3. Statuszeile ablesen: ungelesen/übernommen/übersprungen;
-4. neue Dokumente prüfen (Titel = Betreff bzw. Anhangsname, Volltext =
-   Mailtext), Vorschläge wie gewohnt annehmen/ablehnen;
+4. neue Dokumente prüfen (Titel = Betreff bzw. Anhangsname, Mails ohne
+   Betreff tragen den Platzhalter „(ohne Betreff)", Volltext = Mailtext),
+   Vorschläge wie gewohnt annehmen/ablehnen; der Dubletten-Schluessel bleibt
+   der rohe Betreff, damit zwei Mail-S ohne Betreff am selben Tag nicht
+   zusammenkleben;
 5. Postfach prüfen: Mails stehen als gelesen da, nichts fehlt.
 
 *Diese Anleitung ist bewusst ehrlich: nichts davon wurde hier gegen ein

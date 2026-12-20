@@ -295,11 +295,14 @@ pub fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
             let bytes = std::fs::read(&pfad)?;
             for teil in mbox_teile(&bytes) {
                 let Ok(parsed) = mailparse::parse_mail(&teil) else { continue };
-                let betreff = header(&parsed, "subject");
+                let betreff_roh = header(&parsed, "subject");
                 let datum = header(&parsed, "date");
                 let quote = header(&parsed, "message-id");
+                // Der Schluessel fuer Dubletten bleibt der rohe Betreff: der
+                // Platzhalter darf zwei Mail-S ohne Betreff am selben Tag
+                // nicht zusammenkleben.
                 let quote = if quote.is_empty() {
-                    format!("tb|{}|{}", betreff, datum)
+                    format!("tb|{}|{}", betreff_roh, datum)
                 } else {
                     quote
                 };
@@ -310,7 +313,13 @@ pub fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
                 }
                 funde.push(RunnerFund {
                     quote,
-                    betreff,
+                    // Betreff-Platzhalter (Roadmap J): leere Betraelle werden
+                    // sichtbar, nicht still zu einem leeren Titel.
+                    betreff: if betreff_roh.trim().is_empty() {
+                        "(ohne Betreff)".to_string()
+                    } else {
+                        betreff_roh
+                    },
                     mailtext: text,
                     anhaenge: an,
                     konto: konto.file_name().to_string_lossy().to_string(),
