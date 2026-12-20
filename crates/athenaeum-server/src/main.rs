@@ -3084,13 +3084,25 @@ fn md_zu_html(md: &str) -> String {
 async fn dokus_seite(
     axum::extract::Path(name): axum::extract::Path<String>,
     axum::extract::Query(felder): axum::extract::Query<std::collections::HashMap<String, String>>,
+    headers: axum::http::HeaderMap,
 ) -> axum::response::Html<String> {
-    // Sprache: ?lang=en|zh|ja serviert die uebersetzte Fassung, sobald sie
-    // existiert; fehlt sie, faellt die Doku ehrlich ins Deutsche zurueck.
+    // Sprache in drei Stufen: ?lang ueberschreibt alles, sonst das Cookie
+    // der Flaggen (athenaeum_sprache), sonst Deutsch. Fehlt die Uebersetzung
+    // in der gewaehlten Sprache, faellt die Doku ehrlich ins Deutsche zurueck.
+    let cookie_sprache = headers
+        .get(axum::http::header::COOKIE)
+        .and_then(|wert| wert.to_str().ok())
+        .and_then(|cookie| {
+            cookie.split(';').find_map(|teil| {
+                teil.trim()
+                    .strip_prefix("athenaeum_sprache=")
+                    .map(|z| z.to_lowercase())
+            })
+        });
     let lang = felder
         .get("lang")
-        .map(|z| z.to_lowercase())
-        .unwrap_or_else(|| "de".to_string());
+        .cloned()
+        .unwrap_or_else(|| cookie_sprache.unwrap_or_else(|| "de".to_string()));
     let inhalt = match (lang.as_str(), name.as_str()) {
         // Englisch: die Stuecke, die bisher uebersetzt sind.
         ("en", "scanner") => include_str!("../../../Language/EN/ANLEITUNG-SCANNER.md"),

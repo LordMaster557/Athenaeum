@@ -75,3 +75,11 @@ Installation**. Reihenfolge wie vom Nutzer genannt: erst prüfen, dann
 - Ziffern-/Datumsformate je Sprache übernehmen (de: 20.12.2026, en:
   12/20/2026 …) oder fest bei ISO bleiben? (Vorschlag: ISO bleiben,
   Lesbarkeit vor Lokalfolklore.)
+## Entscheidungs-Nachtrag (20.12., Nutzer)
+
+Die Sprachwahl laeuft ausschliesslich ueber die Landesflaggen im Web-GUI
+(Cookie `athenaeum_sprache`); das Web-GUI (auch eingebettet in der App)
+und der Doku-Renderer lesen dieselbe Quelle. Ein eigener App-Menuepunkt
+"Wahl-Sprache" wurde wieder entfernt, weil er denselben Schalter
+duplizierte und die Nutzer-Fuehrung auf zwei Wege aufteilte. Der Installer
+bekommt seine Sprachseite in seiner Etappe dazu (gleicher Cookie-Weg).

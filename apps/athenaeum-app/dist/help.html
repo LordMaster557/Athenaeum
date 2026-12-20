@@ -59,31 +59,14 @@
 <script>
 const { invoke } = window.__TAURI__.core;
 const knoepfe = document.querySelectorAll('#nav button');
-const sprache_knoepfe = document.querySelectorAll('#sprache button');
-let aktuelle_doku = 'scanner';
-async function sprache() {
-  try { return await invoke('sprache_holen'); } catch { return 'de'; }
-}
-async function sprache_markieren() {
-  const s = await sprache();
-  sprache_knoepfe.forEach(b => b.classList.toggle('aktiv', b.dataset.lang === s));
-}
+// Die Sprache waehlt der Nutzer ueber die Landesflaggen im Web-GUI (Cookie);
+// der Server setzt die Doku danach aus dem Cookie – hier bleibt es schlank.
 async function zeige(name) {
-  aktuelle_doku = name;
   const server = await invoke('server_url_holen');
-  const s = await sprache();
-  document.getElementById('viewer').src = server + '/dokus/' + name + '?lang=' + s;
+  document.getElementById('viewer').src = server + '/dokus/' + name;
   knoepfe.forEach(k => k.classList.toggle('aktiv', k.dataset.doku === name));
-  sprache_markieren();
 }
 knoepfe.forEach(k => k.onclick = () => zeige(k.dataset.doku));
-sprache_knoepfe.forEach(b => b.onclick = async () => {
-  await invoke('sprache_setzen', { lang: b.dataset.lang });
-  zeige(aktuelle_doku);
-});
-// Live-Umschaltung: die Sprach-Seite funkt ins Haus, offene Fenster
-// rendern sofort neu – kein Neustart noetig.
-window.__TAURI__.core.listen('sprache-gewechselt', () => zeige(aktuelle_doku));
 zeige('scanner');
 </script>
 </body>
