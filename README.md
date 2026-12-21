@@ -109,7 +109,7 @@ The whole interface follows the language you pick – the setup wizard asks for 
 
 **Way 3 – From source:** `cargo build --release`, then `./target/release/athenaeum-server` – runs on http://localhost:8420.
 
-Athenaeum is built self-contained: you need a Windows 10/11 x64 machine and optionally tesseract/poppler/qpdf/sane-airscan for scan and PDF work.
+Athenaeum is built self-contained: the server runs on Windows 10/11 x64 and on Linux (for example Raspberry Pi OS), the desktop app is Windows x64; optionally tesseract/poppler/qpdf/sane-airscan for scan and PDF work.
 
 All personal data (settings, database, archive, cache) lives in the `daten\` folder next to the server – move the folder and everything moves with it.
 

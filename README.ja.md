@@ -107,7 +107,7 @@ Athenaeum は一つの静かな外観を持ちます – 暗いガラス表面�
 
 **方法 3 – ソースから：** `cargo build --release`、次に `./target/release/athenaeum-server` – http://localhost:8420 で動作。
 
-Athenaeum は self-contained に構築：Windows 10/11 x64 マシンと、任意で tesseract/poppler/qpdf/sane-airscan（スキャンと PDF 作業用）。
+Athenaeum は self-contained に構築：サーバーは Windows 10/11 x64 と Linux（例えば Raspberry Pi OS）で動き、デスクトップアプリは Windows x64；任意で tesseract/poppler/qpdf/sane-airscan（スキャンと PDF 作業用）。
 
 すべての個人データ（設定、データベース、アーカイブ、cache）はサーバー旁边的 `daten\` フォルダー – フォルダーを動かせばすべて随之して動く。
 

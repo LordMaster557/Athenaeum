@@ -107,7 +107,7 @@ Athenaeum 带一种沉静的 house look – glass-dark 表面配 gold  accents �
 
 **方式 3 – 从源码：** `cargo build --release`，然后 `./target/release/athenaeum-server` – 运行于 http://localhost:8420。
 
-Athenaeum 是自包含构建：需要 Windows 10/11 x64 机器，可选 tesseract/poppler/qpdf/sane-airscan 用于扫描和 PDF 工作。
+Athenaeum 是自包含构建：服务器可在 Windows 10/11 x64 与 Linux（例如 Raspberry Pi OS）上运行，桌面应用为 Windows x64；可选 tesseract/poppler/qpdf/sane-airscan 用于扫描和 PDF 工作。
 
 所有个人数据（设置、数据库、归档、缓存）在服务器旁的 `daten\` 文件夹 – 移动文件夹，一切随之移动。
 
