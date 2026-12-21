@@ -1,7 +1,7 @@
 // Config-Handler (Feedback-Paket 4: ausgegliedert aus main.rs): Scan, IMAP,
 // Ordner, Pfade, Backup sowie der Backup-Stream und das lokale Config-Schreiben.
 use super::Geteilter;
-use athenaeum_core::{Config, MailConfig};
+use athenaeum_core::{Config, MailConfig, ScanConfig};
 use crate::krypto::master_tafel;
 use crate::{mail_task, mail_wurzel};
 use axum::{extract::{Query, State}, Json};
@@ -501,4 +501,48 @@ pub async fn config_backup_speichern(
         "ok": true,
         "hinweis": "Gespeichert; der Sicherungs-Job übernimmt die Werte beim nächsten Lauf."
     }))
+}
+
+pub async fn config_scan_holen(State(zustand): State<Geteilter>) -> Json<Value> {
+    let cfg = zustand.scan.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    Json(json!({
+        "scan": {
+            "aktiv": cfg.aktiv,
+            "gerät": cfg.gerät,
+            "quelle": cfg.quelle,
+            "format": cfg.format,
+            "auflösung": cfg.auflösung,
+        }
+    }))
+}
+
+/// Scanner-Config speichern: Ueberschreibungs-Datei persistieren und warm
+/// anwenden (kein Neustart noetig).
+pub async fn config_scan_speichern(
+    State(zustand): State<Geteilter>,
+    Json(felder): Json<Value>,
+) -> Json<Value> {
+    let aktiv = felder.get("aktiv").and_then(|v| v.as_bool()).unwrap_or(false);
+    let geraet = felder.get("gerät").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let quelle = felder.get("quelle").and_then(|v| v.as_str()).unwrap_or("ADF").to_string();
+    let format = felder.get("format").and_then(|v| v.as_str()).unwrap_or("pdf").to_string();
+    let auflösung = felder
+        .get("auflösung")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(300)
+        .clamp(75, 1200) as u32;
+    if !matches!(format.as_str(), "pdf" | "png") {
+        return Json(json!({ "fehler": "format muss pdf oder png sein" }));
+    }
+    // Alle Schluessel in Anfuehrungszeichen: TOML-Barekeys erlauben keine
+    // Umlaute, "geraet"/"auflosung" ohne Quotes waeren ungueltiges TOML.
+    let text = format!(
+        "[scan]\naktiv = {aktiv}\n\"gerät\" = \"{geraet}\"\nquelle = \"{quelle}\"\nformat = \"{format}\"\n\"auflösung\" = {auflösung}\n"
+    );
+    if let Err(e) = std::fs::write(Config::lokal_pfad(&zustand.konfig.data_dir), text) {
+        return Json(json!({ "fehler": format!("Ueberschreibungs-Datei nicht schreibbar: {e}") }));
+    }
+    *zustand.scan.lock().unwrap_or_else(|e| e.into_inner()) =
+        ScanConfig { aktiv, gerät: geraet, quelle, format, auflösung };
+    Json(json!({ "ok": true }))
 }

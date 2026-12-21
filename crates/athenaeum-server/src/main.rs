@@ -6,9 +6,14 @@ mod ingest;
 mod ki;
 mod mail;
 use mail::*;
+use serde_json::{json, Value};
 mod rules;
 mod struktur;
 mod taxonomie;
+mod middleware;
+use middleware::*;
+mod seiten;
+use seiten::*;
 use taxonomie::*;
 
 use std::{
@@ -22,86 +27,10 @@ use athenaeum_core::{Config, MailConfig, ScanConfig};
 use axum::{
     extract::{DefaultBodyLimit, State},
     http::StatusCode,
-    response::Html,
+
     routing::{get, patch, post},
     Json, Router,
 };
-
-/// Web-UI (Auris-Optik) fest in die Binary eingebettet.
-const INDEX: &str = include_str!("../ui/index.html");
-
-/// Das Icon („Eule auf Säule", Master-Entwurf 18.12.) als PNG für
-/// Header und Browser-Tab – fest in die Binary eingebettet.
-const ICON_PNG: &[u8] = include_bytes!("../ui/icon.png");
-
-/// Das gemeinsame Wörterbuch fuer die Konfigurations-Seiten (Postfächer,
-/// Backup, Drucker/Scanner, Datenbank): fest in die Binary eingebettet und
-/// ohne Cache ausgeliefert, damit ein Deploy nie eine alte Fassung zeigt.
-async fn i18n_konfig_js() -> axum::response::Response {
-    use axum::response::IntoResponse;
-    (
-        [
-            (
-                axum::http::header::CONTENT_TYPE,
-                "application/javascript; charset=utf-8",
-            ),
-            (axum::http::header::CACHE_CONTROL, "no-cache"),
-        ],
-        include_str!("../ui/i18n-konfig.js"),
-    )
-        .into_response()
-}
-
-/// Aktuelle Sprache aus dem Cookie der Flaggen; Standard ist Deutsch.
-/// Die App-Hilfe und das Menüband fragen hierher, damit alle Oberflächen
-/// dieselbe Quelle haben.
-async fn sprache_status(headers: axum::http::HeaderMap) -> Json<Value> {
-    let lang = headers
-        .get(axum::http::header::COOKIE)
-        .and_then(|wert| wert.to_str().ok())
-        .and_then(|cookie| {
-            cookie.split(';').find_map(|teil| {
-                teil.trim()
-                    .strip_prefix("athenaeum_sprache=")
-                    .map(|z| z.to_lowercase())
-            })
-        })
-        .unwrap_or_else(|| "de".to_string());
-    let lang = if ["de", "en", "zh", "ja"].contains(&lang.as_str()) {
-        lang
-    } else {
-        "de".to_string()
-    };
-    Json(json!({ "lang": lang }))
-}
-
-async fn index() -> axum::response::Response {
-    use axum::response::IntoResponse;
-    // no-cache: die UI liegt fest in der Binary – der Browser soll nie eine
-    // alte Seite aus dem Cache anzeigen, nur weil ein Deploy durch war.
-    (
-        [(axum::http::header::CACHE_CONTROL, "no-cache")],
-        Html(INDEX),
-    )
-        .into_response()
-}
-
-async fn icon_png() -> impl axum::response::IntoResponse {
-    ([(axum::http::header::CONTENT_TYPE, "image/png")], ICON_PNG)
-}
-
-/// Open-Source-Schriften (SIL OFL): EB Garamond fürs Wordmark, Inter für die UI.
-const FONT_GARAMOND: &[u8] = include_bytes!("../ui/ebgaramond.woff2");
-const FONT_INTER: &[u8] = include_bytes!("../ui/inter.woff2");
-
-async fn font_garamond() -> impl axum::response::IntoResponse {
-    ([(axum::http::header::CONTENT_TYPE, "font/woff2")], FONT_GARAMOND)
-}
-
-async fn font_inter() -> impl axum::response::IntoResponse {
-    ([(axum::http::header::CONTENT_TYPE, "font/woff2")], FONT_INTER)
-}
-use serde_json::{json, Value};
 
 /// Gemeinsamer Zustand: Datenbank + Startzeit + Konfiguration + Regeln.
 /// pub(crate), damit die ausgegliederten Module (krypto, scan, …) darauf
