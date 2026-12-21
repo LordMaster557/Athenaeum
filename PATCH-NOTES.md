@@ -63,3 +63,19 @@ entsprechenden Querverweise.
 - **Release:** v1.0.1 mit den finalen Artefakten neu gebaut, Notes-Hashes
   nachgezogen, GitHub-Assets getauscht und end-to-end per Download-Hash
   verifiziert; alter v1.0.0-Release geloescht, Historie bereinigt.
+## v1.0.2 (Abend 21.12.2026)
+
+- `fcee9b9` Custom-Protocol-Proxy: App laedt UI unter athenaeum-app://, Rust
+  injiziert das Token serverseitig; kein iframe/cookie/storage im App-Fenster.
+- `515c311` Server setzt auth-Cookie bei Header/Query-Auth nach; Cache-Buster
+  im Menue-Neuladen.
+- `0b547e6` Cookie als dritte auth-Quelle; UI setzt Cookie beim Entsperren.
+- `d6761e1` Vorschau-src traegt Token als Query-Parameter.
+- `760ebca` In-Memory-Token-Fallback gegen gesperrten Third-Party-Storage.
+- `5d2ac9d` Token-Helfer in globalem Scope (ReferenceError-Fix fuer Details).
+- `ea78af4`/`6a227ce` beschaedigte ui/icon.png ersetzt; Artefakte neu gebaut.
+- `583b7ac`/`db4c8f9` BOM-Toleranz im app.toml-Parser; Installer ohne BOM.
+- `e24ed26` Sprachmeldung an die App auch als Top-Level per Tauri-IPC.
+- `eae8977` ?lang ueberlebt den Token-Wrapper; Sprach-Cookie aus URL-Parameter.
+- `60b8a03`/`70f1510` Looks-Tabelle auf neue Screenshots (neue Dateinamen).
+- `9700f45` PATCH-NOTES/STAND um den Abend-Nachtrag ergaenzt.

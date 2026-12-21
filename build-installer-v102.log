@@ -1,0 +1,29 @@
+[1/4] Release-Build (Workspace/Server) ...
+   Compiling athenaeum-core v1.0.2 (C:\Users\Master\Documents\Strata\Workspace\Athenaeum\crates\athenaeum-core)
+   Compiling athenaeum-runner v1.0.2 (C:\Users\Master\Documents\Strata\Workspace\Athenaeum\crates\athenaeum-runner)
+   Compiling athenaeum-server v1.0.2 (C:\Users\Master\Documents\Strata\Workspace\Athenaeum\crates\athenaeum-server)
+    Finished `release` profile [optimized] target(s) in 14.43s
+[2/4] Release-Build (App) ...
+     Locking 1 package to highest compatible version
+    Updating athenaeum-runner v1.0.1 (C:\Users\Master\Documents\Strata\Workspace\Athenaeum\crates\athenaeum-runner) -> v1.0.2
+   Compiling athenaeum-app v1.0.2 (C:\Users\Master\Documents\Strata\Workspace\Athenaeum\apps\athenaeum-app\src-tauri)
+   Compiling athenaeum-runner v1.0.2 (C:\Users\Master\Documents\Strata\Workspace\Athenaeum\crates\athenaeum-runner)
+    Finished `release` profile [optimized] target(s) in 37.41s
+[3/4] Portable-Bundle ...
+Portable-Ordner gebaut: C:\Users\Master\Documents\Strata\Workspace\Athenaeum\target\portable\Athenaeum-Portable
+[4/4] Setup-Ordner (clean) ...
+Setup-Bundle gebaut: C:\Users\Master\Documents\Strata\Workspace\Athenaeum\target\installer\Athenaeum-Setup
+       0,0 MB  \Athenaeum-Setup.cmd
+       0,0 MB  \Athenaeum-Start.cmd
+      13,1 MB  \app\athenaeum-app.exe
+       0,0 MB  \icons\icon.ico
+       0,2 MB  \icons\icon.png
+      25,5 MB  \installer\installer-athenaeum.exe
+       0,0 MB  \installer\installer-athenaeum.ps1
+       0,0 MB  \scripts\backup-restore.ps1
+       0,0 MB  \scripts\backup-sync.ps1
+       0,0 MB  \scripts\backup.toml
+       0,0 MB  \scripts\migration-export.ps1
+       0,0 MB  \scripts\migration-import.ps1
+      12,1 MB  \server\athenaeum-server.exe
+       0,0 MB  \tools\LEESMICH.txt

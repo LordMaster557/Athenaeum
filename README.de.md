@@ -6,7 +6,7 @@
 
 Built with Rust · Axum · Tauri 2 · SQLite
 
-[![Version](https://img.shields.io/badge/version-1.0.1-d4af6a?style=for-the-badge)](https://github.com/LordMaster557/Athenaeum/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.0.2-d4af6a?style=for-the-badge)](https://github.com/LordMaster557/Athenaeum/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-444444?style=for-the-badge)]()
 [![Rust](https://img.shields.io/badge/Rust-stable-ce9178?style=for-the-badge)]()
 [![Axum + Tauri](https://img.shields.io/badge/axum%20%2B%20tauri-2-6a5acd?style=for-the-badge)]()
@@ -17,10 +17,10 @@ Built with Rust · Axum · Tauri 2 · SQLite
 
 ### ⬇ Download
 
-[![Download the latest release](https://img.shields.io/badge/%E2%AC%87%20Download-Athenaeum%20v1.0.1-d4af6a?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LordMaster557/Athenaeum/releases/latest)
+[![Download the latest release](https://img.shields.io/badge/%E2%AC%87%20Download-Athenaeum%20v1.0.2-d4af6a?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LordMaster557/Athenaeum/releases/latest)
 
 Der Release enthält vier Teile:
-`Athenaeum-Setup.exe` (Wizard mit sieben Schritten, Sprachwahl auf Seite eins) · `Athenaeum_v1.0.1_portable.zip` (Ordner entpacken, `Athenaeum-Start.cmd` doppelklicken, fertig) · `Athenaeum_v1.0.1_Source-Code.zip` (kompletter Quellcode) · `Doku\` (Handbuch in vier Sprachen)
+`Athenaeum-Setup.exe` (Wizard mit sieben Schritten, Sprachwahl auf Seite eins) · `Athenaeum_v1.0.2_portable.zip` (Ordner entpacken, `Athenaeum-Start.cmd` doppelklicken, fertig) · `Athenaeum_v1.0.2_Source-Code.zip` (kompletter Quellcode) · `Doku\` (Handbuch in vier Sprachen)
 
 </div>
 
@@ -103,7 +103,7 @@ Die ganze Oberfläche folgt der Sprache, die du wählst – der Setup-Wizard fra
 
 **Weg 1 – Installer:** `Athenaeum-Setup.exe` ausführen. Der Wizard fragt den Ziel-Ordner ab, prüft die Werkzeuge (tesseract, poppler, qpdf, sane-airscan) und bietet für fehlende ein sichtbares winget-Nachholen an; installiert Server, App, Config und Kürzel, startet optional den Server.
 
-**Weg 2 – Portable:** `Athenaeum_v1.0.1_portable.zip` entpacken, `Athenaeum-Start.cmd` doppelklicken. Der Erststart fragt die Sprache, startet den Server miniuriert und öffnet die App. Kein Install, keine Admin-Rechte – perfekt auf dem USB-Stick.
+**Weg 2 – Portable:** `Athenaeum_v1.0.2_portable.zip` entpacken, `Athenaeum-Start.cmd` doppelklicken. Der Erststart fragt die Sprache, startet den Server miniuriert und öffnet die App. Kein Install, keine Admin-Rechte – perfekt auf dem USB-Stick.
 
 **Weg 3 – aus dem Quellcode:** `cargo build --release`, dann `./target/release/athenaeum-server` – läuft auf http://localhost:8420.
 
@@ -148,7 +148,7 @@ Athenaeum ist Open Source unter der [MIT-Lizenz](LICENSE): frei für Nutzung, Ä
 
 <div align="center">
 
-**Athenaeum v1.0.1 · made with ♥**
+**Athenaeum v1.0.2 · made with ♥**
 
 Teil unserer eigenen Familie – probiere auch [Auris](https://github.com/LordMaster557/Auris), den Musik-Player, und [Captor-Sonus](https://github.com/LordMaster557/Captor-Sonus), den YouTube-Downloader & Sorter – und die README, die du liest.
 

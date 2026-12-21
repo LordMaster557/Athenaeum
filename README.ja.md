@@ -6,7 +6,7 @@
 
 Built with Rust · Axum · Tauri 2 · SQLite
 
-[![Version](https://img.shields.io/badge/version-1.0.1-d4af6a?style=for-the-badge)](https://github.com/LordMaster557/Athenaeum/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.0.2-d4af6a?style=for-the-badge)](https://github.com/LordMaster557/Athenaeum/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-444444?style=for-the-badge)]()
 [![Rust](https://img.shields.io/badge/Rust-stable-ce9178?style=for-the-badge)]()
 [![Axum + Tauri](https://img.shields.io/badge/axum%20%2B%20tauri-2-6a5acd?style=for-the-badge)]()
@@ -17,10 +17,10 @@ Built with Rust · Axum · Tauri 2 · SQLite
 
 ### ⬇ ダウンロード
 
-[![Download the latest release](https://img.shields.io/badge/%E2%AC%87%20%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-Athenaeum%20v1.0.1-d4af6a?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LordMaster557/Athenaeum/releases/latest)
+[![Download the latest release](https://img.shields.io/badge/%E2%AC%87%20%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-Athenaeum%20v1.0.2-d4af6a?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LordMaster557/Athenaeum/releases/latest)
 
 本リリースは4つの部品から成ります：
-`Athenaeum-Setup.exe`（7ステップのウィザード、1ページ目で言語選択） · `Athenaeum_v1.0.1_portable.zip`（フォルダーを展開し、`Athenaeum-Start.cmd` をダブルクリック、完了） · `Athenaeum_v1.0.1_Source-Code.zip`（完全なソース） · `Doku\`（4言語ハンドブック）
+`Athenaeum-Setup.exe`（7ステップのウィザード、1ページ目で言語選択） · `Athenaeum_v1.0.2_portable.zip`（フォルダーを展開し、`Athenaeum-Start.cmd` をダブルクリック、完了） · `Athenaeum_v1.0.2_Source-Code.zip`（完全なソース） · `Doku\`（4言語ハンドブック）
 
 </div>
 
@@ -103,7 +103,7 @@ Athenaeum は一つの静かな外観を持ちます – 暗いガラス表面�
 
 **方法 1 – インストーラー：** `Athenaeum-Setup.exe` を実行。ウィザードは目標フォルダーを尋ね、ツール（tesseract、poppler、qpdf、sane-airscan）を確認し、不足には目に見える winget 補完を提案；サーバー、アプリ、設定、ショートカットをインストールし、任意でサーバーを起動。
 
-**方法 2 – ポータブル：** `Athenaeum_v1.0.1_portable.zip` を展開し、`Athenaeum-Start.cmd` をダブルクリック。初回起動は言語を尋ね、サーバーを最小化して起動しアプリを開く。インストールなし、管理者権限なし – USB メモリで完璧。
+**方法 2 – ポータブル：** `Athenaeum_v1.0.2_portable.zip` を展開し、`Athenaeum-Start.cmd` をダブルクリック。初回起動は言語を尋ね、サーバーを最小化して起動しアプリを開く。インストールなし、管理者権限なし – USB メモリで完璧。
 
 **方法 3 – ソースから：** `cargo build --release`、次に `./target/release/athenaeum-server` – http://localhost:8420 で動作。
 
@@ -146,7 +146,7 @@ Athenaeum は Open Source、[MIT ライセンス](LICENSE) の下：自由な使
 
 <div align="center">
 
-**Athenaeum v1.0.1 · made with ♥**
+**Athenaeum v1.0.2 · made with ♥**
 
 我々の家族の一部 – [Auris](https://github.com/LordMaster557/Auris)、音楽プレイヤー、と [Captor-Sonus](https://github.com/LordMaster557/Captor-Sonus)、YouTube ダウンローダー & sorter もお試しください – そしてあなたが読んでいる README。
 

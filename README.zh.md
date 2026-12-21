@@ -6,7 +6,7 @@
 
 Built with Rust · Axum · Tauri 2 · SQLite
 
-[![Version](https://img.shields.io/badge/version-1.0.1-d4af6a?style=for-the-badge)](https://github.com/LordMaster557/Athenaeum/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.0.2-d4af6a?style=for-the-badge)](https://github.com/LordMaster557/Athenaeum/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-444444?style=for-the-badge)]()
 [![Rust](https://img.shields.io/badge/Rust-stable-ce9178?style=for-the-badge)]()
 [![Axum + Tauri](https://img.shields.io/badge/axum%20%2B%20tauri-2-6a5acd?style=for-the-badge)]()
@@ -17,10 +17,10 @@ Built with Rust · Axum · Tauri 2 · SQLite
 
 ### ⬇ 下载
 
-[![Download the latest release](https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD-Athenaeum%20v1.0.1-d4af6a?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LordMaster557/Athenaeum/releases/latest)
+[![Download the latest release](https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD-Athenaeum%20v1.0.2-d4af6a?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LordMaster557/Athenaeum/releases/latest)
 
 本发布包含四个部分：
-`Athenaeum-Setup.exe`（七步向导，第一页选择语言） · `Athenaeum_v1.0.1_portable.zip`（解压文件夹，双击 `Athenaeum-Start.cmd`，完成） · `Athenaeum_v1.0.1_Source-Code.zip`（完整源码） · `Doku\`（四语言手册）
+`Athenaeum-Setup.exe`（七步向导，第一页选择语言） · `Athenaeum_v1.0.2_portable.zip`（解压文件夹，双击 `Athenaeum-Start.cmd`，完成） · `Athenaeum_v1.0.2_Source-Code.zip`（完整源码） · `Doku\`（四语言手册）
 
 </div>
 
@@ -103,7 +103,7 @@ Athenaeum 带一种沉静的 house look – glass-dark 表面配 gold  accents �
 
 **方式 1 – 安装器：** 运行 `Athenaeum-Setup.exe`。向导询问目标文件夹，检查工具（tesseract、poppler、qpdf、sane-airscan）并为缺失者提供可见的 winget 补齐；安装服务器、应用、配置和快捷方式，可选启动服务器。
 
-**方式 2 – 便携：** 解压 `Athenaeum_v1.0.1_portable.zip`，双击 `Athenaeum-Start.cmd`。首次运行询问语言，最小化启动服务器并打开应用。无安装、无管理员权限 – U 盘上完美。
+**方式 2 – 便携：** 解压 `Athenaeum_v1.0.2_portable.zip`，双击 `Athenaeum-Start.cmd`。首次运行询问语言，最小化启动服务器并打开应用。无安装、无管理员权限 – U 盘上完美。
 
 **方式 3 – 从源码：** `cargo build --release`，然后 `./target/release/athenaeum-server` – 运行于 http://localhost:8420。
 
@@ -146,7 +146,7 @@ Athenaeum 是 Open Source，基于 [MIT 许可](LICENSE)：自由使用、修改
 
 <div align="center">
 
-**Athenaeum v1.0.1 · made with ♥**
+**Athenaeum v1.0.2 · made with ♥**
 
 我们独特家庭的一部分 – 也试试 [Auris](https://github.com/LordMaster557/Auris)，音乐播放器，和 [Captor-Sonus](https://github.com/LordMaster557/Captor-Sonus)，YouTube 下载器与排序器 – 以及你正在读的 README。
 
