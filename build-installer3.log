@@ -1,0 +1,22 @@
+[1/4] Release-Build (Workspace/Server) ...
+    Finished `release` profile [optimized] target(s) in 0.48s
+[2/4] Release-Build (App) ...
+    Finished `release` profile [optimized] target(s) in 0.73s
+[3/4] Portable-Bundle ...
+Portable-Ordner gebaut: C:\Users\Master\Documents\Strata\Workspace\Athenaeum\target\portable\Athenaeum-Portable
+[4/4] Setup-Ordner (clean) ...
+Setup-Bundle gebaut: C:\Users\Master\Documents\Strata\Workspace\Athenaeum\target\installer\Athenaeum-Setup
+       0,0 MB  \Athenaeum-Setup.cmd
+       0,0 MB  \Athenaeum-Start.cmd
+      12,8 MB  \app\athenaeum-app.exe
+       0,0 MB  \icons\icon.ico
+       0,2 MB  \icons\icon.png
+      25,2 MB  \installer\installer-athenaeum.exe
+       0,0 MB  \installer\installer-athenaeum.ps1
+       0,0 MB  \scripts\backup-restore.ps1
+       0,0 MB  \scripts\backup-sync.ps1
+       0,0 MB  \scripts\backup.toml
+       0,0 MB  \scripts\migration-export.ps1
+       0,0 MB  \scripts\migration-import.ps1
+      12,1 MB  \server\athenaeum-server.exe
+       0,0 MB  \tools\LEESMICH.txt
