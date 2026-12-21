@@ -351,6 +351,7 @@ async fn main() -> anyhow::Result<()> {
             get(dokument_detail).delete(loeschen).patch(dokument_aidern),
         )
         .layer(axum::middleware::from_fn(add_csp))
+        .layer(axum::middleware::from_fn_with_state(zustand.clone(), auth_check))
         .with_state(zustand);
 
     println!("Athenaeum-Server lauscht auf http://{addr}");
@@ -2459,6 +2460,46 @@ async fn add_csp(
         ),
     );
     res
+}
+
+/// Token-Pruefung fuer alle /api-Endpunkte (Feedback-Paket 1): Shared Secret
+/// aus der Config; leer laesst die Auth aus (Entwicklung). Der Token reist
+/// als Header `X-Athenaeum-Token` oder als `?token=`; /api/health bleibt für
+/// Monitoring frei.
+async fn auth_check(
+    axum::extract::State(zustand): axum::extract::State<Geteilter>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let token = zustand.konfig.api_token.clone();
+    if token.is_empty() {
+        return next.run(req).await;
+    }
+    let pfad = req.uri().path().to_string();
+    if !pfad.starts_with("/api/") || pfad == "/api/health" {
+        return next.run(req).await;
+    }
+    let header_ok = req
+        .headers()
+        .get("x-athenaeum-token")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s == token)
+        .unwrap_or(false);
+    let query_ok = req
+        .uri()
+        .query()
+        .unwrap_or("")
+        .split('&')
+        .filter_map(|paar| paar.strip_prefix("token="))
+        .any(|s| s == token);
+    if header_ok || query_ok {
+        next.run(req).await
+    } else {
+        axum::response::IntoResponse::into_response((
+            axum::http::StatusCode::UNAUTHORIZED,
+            axum::Json(json!({ "fehler": "Token fehlt oder falsch" })),
+        ))
+    }
 }
 
 /// CBC-Verschluesselung mit PKCS7-Fuellung (Block fuer Block ueber AES-256).

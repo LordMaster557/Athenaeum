@@ -3,6 +3,38 @@
 // (Rust haengt ihn an, Cookies sind zwischen WebView-Fenstern nicht immer
 // geteilt), sonst aus dem Cookie, sonst Deutsch. T() liefert zur Laufzeit
 // gebaute Textstellen; data-i18n die statischen.
+// Feedback-Paket 1 (Token-Auth): Token aus ?token= uebernehmen, beim ersten
+// Zugriff einmal fragen und beim Fetch als Header X-Athenaeum-Token mitsenden.
+(function () {
+  const treffer = location.search.match(/[?&]token=([^&]+)/);
+  if (treffer) {
+    try { localStorage.setItem("athenaeum_token", treffer[1]); } catch (e) {}
+    history.replaceState(null, "", location.pathname);
+  }
+})();
+(function () {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    init = init || {};
+    const headers = new Headers(init.headers || {});
+    let token = "";
+    try { token = localStorage.getItem("athenaeum_token") || ""; } catch (e) {}
+    if (token) headers.set("X-Athenaeum-Token", token);
+    init.headers = headers;
+    return originalFetch(input, init).then(function (res) {
+      if (res.status === 401 && !sessionStorage.getItem("athenaeum_token_gefragt")) {
+        sessionStorage.setItem("athenaeum_token_gefragt", "1");
+        const eingegeben = prompt("Athenaeum-Token (steht in der Server-Config, api_token):");
+        if (eingegeben) {
+          try { localStorage.setItem("athenaeum_token", eingegeben.trim()); } catch (e) {}
+          sessionStorage.removeItem("athenaeum_token_gefragt");
+          return window.fetch(input, init);
+        }
+      }
+      return res;
+    });
+  };
+})();
 const CONFIG_I18N = {
   de: {
     mail_titel: "Postfächer",

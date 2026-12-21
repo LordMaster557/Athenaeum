@@ -103,7 +103,11 @@ fn seite_server(app: &AppHandle, label: &str, seite: &str) {
     let sprache = aktuelle_sprache(app);
     fenster_bei_sprachwechsel_schliessen(app, label, &sprache);
     let titel = titel_fuer(app, seite);
-    let url = format!("{}/config/{seite}.html?lang={}", server_url(), sprache);
+    let url = url_mit_token(&format!(
+        "{}/config/{seite}.html?lang={}",
+        server_url(),
+        sprache
+    ));
     match url.parse::<tauri::Url>() {
         Ok(z) => seite_oeffnen(app, label, tauri::WebviewUrl::External(z), &titel),
         Err(_) => logzeile(&format!("Konfigurations-URL unbrauchbar: {url}")),
@@ -138,6 +142,14 @@ async fn api_anfrage(methode: String, pfad: String, body: Option<String>) -> Res
             .header(reqwest::header::CONTENT_TYPE, "application/json")
             .body(b),
         None => anfrage,
+    };
+    // Feedback-Paket 1: der Proxy traegt das Token, wenn der Server
+    // welche verlangt.
+    let token = app_token();
+    let anfrage = if token.is_empty() {
+        anfrage
+    } else {
+        anfrage.header("x-athenaeum-token", token)
     };
     let antwort = anfrage.send().await.map_err(|e| e.to_string())?;
     antwort.text().await.map_err(|e| e.to_string())
@@ -507,6 +519,41 @@ fn chrono_stempel() -> String {
 // get_webview_window und Co. wohnen im Manager-Trait (Tauri v2).
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
+/// API-Token aus der App-Config (%APPDATA%\Athenaeum\app.toml, Zeile
+/// `api_token = "…"`); leer = Server-Auth aus.
+fn app_token() -> String {
+    let pfad = std::env::var("APPDATA").ok().map(|a| {
+        std::path::Path::new(&a)
+            .join("Athenaeum")
+            .join("app.toml")
+    });
+    pfad
+        .as_deref()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| {
+            t.lines().find_map(|z| {
+                z.strip_prefix("api_token")
+                    .and_then(|r| r.split('=').nth(1))
+                    .map(|v| v.trim().trim_matches('"').to_string())
+            })
+        })
+        .unwrap_or_default()
+}
+
+/// Server-URL mit Token-Parameter: fuer Seiten, die ohne den IPC-Proxy
+/// direkt fetchen (Konfigurations-Fenster, Browser-UI).
+fn url_mit_token(basis: &str) -> String {
+    let token = app_token();
+    if token.is_empty() {
+        return basis.to_string();
+    }
+    if basis.contains('?') {
+        format!("{}&token={}", basis, token)
+    } else {
+        format!("{}?token={}", basis, token)
+    }
+}
+
 /// Server-URL aus der App-Config (%APPDATA%\Athenaeum\app.toml,
 /// Zeile `server_url = "http://…"`), sonst der Pi-Standard.
 fn server_url() -> String {
@@ -706,10 +753,10 @@ fn main() {
                 let app2 = app.handle().clone();
                 // Die Portable-Sprachwahl reist als Parameter mit: die
                 // Server-UI uebernimmt ihn einmalig als Cookie.
-                let u = match portable_sprache() {
+                let u = url_mit_token(&match portable_sprache() {
                     Some(s) => format!("{}?lang={}", url, s),
                     None => url.clone(),
-                };
+                });
                 std::thread::spawn(move || {
                     let js = format!(
                         "var r=document.getElementById('ramme');if(r&&r.src.indexOf('{}')!==0)r.src='{}';",

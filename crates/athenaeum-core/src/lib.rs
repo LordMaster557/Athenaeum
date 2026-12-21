@@ -11,6 +11,11 @@ pub struct Config {
     pub port: u16,
     /// Nur auf diesem Interface lauschen (Standard: nur lokale Netzwerk-Schnittstelle).
     pub bind: String,
+    /// API-Token: wenn gesetzt, verlangt der Server fuer alle /api-Endpunkte
+    /// den Header `X-Athenaeum-Token` (oder `?token=`); Feedback-Paket 1.
+    /// Leer = Auth aus (nur Entwicklung; im LAN stets setzen).
+    #[serde(default)]
+    pub api_token: String,
     /// Datenordner (DB, Archiv-Store, Konfig).
     pub data_dir: PathBuf,
     /// Hauptort der Dokument-Ordnerstruktur (`Bereich/Typ/…`).
@@ -55,6 +60,7 @@ impl Default for Config {
             // Token-Absicherung betreiben (Feedback-Review 21.12.).
             bind: "127.0.0.1".into(),
             data_dir: PathBuf::from("daten"),
+            api_token: String::new(),
             bibliothek_pfad: None,
             mail_pfad: None,
             watch_dirs: vec![PathBuf::from("eingang")],
