@@ -2456,7 +2456,9 @@ async fn add_csp(
     res.headers_mut().insert(
         axum::http::header::CONTENT_SECURITY_POLICY,
         axum::http::HeaderValue::from_static(
-            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+            // frame-ancestors laesst die eigene App (Tauri-WebView) fram'en -
+            // die UI lebt per iframe in der App; alles andere bleibt draussen.
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'self' http://tauri.localhost tauri://localhost; base-uri 'self'",
         ),
     );
     res
