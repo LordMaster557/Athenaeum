@@ -532,7 +532,8 @@ fn app_token() -> String {
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|t| {
             t.lines().find_map(|z| {
-                z.strip_prefix("api_token")
+                z.trim_start_matches('\u{FEFF}')
+                    .strip_prefix("api_token")
                     .and_then(|r| r.split('=').nth(1))
                     .map(|v| v.trim().trim_matches('"').to_string())
             })
@@ -567,7 +568,11 @@ fn server_url() -> String {
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|t| {
             t.lines().find_map(|z| {
-                z.strip_prefix("server_url")
+                // BOM-Toleranz: Windows-Werkzeuge stellen der Config
+                // bisweise ein BOM voran, dann greift der PrÃ¤fix
+                // sonst nicht.
+                z.trim_start_matches('\u{FEFF}')
+                    .strip_prefix("server_url")
                     .and_then(|r| r.split('=').nth(1))
                     .map(|v| v.trim().trim_matches('"').to_string())
             })
