@@ -350,6 +350,7 @@ async fn main() -> anyhow::Result<()> {
             "/api/dokumente/{id}",
             get(dokument_detail).delete(loeschen).patch(dokument_aidern),
         )
+        .layer(axum::middleware::from_fn(add_csp))
         .with_state(zustand);
 
     println!("Athenaeum-Server lauscht auf http://{addr}");
@@ -2429,6 +2430,37 @@ fn master_mac(mac_schluessel: &[u8; 32], iv: &[u8; 16], ct: &[u8]) -> [u8; 32] {
     mac.finalize().into_bytes().into()
 }
 
+/// Konstanter MAC-Vergleich: kein Frueh-Ausstieg, damit die Laufzeit keine
+/// Information ueber das Geheimnis leckt (Feedback-Review 21.12.).
+fn mac_gleich(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for i in 0..a.len() {
+        diff |= a[i] ^ b[i];
+    }
+    diff == 0
+}
+
+/// CSP-Header fuer alle Antworten (Feedback-Review 21.12.): skripte und
+/// styles bleiben auf die eigene Origin begrenzt ('unsafe-inline' nur, weil
+/// die UI bewusst Inline-Skripte traegt), frame-ancestors stoppt
+/// Framing-Versuche, object-src schottet Plugins ab.
+async fn add_csp(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let mut res = next.run(req).await;
+    res.headers_mut().insert(
+        axum::http::header::CONTENT_SECURITY_POLICY,
+        axum::http::HeaderValue::from_static(
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+        ),
+    );
+    res
+}
+
 /// CBC-Verschluesselung mit PKCS7-Fuellung (Block fuer Block ueber AES-256).
 fn cbc_verschluesseln(key: &[u8; 32], iv: &[u8; 16], daten: &[u8]) -> Vec<u8> {
     use aes::cipher::{BlockEncrypt, KeyInit};
@@ -2570,7 +2602,7 @@ async fn config_master_entsperren(
     iv_feld.copy_from_slice(&iv);
     let (schluessel, mac_schluessel) = master_material(master, salt.as_slice());
     let gerechnet = master_mac(&mac_schluessel, &iv_feld, &ct);
-    if gerechnet.as_slice() != gespeicherter_mac.as_slice() {
+    if !mac_gleich(&gerechnet, &gespeicherter_mac) {
         return Json(json!({ "fehler": "Master-Passwort falsch oder Blob beschaedigt" }));
     }
     let Some(klar) = cbc_entschluesseln(&schluessel, &iv_feld, &ct) else {
@@ -2613,7 +2645,7 @@ async fn config_master_aendern(
     iv_feld.copy_from_slice(&iv_alt);
     let (schluessel_alt, mac_schluessel_alt) = master_material(aktuell, salt_alt.as_slice());
     let gerechnet = master_mac(&mac_schluessel_alt, &iv_feld, &ct);
-    if gerechnet.as_slice() != gespeicherter_mac.as_slice() {
+    if !mac_gleich(&gerechnet, &gespeicherter_mac) {
         return Json(json!({ "fehler": "Aktuelles Master-Passwort falsch" }));
     }
     let Some(klar) = cbc_entschluesseln(&schluessel_alt, &iv_feld, &ct) else {

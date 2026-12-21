@@ -50,7 +50,10 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             port: 8420,
-            bind: "0.0.0.0".into(),
+            // Sichere Vorgabe: nur localhost. Fuer LAN-Betrieb (z. B. Pi)
+            // bind bewusst in der Config setzen - und erst dann mit
+            // Token-Absicherung betreiben (Feedback-Review 21.12.).
+            bind: "127.0.0.1".into(),
             data_dir: PathBuf::from("daten"),
             bibliothek_pfad: None,
             mail_pfad: None,
