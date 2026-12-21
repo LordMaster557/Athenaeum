@@ -42,11 +42,11 @@ Athenaeum hat einen ruhigen Haus-Look – glass-dunkle Flächen mit Gold-Akzente
 
 |  Start – Bibliothek und Mail-Leiste  |  App mit Dokus und Hilfe  |
 |:---:|:---:|
-| ![Start](Screenshots/Athenaeum-Start.png) | ![App](Screenshots/Athenaeum-App+Dokus.png) |
+| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-1.png) |
 
-|  Dokumentenvorschau  |  Die Eule auf der Säule  |
+|  App mit LLM-Vorschlägen  |  Die Eule auf der Säule  |
 |:---:|:---:|
-| ![Vorschau](Screenshots/Athenaeum-Dokumentenvorschau.png) | ![Icon](Screenshots/icon.png) |
+| ![Vorschau](Screenshots/Athenaeum-App-LLMs.png) | ![Icon](Screenshots/Athenaeum-Logo.png) |
 
 Die ganze Oberfläche folgt der Sprache, die du wählst – der Setup-Wizard fragt sie auf Seite eins ab.
 

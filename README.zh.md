@@ -42,11 +42,11 @@ Athenaeum 带一种沉静的 house look – glass-dark 表面配 gold  accents �
 
 |  开始 – 库与邮件栏  |  应用与文档、帮助  |
 |:---:|:---:|
-| ![Start](Screenshots/Athenaeum-Start.png) | ![App](Screenshots/Athenaeum-App+Dokus.png) |
+| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-1.png) |
 
-|  文档预览  |  柱上的猫头鹰  |
+|  应用与 LLM 建议  |  柱上的猫头鹰  |
 |:---:|:---:|
-| ![Vorschau](Screenshots/Athenaeum-Dokumentenvorschau.png) | ![Icon](Screenshots/icon.png) |
+| ![Vorschau](Screenshots/Athenaeum-App-LLMs.png) | ![Icon](Screenshots/Athenaeum-Logo.png) |
 
 整个界面跟随你选择的语言 – 安装向导在第一页询问。
 

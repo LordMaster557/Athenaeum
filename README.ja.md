@@ -42,11 +42,11 @@ Athenaeum は一つの静かな外観を持ちます – 暗いガラス表面�
 
 |  スタート – ライブラリとメールバー  |  アプリとドキュメント、ヘルプ  |
 |:---:|:---:|
-| ![Start](Screenshots/Athenaeum-Start.png) | ![App](Screenshots/Athenaeum-App+Dokus.png) |
+| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-1.png) |
 
-|  文書プレビュー  |  柱のフクロウ  |
+|  LLM 提案付きアプリ  |  柱のフクロウ  |
 |:---:|:---:|
-| ![Vorschau](Screenshots/Athenaeum-Dokumentenvorschau.png) | ![Icon](Screenshots/icon.png) |
+| ![Vorschau](Screenshots/Athenaeum-App-LLMs.png) | ![Icon](Screenshots/Athenaeum-Logo.png) |
 
 インターフェース全体が選ばれた言語に従います – セットアップウィザードは1ページ目で尋ねます。
 

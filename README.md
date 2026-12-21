@@ -44,11 +44,11 @@ Athenaeum ships one calm house look – glass-dark surfaces with gold accents �
 
 |  Start – library and mail bar  |  App with docs and help  |
 |:---:|:---:|
-| ![Start](Screenshots/Athenaeum-Start.png) | ![App](Screenshots/Athenaeum-App+Dokus.png) |
+| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-1.png) |
 
-|  Document preview  |  The owl on the column  |
+|  App with LLM suggestions  |  The owl on the column  |
 |:---:|:---:|
-| ![Preview](Screenshots/Athenaeum-Dokumentenvorschau.png) | ![Icon](Screenshots/icon.png) |
+| ![Preview](Screenshots/Athenaeum-App-LLMs.png) | ![Icon](Screenshots/Athenaeum-Logo.png) |
 
 The whole interface follows the language you pick – the setup wizard asks for it on page one.
 
