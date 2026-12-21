@@ -52,7 +52,7 @@ dependencies = [
 
 [[package]]
 name = "athenaeum-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "athenaeum-runner",
  "reqwest 0.12.28",
@@ -66,7 +66,7 @@ dependencies = [
 
 [[package]]
 name = "athenaeum-runner"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
