@@ -12,9 +12,10 @@ description = "Windows-App von Athenaeum (Tauri-Geruest, Runner im Prozess)"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+http = "1"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Der Thunderbird-Runner als geteilter Crate-Bestandteil (Ein-Knopf-Vertrag):

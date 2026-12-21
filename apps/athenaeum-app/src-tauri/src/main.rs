@@ -720,10 +720,66 @@ fn sprache_melden(app: tauri::AppHandle, lang: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Custom-Protocol-Proxy (dauerhafte Loesung fuer das App-iframe-Problem):
+/// Die App laedt die UI unter athenaeum-app:// und hier injiziert die Rust-
+/// Seite das Token in JEDEN Request - kein iframe, keine Cookies, kein
+/// Third-Party-Storage, keine Chromium-Richtlinien mehr (Review 21.12.).
+fn proxy_anfrage(request: http::Request<Vec<u8>>) -> http::Response<Vec<u8>> {
+    let uri = request.uri();
+    let mut ziel = server_url();
+    ziel.push_str(uri.path());
+    if let Some(q) = uri.query() {
+        ziel.push('?');
+        ziel.push_str(q);
+    }
+    let methode = match request.method().as_str() {
+        "POST" => reqwest::Method::POST,
+        "PUT" => reqwest::Method::PUT,
+        "DELETE" => reqwest::Method::DELETE,
+        "PATCH" => reqwest::Method::PATCH,
+        _ => reqwest::Method::GET,
+    };
+    let mut builder = reqwest::blocking::Client::new()
+        .request(methode, &ziel)
+        .header("x-athenaeum-token", app_token());
+    if !request.body().is_empty() {
+        if let Some(v) = request.headers().get("content-type") {
+            builder = builder.header("content-type", v.clone());
+        }
+        builder = builder.body(request.body().to_vec());
+    }
+    match builder.send() {
+        Ok(antwort) => {
+            let mut res = http::Response::builder().status(antwort.status().as_u16());
+            if let Some(v) = antwort.headers().get("content-type") {
+                res = res.header("content-type", v.clone());
+            }
+            if let Some(v) = antwort.headers().get("content-security-policy") {
+                res = res.header("content-security-policy", v.clone());
+            }
+            static PROXY_GESTARTET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if !PROXY_GESTARTET.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                logzeile(&format!("proxy live: {} -> {}", ziel, antwort.status().as_u16()));
+            }
+            match antwort.bytes() {
+                Ok(b) => res.body(b.to_vec()).unwrap_or_else(|_| http::Response::new(Vec::new())),
+                Err(_) => http::Response::new(Vec::new()),
+            }
+        }
+        Err(e) => {
+            logzeile(&format!("proxy-anfrage fehlgeschlagen: {e}"));
+            http::Response::builder()
+                .status(502)
+                .body(format!("proxy: {e}").into_bytes())
+                .unwrap()
+        }
+    }
+}
 fn main() {
     let url = server_url();
 
     tauri::Builder::default()
+        .register_uri_scheme_protocol("athenaeum-app", |_ctx, request: http::Request<Vec<u8>>| proxy_anfrage(request))
         .plugin(tauri_plugin_dialog::init())
         .manage(std::sync::Mutex::new(Fortschritt::default()))
         .manage(std::sync::Mutex::new(String::from("de")))
