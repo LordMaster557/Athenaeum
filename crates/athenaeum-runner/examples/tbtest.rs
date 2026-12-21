@@ -14,7 +14,7 @@ use athenaeum_runner::{
     addy_aus_konto, alle_mails_lesen, anhaenge, header, konto_ordner_namen, helper_loop,
     mbox_teile, profil_finden,
 };
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -109,7 +109,8 @@ async fn main() -> anyhow::Result<()> {
 
     let mut gesamt_mails = 0usize;
     let mut gesamt_anhaenge = 0usize;
-    let mut neueste: Vec<(String, String, String, Vec<(String, usize)>)> = Vec::new();
+    type MailEintrag = (String, String, String, Vec<(String, usize)>);
+    let mut neueste: Vec<MailEintrag> = Vec::new();
 
     for konto in std::fs::read_dir(&imap_wurzel)? {
         let konto = konto?;

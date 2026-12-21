@@ -40,7 +40,7 @@ pub async fn auth_check(
         .headers()
         .get("x-athenaeum-token")
         .and_then(|v| v.to_str().ok())
-        .map(|s| s == token)
+        .map(|s| crate::krypto::mac_gleich(s.as_bytes(), token.as_bytes()))
         .unwrap_or(false);
     let query_ok = req
         .uri()
@@ -59,8 +59,3 @@ pub async fn auth_check(
     }
 }
 
-
-// ---------------------------------------------------------------------------
-// Verknuepfungen Dokument <-> Dokument (Roadmap D): eine Kante gilt in
-// beide Richtungen; die Detail-Ansicht pflegt sie, der Index bleibt ruhig.
-// ---------------------------------------------------------------------------

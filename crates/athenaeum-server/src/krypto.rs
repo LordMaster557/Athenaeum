@@ -138,7 +138,7 @@ fn master_mac(mac_schluessel: &[u8; 32], iv: &[u8; 16], ct: &[u8]) -> [u8; 32] {
 
 /// Konstanter MAC-Vergleich: kein Frueh-Ausstieg, damit die Laufzeit keine
 /// Information ueber das Geheimnis leckt (Feedback-Review 21.12.).
-fn mac_gleich(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn mac_gleich(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }

@@ -428,7 +428,18 @@ pub async fn ordner_melden(
 /// `limit` bremst einen Lauf (Test): höchstens so viele neue Mails.
 /// Merktliste pro Ziel unter `%APPDATA%\Athenaeum\tbhelper`.
 pub async fn helper_loop(url: &str, einmal: bool, limit: usize) -> anyhow::Result<()> {
-    let client = reqwest::Client::new();
+    // Token-Unterstützung für den Runner (Review-Befund): Header nur setzen,
+    // wenn überhaupt ein Token konfiguriert ist - sonst würde ein leerer
+    // Header als "falsch" gewertet.
+    let api_token = std::env::var("ATHENAEUM_API_TOKEN").unwrap_or_default();
+    let mut hdrs = reqwest::header::HeaderMap::new();
+    if !api_token.is_empty() {
+        hdrs.insert(
+            reqwest::header::HeaderName::from_static("x-athenaeum-token"),
+            reqwest::header::HeaderValue::from_str(&api_token).unwrap(),
+        );
+    }
+    let client = reqwest::Client::builder().default_headers(hdrs).build()?;
     let appdata = std::env::var("APPDATA").unwrap_or_else(|_| ".".into());
     let status_ordner = Path::new(&appdata).join("Athenaeum").join("tbhelper");
     std::fs::create_dir_all(&status_ordner)?;

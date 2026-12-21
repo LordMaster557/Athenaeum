@@ -407,27 +407,6 @@ pub async fn config_backup_holen(State(zustand): State<Geteilter>) -> Json<Value
     if master_vorhanden {
         passwort_gesetzt = true;
     }
-    let passwort = if master_vorhanden {
-        zustand
-            .master
-            .lock()
-            .unwrap()
-            .as_ref()
-            .map(|k| String::from_utf8_lossy(k).to_string())
-            .unwrap_or_default()
-    } else {
-        std::fs::read_to_string(&pfad)
-            .ok()
-            .and_then(|text| toml::from_str::<toml::Value>(&text).ok())
-            .and_then(|wert| {
-                wert.as_table()?
-                    .get("backup")?
-                    .get("passwort")?
-                    .as_str()
-                    .map(|z| z.to_string())
-            })
-            .unwrap_or_default()
-    };
     let passwort_gesperrt = master_vorhanden && zustand.master.lock().unwrap().is_none();
     // Der Schluessel traegt ASCII: PowerShell 5.1 dekodiert JSON ohne
     // charset als Latin-1 und wrde Umlaut-Schuessel zerstoßeln.
@@ -439,7 +418,7 @@ pub async fn config_backup_holen(State(zustand): State<Geteilter>) -> Json<Value
         "verschluesseln": verschluesseln,
         "passwort_gesetzt": passwort_gesetzt,
         "passwort_gesperrt": passwort_gesperrt,
-        "passwort": passwort,
+        "passwort": "",
     }))
 }
 

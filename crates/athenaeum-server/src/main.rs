@@ -131,6 +131,9 @@ async fn main() -> anyhow::Result<()> {
     );
 
     let scan_start = konfig.scan.clone();
+    if konfig.bind != "127.0.0.1" && konfig.api_token.is_empty() {
+        eprintln!("WARNUNG: bind={0}, aber api_token ist leer - der Server ist im LAN ohne Schutz erreichbar. api_token setzen oder bind auf 127.0.0.1.", konfig.bind);
+    }
     let zustand = Arc::new(Zustand {
         db: Mutex::new(conn),
         konfig,
@@ -264,8 +267,8 @@ async fn main() -> anyhow::Result<()> {
             "/api/dokumente/{id}",
             get(dokument_detail).delete(loeschen).patch(dokument_aidern),
         )
-        .layer(axum::middleware::from_fn(add_csp))
         .layer(axum::middleware::from_fn_with_state(zustand.clone(), auth_check))
+        .layer(axum::middleware::from_fn(add_csp))
         .with_state(zustand);
 
     println!("Athenaeum-Server lauscht auf http://{addr}");
@@ -393,9 +396,6 @@ async fn watch_task(zustand: Geteilter) {
         tokio::time::sleep(Duration::from_secs(3)).await;
     }
 }
-// ---------------------------------------------------------------------------
-// Tests (Feedback-Paket 2/3): Krypto-Roundtrips und Schema-Migration.
-// ---------------------------------------------------------------------------
 mod krypto;
 
 mod scan;

@@ -585,7 +585,7 @@ fn server_url() -> String {
                 None
             }
         })
-        .unwrap_or_else(|| "http://192.0.2.10:8420".to_string())
+        .unwrap_or_else(|| "http://127.0.0.1:8420".to_string())
 }
 
 /// Die Sprachwahl des Portable-Launchers (sprache.txt im Bundle-Wurzel-
