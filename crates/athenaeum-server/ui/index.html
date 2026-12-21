@@ -1555,8 +1555,12 @@ window.addEventListener('message', function (ev) {
     location.reload();
   });
   sprache_markieren_wechsel();
-  // Die App-Shell braucht die Sprache fuer das Menueband: beim Laden
-  // melden, damit Menue und Flaggen von Anfang an dieselbe Sprache tragen.
+  // Die App braucht die Sprache fuer das Menueband und die Hife-Fenster:
+  // im iframe per Parent-Meldung, als Top-Level (Custom-Protocol) direkt
+  // ueber Tauri-IPC - sonst blieb das Menue bei der alten Sprache stehen.
+  if (window.__TAURI__ && window.__TAURI__.core) {
+    window.__TAURI__.core.invoke('sprache_melden', { lang: sprache_aktiv() }).catch(function () {});
+  }
   if (window.parent !== window) {
     window.parent.postMessage({ athenaeum_sprache: sprache_aktiv() }, "*");
   }
