@@ -44,3 +44,22 @@ entsprechenden Querverweise.
 - `?token=` im Bootstrap-URL (Trade-off gegen Login-Sitzung).
 - CSP mit `unsafe-inline` fuer die bewussten Inline-Skripte.
 - GitHub behaelt alte Commit-SHAs voruebergehend in seinen Caches.
+## Nachtrag Abend 21.12. (die letzte Meile)
+
+- **Custom-Protocol-Proxy (dauerhafte Loesung):** Die App laedt die UI nicht
+  mehr als iframe, sondern unter `athenaeum-app://`; ein Rust-Handler injiziert
+  das Token serverseitig in jeden Request. Damit entfaellt die ganze
+  Third-Party-Klasse (Cookies, localStorage, Chromium-Richtlinien) im App-
+  Fenster per Konstruktion. Der Browser behaelt den Cookie-Fluss (First-
+  Party), die Query-Auth bleibt als dritte Säule fuer <img>-Tags.
+- **Scope-Fix:** `athenaeumTokenParam` und Freunde standen IIFE-lokal; die
+  Detail-Renderings brickten damit per ReferenceError. Global scope, im
+  Browser-Check verifiziert (Konsole sauber, Detail vollstaendig).
+- **Auth-Matrix:** Header (Proxy/Runner/Fetch), Cookie (Browser-First-Party,
+  serverseitig nachgesetzt bei Header/Query-Auth), Query (img-Tags und
+  Einmal-Bootstrap) - alle drei konstant verglichen; /api/health bleibt frei.
+- **Icon:** die beschaedigte ui/icon.png (filter-branch-Checkout) durch das
+  gute 512x512 ersetzt; alle Repo-PNGs und Fonts gegen Magic-Bytes geprueft.
+- **Release:** v1.0.1 mit den finalen Artefakten neu gebaut, Notes-Hashes
+  nachgezogen, GitHub-Assets getauscht und end-to-end per Download-Hash
+  verifiziert; alter v1.0.0-Release geloescht, Historie bereinigt.

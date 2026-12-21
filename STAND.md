@@ -69,3 +69,13 @@ Vorwissen weiterarbeiten kann. Kürzel: EOD = Feierabend-Stand des Tages.
 - Pi-Deploy: tar + scp + `ssh … 'cargo build --release && sudo systemctl restart athenaeum'`
 - Vorschauen: `startpage/github-vorschau*.html` (Sidebar-Browser braucht die
   eingebettete Variante, der Stage-Server liefert keine Unterordner)
+## Stand 21.12. Abend (nach der letzten Meile)
+
+- App laeuft ueber Custom-Protocol-Proxy (athenaeum-app://), Token-Rust-
+  seitig injiziert; Browser ueber Cookie/Query; Details und Seitenvorschau
+  in beiden Fenstern vollstaendig (per Browser-Check und User-Bestaetigung).
+- Commit-Kette bis 5d2ac9d; Arbeitsbaum sauber; Pi-Dienst auf dem finalen
+  Build mit Token-Pflicht und GCM-Migration.
+- Offene Faeden fuer spaeter (dokumentiert in PATCH-NOTES): Streaming-Backup,
+  PBKDF2 600k mit Schema-Migration, Core-/Runner-Tests, Login-Sitzung statt
+  Query-Bootstrap.
