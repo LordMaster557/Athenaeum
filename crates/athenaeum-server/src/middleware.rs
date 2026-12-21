@@ -48,26 +48,39 @@ pub async fn auth_check(
         .unwrap_or("")
         .split('&')
         .filter_map(|paar| paar.strip_prefix("token="))
-        .any(|s| s == token);
-    // Cookie als dritte Quelle: <img>-Tags koennen keine Header mitschicken,
-    // bekommen das Token aber als Cookie (UI setzt es beim Entsperren).
-    let cookie_ok = req
+        .any(|s| crate::krypto::mac_gleich(s.as_bytes(), token.as_bytes()));
+    let cookie_wert = req
         .headers()
         .get("cookie")
         .and_then(|v| v.to_str().ok())
         .map(|c| {
             c.split(';')
                 .filter_map(|z| z.trim().strip_prefix("athenaeum_token="))
-                .any(|v| crate::krypto::mac_gleich(v.as_bytes(), token.as_bytes()))
-        })
+                .find(|v| crate::krypto::mac_gleich(v.as_bytes(), token.as_bytes()))
+        });
+    let cookie_ok = cookie_wert.is_some();
+    let hat_cookie = cookie_wert.is_some() || req
+        .headers()
+        .get("cookie")
+        .and_then(|v| v.to_str().ok())
+        .map(|c| c.contains("athenaeum_token="))
         .unwrap_or(false);
-    if header_ok || query_ok || cookie_ok {
-        next.run(req).await
-    } else {
-        axum::response::IntoResponse::into_response((
+    if !cookie_ok && !header_ok && !query_ok {
+        return axum::response::IntoResponse::into_response((
             axum::http::StatusCode::UNAUTHORIZED,
             axum::Json(json!({ "fehler": "Token fehlt oder falsch" })),
-        ))
+        ));
     }
+    let mut res = next.run(req).await;
+    // Server-seitiges Set-Cookie: kommt das Token per Header oder Query und
+    // liegt kein Cookie vor, setzt die Antwort eins - damit auch <img>-Tags
+    // und alte UI-Sitzungen ohne eigenen Cookie-Setter authentifiziert
+    // bleiben (Feedback-Review, Nachtrag 21.12.).
+    if (header_ok || query_ok) && !hat_cookie {
+        let wert = format!("athenaeum_token={}; path=/", token);
+        if let Ok(hv) = axum::http::HeaderValue::from_str(&wert) {
+            res.headers_mut().insert(axum::http::header::SET_COOKIE, hv);
+        }
+    }
+    res
 }
-

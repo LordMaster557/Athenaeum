@@ -817,9 +817,18 @@ fn main() {
                 if let Some(w) = app.get_webview_window("main") {
                     // Auch per Menue tokenisiert navigieren (Feedback-Paket 1):
                     // sonst laeuft die Ramme nach dem Neuladen ohne Token.
+                    // Cache-Buster: dieselbe src zuzuweisen ist bei iframe-
+                    // n oft ein No-op - ein echtes Neuladen will eine andere
+                    // URL, daher ein _r-Zeitstempel dahinter.
+                    let stempel = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_millis())
+                        .unwrap_or(0);
+                    let basis = url_mit_token(&server_url());
+                    let trenner = if basis.contains('?') { '&' } else { '?' };
                     let js = format!(
                         "var r=document.getElementById('ramme');if(r)r.src='{}';",
-                        url_mit_token(&server_url())
+                        format!("{}{} _r={}", basis, trenner, stempel).replace(' ', "")
                             .replace('\\', "\\\\")
                             .replace('\'', "\\'")
                     );
