@@ -2373,9 +2373,10 @@ async fn config_backup_speichern(
 
 // ---------------------------------------------------------------------------
 // Master-Passwort-Kern: Geheimnisse ruhen verschluesselt auf der Platte
-// (AES-256-CBC + HMAC-SHA256, Schluessel aus PBKDF2-SHA256 ueber das
-// Master-Passwort und einen Zufalls-Salt); pro Sitzung wird mit dem
-// Master-Passwort entsperrt und im RAM vorgehalten.
+// (AES-256-GCM aus dem gesichteten aes-gcm-Crate, Schluessel aus Standards-
+// PBKDF2-SHA256 ueber das Master-Passwort und einen Zufalls-Salt; das
+// Legacy-Schema CBC + HMAC bleibt fuer die Migration lesbar); pro Sitzung
+// wird mit dem Master-Passwort entsperrt und im RAM vorgehalten.
 // ---------------------------------------------------------------------------
 
 fn hex_bytes(bytes: &[u8]) -> String {
@@ -2421,6 +2422,78 @@ fn master_material(master: &str, salt: &[u8]) -> ([u8; 32], [u8; 32]) {
     verschluesselung.copy_from_slice(&material[..32]);
     mac_schluessel.copy_from_slice(&material[32..]);
     (verschluesselung, mac_schluessel)
+}
+
+/// Standards-PBKDF2-SHA256 (200 000 Runden) aus dem gesichteten pbkdf2-Crate
+/// (Feedback-Paket 2): leitet den 32-Byte-Schuessel fuer AES-256-GCM ab.
+fn master_material_neu(master: &str, salt: &[u8]) -> [u8; 32] {
+    let mut schluessel = [0u8; 32];
+    pbkdf2::pbkdf2::<hmac::Hmac<sha2::Sha256>>(
+        master.as_bytes(),
+        salt,
+        200_000,
+        &mut schluessel,
+    )
+    .expect("PBKDF2 mit 32-Byte-Ausgabe kann nicht fehlschlagen");
+    schluessel
+}
+
+/// AES-256-GCM (gesichtetes aes-gcm-Crate): der Blob ist
+/// Nonce(12) || Chiffretext || Tag(16); das Tag prueft das Crate intern in
+/// konstanter Zeit – kein eigener MAC-Vergleich mehr noetig.
+fn gcm_verschluesseln(key: &[u8; 32], klar: &[u8]) -> Vec<u8> {
+    use aes_gcm::aead::{Aead, KeyInit};
+    use aes_gcm::{Aes256Gcm, Nonce};
+    use rand::RngCore;
+    let mut nonce = [0u8; 12];
+    rand::thread_rng().fill_bytes(&mut nonce);
+    let cipher = Aes256Gcm::new_from_slice(key).expect("32-Byte-Schluessel");
+    let mut blob = Vec::with_capacity(12 + klar.len());
+    blob.extend_from_slice(&nonce);
+    blob.extend_from_slice(
+        &cipher
+            .encrypt(Nonce::from_slice(&nonce), klar)
+            .expect("GCM-Verschluesselung"),
+    );
+    blob
+}
+
+fn gcm_entschluesseln(key: &[u8; 32], blob: &[u8]) -> Option<Vec<u8>> {
+    use aes_gcm::aead::{Aead, KeyInit};
+    use aes_gcm::{Aes256Gcm, Nonce};
+    if blob.len() < 12 + 16 {
+        return None;
+    }
+    let (nonce, rest) = blob.split_at(12);
+    let cipher = Aes256Gcm::new_from_slice(key).ok()?;
+    cipher.decrypt(Nonce::from_slice(nonce), rest).ok()
+}
+
+/// Entsperrt die [master]-Tafel fuer beide Schemata: "gcm2" (AES-256-GCM,
+/// Standards-PBKDF2) oder das Legacy-Schema (CBC + HMAC, handgebaute
+/// PBKDF2-Variante). Der Legacy-Pfad existiert nur fuer die Migration; beim
+/// Entsperren migriert der Aufrufer die Tafel auf gcm2 um.
+fn master_entbruellen(tafel: &toml::Table, master: &str) -> Option<Vec<u8>> {
+    let salt = unhex_bytes(tafel.get("salt")?.as_str()?)?;
+    let blob = unhex_bytes(tafel.get("blob")?.as_str()?)?;
+    let schema = tafel.get("schema").and_then(|v| v.as_str()).unwrap_or("");
+    if schema == "gcm2" {
+        return gcm_entschluesseln(&master_material_neu(master, &salt), &blob);
+    }
+    // Legacy-Schema: CBC + Encrypt-then-MAC (MAC-Vergleich konstant).
+    let iv = unhex_bytes(tafel.get("iv")?.as_str()?)?;
+    let mac = unhex_bytes(tafel.get("mac")?.as_str()?)?;
+    if iv.len() != 16 {
+        return None;
+    }
+    let mut iv_feld = [0u8; 16];
+    iv_feld.copy_from_slice(&iv);
+    let (schluessel, mac_schluessel) = master_material(master, &salt);
+    let gerechnet = master_mac(&mac_schluessel, &iv_feld, &blob);
+    if !mac_gleich(&gerechnet, &mac) {
+        return None;
+    }
+    cbc_entschluesseln(&schluessel, &iv_feld, &blob)
 }
 
 fn master_mac(mac_schluessel: &[u8; 32], iv: &[u8; 16], ct: &[u8]) -> [u8; 32] {
@@ -2594,20 +2667,15 @@ async fn config_master_setzen(
         .into_bytes();
     let mut rng = rand::thread_rng();
     let mut salt = [0u8; 16];
-    let mut iv = [0u8; 16];
     use rand::RngCore;
     rng.fill_bytes(&mut salt);
-    rng.fill_bytes(&mut iv);
-    let (schluessel, mac_schluessel) = master_material(master, &salt);
-    let ct = cbc_verschluesseln(&schluessel, &iv, &alt_klar);
-    let mac = master_mac(&mac_schluessel, &iv, &ct);
+    let blob = gcm_verschluesseln(&master_material_neu(master, &salt), &alt_klar);
     if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
         if let Some(tabelle) = wert.as_table_mut() {
             let mut master_tafel = toml::Table::new();
+            master_tafel.insert("schema".to_string(), toml::Value::String("gcm2".to_string()));
             master_tafel.insert("salt".to_string(), toml::Value::String(hex_bytes(&salt)));
-            master_tafel.insert("iv".to_string(), toml::Value::String(hex_bytes(&iv)));
-            master_tafel.insert("blob".to_string(), toml::Value::String(hex_bytes(&ct)));
-            master_tafel.insert("mac".to_string(), toml::Value::String(hex_bytes(&mac)));
+            master_tafel.insert("blob".to_string(), toml::Value::String(hex_bytes(&blob)));
             tabelle.insert("master".to_string(), toml::Value::Table(master_tafel));
             if let Some(backup) = tabelle.get_mut("backup").and_then(|b| b.as_table_mut()) {
                 backup.insert("passwort".to_string(), toml::Value::String(String::new()));
@@ -2629,41 +2697,35 @@ async fn config_master_entsperren(
     let Some(tafel) = master_tafel(&zustand.konfig.data_dir) else {
         return Json(json!({ "fehler": "Kein Master-Passwort gesetzt" }));
     };
-    let Some(salt) = unhex_bytes(tafel.get("salt").and_then(|v| v.as_str()).unwrap_or("")) else {
-        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
-    };
-    let Some(iv) = unhex_bytes(tafel.get("iv").and_then(|v| v.as_str()).unwrap_or("")) else {
-        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
-    };
-    let Some(ct) = unhex_bytes(tafel.get("blob").and_then(|v| v.as_str()).unwrap_or("")) else {
-        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
-    };
-    let Some(gespeicherter_mac) = unhex_bytes(tafel.get("mac").and_then(|v| v.as_str()).unwrap_or("")) else {
-        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
-    };
-    let mut iv_feld = [0u8; 16];
-    iv_feld.copy_from_slice(&iv);
-    let (schluessel, mac_schluessel) = master_material(master, salt.as_slice());
-    let gerechnet = master_mac(&mac_schluessel, &iv_feld, &ct);
-    if !mac_gleich(&gerechnet, &gespeicherter_mac) {
+    let Some(klar) = master_entbruellen(&tafel, master) else {
         return Json(json!({ "fehler": "Master-Passwort falsch oder Blob beschaedigt" }));
-    }
-    let Some(klar) = cbc_entschluesseln(&schluessel, &iv_feld, &ct) else {
-        return Json(json!({ "fehler": "Master-Blob konnte nicht entschuesselt werden" }));
     };
+    // Migration (Feedback-Paket 2): Legacy-Schema beim Erfolg uebers
+    // gcm2 neu verschluesseln – danach liest nur noch der gesichtete Pfad.
+    if tafel.get("schema").and_then(|v| v.as_str()).unwrap_or("") != "gcm2" {
+        let salt = unhex_bytes(tafel.get("salt").and_then(|v| v.as_str()).unwrap_or(""))
+            .unwrap_or_default();
+        let blob = gcm_verschluesseln(&master_material_neu(master, &salt), &klar);
+        let blob_hex = hex_bytes(&blob);
+        let _ = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
+            if let Some(tabelle) = wert.as_table_mut() {
+                if let Some(master_tafel) = tabelle
+                    .get_mut("master")
+                    .and_then(|m| m.as_table_mut())
+                {
+                    master_tafel.insert("schema".to_string(), toml::Value::String("gcm2".to_string()));
+                    master_tafel.insert("blob".to_string(), toml::Value::String(blob_hex));
+                    master_tafel.remove("iv");
+                    master_tafel.remove("mac");
+                }
+            }
+        });
+    }
     *zustand.master.lock().unwrap() = Some(klar);
     Json(json!({ "ok": true }))
 }
 
-/// Liest Salt/IV/Blob/MAC aus der [master]-Tafel.
-fn master_blob_lese(data_dir: &std::path::Path) -> Option<(Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>)> {
-    let tafel = master_tafel(data_dir)?;
-    let salt = unhex_bytes(tafel.get("salt")?.as_str()?)?;
-    let iv = unhex_bytes(tafel.get("iv")?.as_str()?)?;
-    let ct = unhex_bytes(tafel.get("blob")?.as_str()?)?;
-    let mac = unhex_bytes(tafel.get("mac")?.as_str()?)?;
-    Some((salt, iv, ct, mac))
-}
+
 
 /// Master-Passwort aendern: das aktuelle Passwort prueft den Blob, danach
 /// wird dasselbe Geheimnis mit dem neuen Material neu verschluesselt.
@@ -2676,40 +2738,23 @@ async fn config_master_aendern(
     if neu.chars().count() < 8 {
         return Json(json!({ "fehler": "Neues Master-Passwort mindestens 8 Zeichen" }));
     }
-    let Some((salt_alt, iv_alt, ct, gespeicherter_mac)) =
-        master_blob_lese(&zustand.konfig.data_dir)
-    else {
+    let Some(tafel) = master_tafel(&zustand.konfig.data_dir) else {
         return Json(json!({ "fehler": "Kein Master-Passwort gesetzt" }));
     };
-    let mut iv_feld = [0u8; 16];
-    if iv_alt.len() != 16 {
-        return Json(json!({ "fehler": "Master-Blob beschaedigt" }));
-    }
-    iv_feld.copy_from_slice(&iv_alt);
-    let (schluessel_alt, mac_schluessel_alt) = master_material(aktuell, salt_alt.as_slice());
-    let gerechnet = master_mac(&mac_schluessel_alt, &iv_feld, &ct);
-    if !mac_gleich(&gerechnet, &gespeicherter_mac) {
+    let Some(klar) = master_entbruellen(&tafel, aktuell) else {
         return Json(json!({ "fehler": "Aktuelles Master-Passwort falsch" }));
-    }
-    let Some(klar) = cbc_entschluesseln(&schluessel_alt, &iv_feld, &ct) else {
-        return Json(json!({ "fehler": "Blob konnte nicht entschuesselt werden" }));
     };
     let mut rng = rand::thread_rng();
     let mut salt_neu = [0u8; 16];
-    let mut iv_neu = [0u8; 16];
     use rand::RngCore;
     rng.fill_bytes(&mut salt_neu);
-    rng.fill_bytes(&mut iv_neu);
-    let (schluessel_neu, mac_schluessel_neu) = master_material(neu, &salt_neu);
-    let ct_neu = cbc_verschluesseln(&schluessel_neu, &iv_neu, &klar);
-    let mac_neu = master_mac(&mac_schluessel_neu, &iv_neu, &ct_neu);
+    let blob_neu = gcm_verschluesseln(&master_material_neu(neu, &salt_neu), &klar);
     if let Err(e) = lokal_wert_setzen(&zustand.konfig.data_dir, move |wert| {
         if let Some(tabelle) = wert.as_table_mut() {
             let mut master_tafel = toml::Table::new();
+            master_tafel.insert("schema".to_string(), toml::Value::String("gcm2".to_string()));
             master_tafel.insert("salt".to_string(), toml::Value::String(hex_bytes(&salt_neu)));
-            master_tafel.insert("iv".to_string(), toml::Value::String(hex_bytes(&iv_neu)));
-            master_tafel.insert("blob".to_string(), toml::Value::String(hex_bytes(&ct_neu)));
-            master_tafel.insert("mac".to_string(), toml::Value::String(hex_bytes(&mac_neu)));
+            master_tafel.insert("blob".to_string(), toml::Value::String(hex_bytes(&blob_neu)));
             tabelle.insert("master".to_string(), toml::Value::Table(master_tafel));
         }
     }) {
@@ -3812,5 +3857,66 @@ async fn watch_task(zustand: Geteilter) {
             }
         }
         tokio::time::sleep(Duration::from_secs(3)).await;
+    }
+}
+// ---------------------------------------------------------------------------
+// Tests (Feedback-Paket 2/3): Krypto-Roundtrips und Schema-Migration.
+// ---------------------------------------------------------------------------
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rand::RngCore;
+
+    #[test]
+    fn gcm_roundtrip() {
+        let mut salt = [0u8; 16];
+        rand::thread_rng().fill_bytes(&mut salt);
+        let schluessel = master_material_neu("testpasswort", &salt);
+        let klar = b"geheimnis backup-passwort".to_vec();
+        let blob = gcm_verschluesseln(&schluessel, &klar);
+        assert_eq!(
+            gcm_entschluesseln(&schluessel, &blob).as_deref(),
+            Some(klar.as_slice())
+        );
+        // Falscher Schluessel oder manipulierter Blob liefert None.
+        let mut falsch = [0u8; 32];
+        falsch[0] = 1;
+        assert!(gcm_entschluesseln(&falsch, &blob).is_none());
+        let mut kaputt = blob.clone();
+        kaputt[20] ^= 0xff;
+        assert!(gcm_entschluesseln(&schluessel, &kaputt).is_none());
+    }
+
+    #[test]
+    fn legacy_tafel_lesen_und_gcm2_migrieren() {
+        // Legacy-Tafel (handgebaute PBKDF2 + CBC + HMAC) bauen ...
+        let mut salt = [0u8; 16];
+        let mut iv = [0u8; 16];
+        rand::thread_rng().fill_bytes(&mut salt);
+        rand::thread_rng().fill_bytes(&mut iv);
+        let mut iv_feld = [0u8; 16];
+        iv_feld.copy_from_slice(&iv);
+        let (schl, mac_schl) = master_material("altmaster", &salt);
+        let ct = cbc_verschluesseln(&schl, &iv_feld, b"alter-klartext");
+        let mac = master_mac(&mac_schl, &iv_feld, &ct);
+        let mut tafel = toml::Table::new();
+        tafel.insert("salt".into(), toml::Value::String(hex_bytes(&salt)));
+        tafel.insert("iv".into(), toml::Value::String(hex_bytes(&iv)));
+        tafel.insert("blob".into(), toml::Value::String(hex_bytes(&ct)));
+        tafel.insert("mac".into(), toml::Value::String(hex_bytes(&mac)));
+        // ... ueber den vereinheitlichten Leser lesen ...
+        let klar = master_entbruellen(&tafel, "altmaster").expect("Legacy-Schema lesbar");
+        assert_eq!(klar, b"alter-klartext".to_vec());
+        assert!(master_entbruellen(&tafel, "falsch").is_none());
+        // ... und als gcm2 schreiben und wieder lesen.
+        let blob = gcm_verschluesseln(&master_material_neu("neu", &salt), &klar);
+        let mut gcm_tafel = toml::Table::new();
+        gcm_tafel.insert("schema".into(), toml::Value::String("gcm2".into()));
+        gcm_tafel.insert("salt".into(), toml::Value::String(hex_bytes(&salt)));
+        gcm_tafel.insert("blob".into(), toml::Value::String(hex_bytes(&blob)));
+        assert_eq!(
+            master_entbruellen(&gcm_tafel, "neu").as_deref(),
+            Some(klar.as_slice())
+        );
     }
 }
