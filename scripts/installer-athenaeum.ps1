@@ -1,4 +1,4 @@
-﻿# Athenaeum-Installer: ein Wizard wie ein Windows-Installer eben aussieht.
+# Athenaeum-Installer: ein Wizard wie ein Windows-Installer eben aussieht.
 # Jeder Punkt/Kapitel ist ein eigener Schritt; "Weiter" blättert, die letzte
 # Seite ist "Installieren". Ueberall sichtbar: das Protokoll der Schritte im
 # Fenster - Transparenz vor Tempo. Die Sprachwahl steht auf der ersten Seite
@@ -423,7 +423,7 @@ bind = "0.0.0.0"
 data_dir = "daten"
 [scan]
 aktiv = false
-"@ | Set-Content $config -Encoding UTF8
+"@ | ForEach-Object { [System.IO.File]::WriteAllText($config, $_, (New-Object System.Text.UTF8Encoding $false)) }
     }
     $i++; $balken.Value = [int](100 * $i / $schritte)
     $knpfad = Join-Path ([Environment]::GetFolderPath("Desktop")) "Athenaeum.lnk"
