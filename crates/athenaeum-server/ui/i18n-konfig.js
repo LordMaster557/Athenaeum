@@ -22,9 +22,15 @@ function athenaeumCookieSetzen(t) {
   try { document.cookie = "athenaeum_token=" + t + "; path=/"; } catch (e) {}
 }
 const treffer = location.search.match(/[?&]token=([^&]+)/);
-  if (treffer) {
-    try { athenaeumTokenLegen(treffer[1]); athenaeumCookieSetzen(treffer[1]); } catch (e) {}
-    history.replaceState(null, "", location.pathname);
+const sprach = location.search.match(/[?&]lang=([a-z]{2})/);
+if (sprach) {
+  // Sprache als Cookie mitlegen: die Sprach-Logik liest URL oder Cookie -
+  // frueher verlor der replaceState-Schritt das ?lang vor der Logik.
+  try { document.cookie = "athenaeum_sprache=" + sprach[1] + "; path=/; max-age=31536000"; } catch (e) {}
+}
+if (treffer || sprach) {
+    try { if (treffer) { athenaeumTokenLegen(treffer[1]); athenaeumCookieSetzen(treffer[1]); } } catch (e) {}
+    history.replaceState(null, "", location.pathname + (sprach ? "?lang=" + sprach[1] : ""));
   }
 })();
 (function () {
