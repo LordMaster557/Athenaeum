@@ -623,6 +623,22 @@ button:focus-visible,.navitem:focus-visible,input:focus-visible,select:focus-vis
   </div>
 </div>
 <script>
+// Globale Token-Helfer: bewusst ausserhalb der IIFEs, damit sie ueberall
+// sichtbar sind (Scope-Fehler 21.12.: athenaeumTokenParam war IIFE-lokal).
+var athenaeumMemoToken = "";
+function athenaeumTokenHolen() {
+  try { const t = localStorage.getItem("athenaeum_token"); if (t) return t; } catch (e) {}
+  return athenaeumMemoToken;
+}
+function athenaeumTokenLegen(t) {
+  athenaeumMemoToken = t;
+  try { localStorage.setItem("athenaeum_token", t); } catch (e) {}
+}
+function athenaeumTokenParam() {
+  const t = athenaeumTokenHolen();
+  return t ? "?token=" + encodeURIComponent(t) : "";
+}
+</script><script>
 // Als Top-Level-Seite (Custom-Protocol, ohne Shell-iframe) kommen die
 // Nachricht-Bridges direkt hier an: Tauri-IPC nutzen, sonst Browser-Fallback.
 window.addEventListener('message', function (ev) {
