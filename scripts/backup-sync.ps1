@@ -1,4 +1,4 @@
-﻿# Athenaeum-Sicherung: holt die Config vom Server, laedt das Archiv, prueft den
+# Athenaeum-Sicherung: holt die Config vom Server, laedt das Archiv, prueft den
 # Hash, verschluesselt optional und schneidet alte Sicherungen nach der
 # Aufbewahrungszahl weg. Aufruf (normaler PowerShell-Modus genuegt):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\backup-sync.ps1
@@ -21,7 +21,9 @@ $pfad_toml = Join-Path $hier "backup.toml"
 if (Test-Path $pfad_toml) { $konfig_text = Get-Content $pfad_toml -Raw }
 $server = $env:ATHENAEUM_SERVER
 if (-not $server) { $server = Wert-Aus-Toml $konfig_text "server_url" }
-if (-not $server) { $server = "http://192.0.2.10:8420" }
+$local = Join-Path $PSScriptRoot "athenaeum-pi.local.ps1"
+if (Test-Path $local) { . $local }
+if (-not $server) { $server = if ($PiServerUrl) { $PiServerUrl } else { "http://PI-HOST:8420" } }
 
 $cfg = Invoke-RestMethod -Uri "$server/api/config/backup" -TimeoutSec 30
 if (-not $cfg.zeit) { throw "Server lieferte keine Backup-Config" }

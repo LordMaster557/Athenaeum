@@ -1,4 +1,4 @@
-﻿# Athenaeum-Wiederherstellung: prueft den Hash, entschluesselt die Sicherung
+# Athenaeum-Wiederherstellung: prueft den Hash, entschluesselt die Sicherung
 # (falls .enc) und entpackt sie in ein gewaehltes Ziel – bewusst erst dorthin,
 # nie ueber die lebende Bibliothek hinweg (logische Kette, siehe Konfiguration).
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\backup-restore.ps1 `
@@ -48,7 +48,9 @@ if ($vershluesselt -and [string]::IsNullOrWhiteSpace($Passwort)) {
             if (-not $server -and $konfig_text -match "(?m)^\s*server_url\s*=\s*(.+?)\s*$") {
                 $server = $Matches[1].Trim().Trim('"')
             }
-            if (-not $server) { $server = "http://192.0.2.10:8420" }
+            $local = Join-Path $PSScriptRoot "athenaeum-pi.local.ps1"
+if (Test-Path $local) { . $local }
+if (-not $server) { $server = if ($PiServerUrl) { $PiServerUrl } else { "http://PI-HOST:8420" } }
             $blob = [System.IO.File]::ReadAllBytes($master_pfad)
             $klar = [System.Security.Cryptography.ProtectedData]::Unprotect($blob, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
             $master = [System.Text.Encoding]::UTF8.GetString($klar)

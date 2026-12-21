@@ -1,3 +1,5 @@
 /target
 /daten
 /eingang
+# Lokale Pi-Ansprache (persoenliche Daten) gehoert nicht ins Repo
+scripts/athenaeum-pi.local.ps1

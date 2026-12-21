@@ -1,4 +1,4 @@
-﻿# Athenaeum-Migrations-Buendel EXPORT: holt das Server-Archiv (Daten-Ordner
+# Athenaeum-Migrations-Buendel EXPORT: holt das Server-Archiv (Daten-Ordner
 # inklusive Bibliothek und Config, plus Mail-Ablage) und legt es als ein
 # einmaliges, mit dem Mitgebrachten-Passwort verschluesseltes Buendel ab.
 # Das Passwort wird nirgends gespeichert: es kommt nur hier zum Einsatz.
@@ -21,7 +21,9 @@ function Wert-Aus-Toml([string]$text, [string]$schluessel) {
     return $null
 }
 if (-not $ServerUrl) { $ServerUrl = Wert-Aus-Toml $konfig_text "server_url" }
-if (-not $ServerUrl) { $ServerUrl = "http://192.0.2.10:8420" }
+$local = Join-Path $PSScriptRoot "athenaeum-pi.local.ps1"
+if (Test-Path $local) { . $local }
+if (-not $ServerUrl) { $ServerUrl = if ($PiServerUrl) { $PiServerUrl } else { "http://PI-HOST:8420" } }
 
 if ([string]::IsNullOrWhiteSpace($Passwort)) {
     $secure = Read-Host "Passwort fuer den Buendel" -AsSecureString

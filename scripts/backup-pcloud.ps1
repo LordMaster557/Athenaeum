@@ -1,4 +1,4 @@
-﻿# Athenaeum-Backup: holt den Datenordner vom Pi und spiegelt ihn nach P:\Athenaeum_Backup.
+# Athenaeum-Backup: holt den Datenordner vom Pi und spiegelt ihn nach P:\Athenaeum_Backup.
 #
 # P:\ ist das pCloud-Drive (vom PC und Jellyfin automatisch gemountet); die pCloud-App
 # auf den Mobilgeräten übernimmt von dort den Abgleich in die Cloud.
@@ -11,8 +11,10 @@
 # bleiben weg: beides ist Rekonstruktion aus DB bzw. Archiv bzw. leer.
 
 $ErrorActionPreference = "Stop"
-$pi        = "user@192.0.2.10"
-$schluessel = "$env:USERPROFILE\.ssh\athenaeum_pi"
+$piLocal = Join-Path $PSScriptRoot "athenaeum-pi.local.ps1"
+if (Test-Path $piLocal) { . $piLocal }
+$pi = if ($PiUser -and $PiHost) { "$PiUser@$PiHost" } else { "USER@PI-HOST" }
+$schluessel = if ($PiKeyPath) { $PiKeyPath } else { "$env:USERPROFILE\.ssh\ID_ED25519" }
 # Ziel und Log kommen aus backup.toml (Plan-Skript setzt die Zeitpläne);
 # ohne Config gelten die bisherigen Standards.
 $hier        = Split-Path -Parent $MyInvocation.MyCommand.Path
