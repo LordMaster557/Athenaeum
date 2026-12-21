@@ -2,7 +2,7 @@
 // setzen, entsperren (mit Migration auf gcm2) und aendern.
 use athenaeum_core::Config;
 use super::Geteilter;
-use super::lokal_wert_setzen;
+use crate::config::lokal_wert_setzen;
 use crate::krypto::{gcm_verschluesseln, hex_bytes, master_entbruellen, master_material_neu, master_tafel, unhex_bytes};
 use axum::{extract::State, Json};
 use serde_json::{json, Value};
