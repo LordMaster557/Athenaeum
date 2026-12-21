@@ -514,7 +514,7 @@ async fn tag_umbenennen(
         Some(n) if !n.trim().is_empty() => n.trim().to_string(),
         _ => return Json(json!({ "fehler": "name fehlt" })),
     };
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let doppelt: bool = conn
         .query_row(
             "SELECT 1 FROM tag WHERE name = ?1 AND id <> ?2",
@@ -549,7 +549,7 @@ async fn tag_merge(
     if target == id {
         return Json(json!({ "fehler": "Ziel und Quelle sind identisch" }));
     }
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let quelle_da: bool = conn
         .query_row("SELECT 1 FROM tag WHERE id = ?1", [id], |_| Ok(true))
         .unwrap_or(false);
@@ -584,7 +584,7 @@ async fn typ_anlegen(
         Some(n) if !n.trim().is_empty() => n.trim().to_string(),
         _ => return Json(json!({ "fehler": "name fehlt" })),
     };
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let vorhanden: bool = conn
         .query_row("SELECT 1 FROM dokument_typ WHERE name = ?1", [&name], |_| Ok(true))
         .unwrap_or(false);
@@ -607,7 +607,7 @@ async fn typ_umbenennen(
         Some(n) if !n.trim().is_empty() => n.trim().to_string(),
         _ => return Json(json!({ "fehler": "name fehlt" })),
     };
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let doppelt: bool = conn
         .query_row(
             "SELECT 1 FROM dokument_typ WHERE name = ?1 AND id <> ?2",
@@ -631,7 +631,7 @@ async fn typ_umbenennen(
 
 /// Typ löschen: zugeordnete Dokumente verlieren den Typ, bleiben aber erhalten.
 async fn typ_loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let betroffen = dokumente_mit_typ(&conn, id);
     conn.execute("UPDATE dokument SET typ_id = NULL WHERE typ_id = ?1", [id])
         .ok();
@@ -648,7 +648,7 @@ async fn typ_loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> 
 
 /// Bereich löschen: Zuordnungen fallen weg (Dokumente bleiben erhalten).
 async fn tag_loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let betroffen = dokumente_mit_tag(&conn, id);
     conn.execute("DELETE FROM dokument_tag WHERE tag_id = ?1", [id])
         .ok();
@@ -715,7 +715,7 @@ fn vorschlag_schreiben(
                 .unwrap_or_default()
         })
         .unwrap_or_default();
-    if gleiche_begruendung.iter().any(|g| *g == grund) {
+    if gleiche_begruendung.contains(&grund) {
         return false;
     }
     let typ_id: Option<i64> = typ_name.as_deref().and_then(|n| {
@@ -783,7 +783,7 @@ async fn vorschlaege_bestand(State(zustand): State<Geteilter>) -> Json<Value> {
         )
     };
     let zeilen: Vec<(i64, String, Option<String>)> = {
-        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
         let mut stmt = match conn.prepare(
             "SELECT d.id, d.titel, d.inhalt FROM dokument d
              WHERE d.typ_id IS NULL
@@ -802,7 +802,7 @@ async fn vorschlaege_bestand(State(zustand): State<Geteilter>) -> Json<Value> {
         let inhalt = inhalt.unwrap_or_default();
         let ki_antwort =
             ki::erkennung(&titel, &inhalt, &cfg, &typ_namen, &bereich_namen).await;
-        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
         match ki_antwort {
             Some(antwort) => {
                 let grund = if antwort.stichworte.is_empty() {
@@ -871,7 +871,7 @@ async fn vorschlaege_liste(State(zustand): State<Geteilter>) -> Json<Value> {
 
 /// Vorschlag annehmen: Typ setzen und Bereiche an das Dokument anhängen.
 async fn vorschlag_annehmen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let zeile: Option<(Option<i64>, String, i64, String, String)> = conn
         .query_row(
             "SELECT typ_id, tag_ids, dokument_id, begruendung, stichworte
@@ -957,7 +957,7 @@ async fn ki_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String, titel:
         println!("KI: keine verwertbare Antwort für Dokument {dokument_id}");
         return;
     };
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let grund = if antwort.stichworte.is_empty() {
         "KI-Vorschlag".to_string()
     } else {
@@ -1099,15 +1099,16 @@ async fn scan_ausfuehren(
         .await
         .map_err(|_| "Scan-Zeitüberschreitung (120s)".to_string())?
         .map_err(|e| format!("scanimage-Prozessfehler: {e}"))?;
-    let stderr = kind
-        .stderr
-        .take()
-        .map(|mut s| {
+    // stderr des tokio-Prozesses ist async – vorher war das Lesen nie
+    // verdrahtet (Clippy-Paket 3); jetzt wird der Future sauber geawaitet.
+    let stderr = match kind.stderr.take() {
+        Some(mut s) => {
             let mut buf = String::new();
-            let _ = s.read_to_string(&mut buf);
+            let _ = s.read_to_string(&mut buf).await;
             buf
-        })
-        .unwrap_or_default();
+        }
+        None => String::new(),
+    };
     if !status.success() {
         let _ = std::fs::remove_file(datei);
         use std::io::Write;
@@ -1159,7 +1160,7 @@ async fn titel_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String) {
     let Some(titel) = titel.or_else(|| ki::titel_aus_text(&inhalt)) else {
         return;
     };
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     conn.execute(
         "UPDATE dokument SET titel = ?1 WHERE id = ?2",
         rusqlite::params![titel, dokument_id],
@@ -1170,7 +1171,7 @@ async fn titel_aufgabe(zustand: Geteilter, dokument_id: i64, inhalt: String) {
 
 /// Vorschlag ablehnen.
 async fn vorschlag_ablehnen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     conn.execute("UPDATE vorschlaege SET status = 'abgelehnt' WHERE id = ?1", [id])
         .ok();
     Json(json!({ "ok": true }))
@@ -1178,7 +1179,9 @@ async fn vorschlag_ablehnen(State(zustand): State<Geteilter>, Path(id): Path<i64
 
 /// Upload: ein File-Feld „datei" (Multipart-Formular).
 async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> Json<Value> {
-    while let Some(feld) = multipart.next_field().await.unwrap_or(None) {
+    // Upload nimmt bewusst nur das erste Dateifeld an: der Kuerper
+    // returned immer, ein zweiter Durchlauf war nie moeglich (Clippy-Paket 3).
+    if let Some(feld) = multipart.next_field().await.unwrap_or(None) {
         let name = feld
             .file_name()
             .map(|s| s.to_string())
@@ -1187,9 +1190,9 @@ async fn upload(State(zustand): State<Geteilter>, mut multipart: Multipart) -> J
             Ok(b) => b,
             Err(e) => return Json(json!({ "fehler": format!("Datei kann nicht gelesen werden: {e}") })),
         };
-        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
         return match ingest::ingest(
-            &mut conn,
+            &conn,
             &zustand.konfig.data_dir,
             &zustand.konfig.ocr.tesseract,
             &zustand.konfig.ocr.sprachen,
@@ -1252,7 +1255,7 @@ async fn tag_anlegen(State(zustand): State<Geteilter>, Json(felder): Json<Value>
         Some(n) if !n.trim().is_empty() => n.trim().to_string(),
         _ => return Json(json!({ "fehler": "name fehlt" })),
     };
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     conn.execute("INSERT OR IGNORE INTO tag (name) VALUES (?1)", [&name])
         .ok();
     let id: i64 = conn
@@ -1337,7 +1340,7 @@ async fn dokument_aidern(
     Path(id): Path<i64>,
     Json(felder): Json<Value>,
 ) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(titel) = felder.get("titel").and_then(|v| v.as_str()) {
         conn.execute("UPDATE dokument SET titel = ?1 WHERE id = ?2", rusqlite::params![titel, id])
             .ok();
@@ -1619,7 +1622,7 @@ async fn vorschau_png(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> 
 
 /// Dokument löschen: Zeile aus der DB und Datei im Archiv entfernen.
 async fn loeschen(State(zustand): State<Geteilter>, Path(id): Path<i64>) -> Json<Value> {
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let pfad: Option<String> = conn
         .query_row("SELECT archiv_pfad FROM dokument WHERE id = ?1", [id], |r| r.get(0))
         .ok();
@@ -2242,7 +2245,7 @@ async fn config_backup_holen(State(zustand): State<Geteilter>) -> Json<Value> {
     if let Ok(text) = std::fs::read_to_string(&pfad) {
         if let Ok(wert) = toml::from_str::<toml::Value>(&text) {
             if let Some(tabelle) = wert.as_table().and_then(|t| t.get("backup")) {
-                let zeile = |schluessel: &str| {
+                let _zeile = |schluessel: &str| {
                     tabelle.get(schluessel).and_then(|v| v.as_str()).unwrap_or("").to_string()
                 };
                 if let Some(z) = tabelle.get("zeit").and_then(|v| v.as_str()) {
@@ -2384,7 +2387,7 @@ fn hex_bytes(bytes: &[u8]) -> String {
 }
 
 fn unhex_bytes(text: &str) -> Option<Vec<u8>> {
-    if text.len() % 2 != 0 {
+    if !text.len().is_multiple_of(2) {
         return None;
     }
     (0..text.len())
@@ -2410,7 +2413,7 @@ fn master_material(master: &str, salt: &[u8]) -> ([u8; 32], [u8; 32]) {
             let naechster = mi.clone().finalize().into_bytes();
             mi = ma.clone();
             mi.update(&naechster);
-            let mut u2: [u8; 32] = naechster.into();
+            let u2: [u8; 32] = naechster.into();
             for i in 0..32 {
                 t[i] ^= u2[i];
             }
@@ -2578,12 +2581,15 @@ async fn auth_check(
 }
 
 /// CBC-Verschluesselung mit PKCS7-Fuellung (Block fuer Block ueber AES-256).
+// Legacy-Schreibpfad: bleibt fuer die Migrationstests und die Doku des
+// Legacy-Schemas stehen; live schreibt nur noch gcm_verschluesseln.
+#[allow(dead_code)]
 fn cbc_verschluesseln(key: &[u8; 32], iv: &[u8; 16], daten: &[u8]) -> Vec<u8> {
     use aes::cipher::{BlockEncrypt, KeyInit};
     let chiffre = aes::Aes256::new_from_slice(key).unwrap();
     let mut padded = daten.to_vec();
     let nachfuellung = 16 - (padded.len() % 16);
-    padded.extend(std::iter::repeat(nachfuellung as u8).take(nachfuellung));
+    padded.extend(std::iter::repeat_n(nachfuellung as u8, nachfuellung));
     let mut vorher: [u8; 16] = *iv;
     let mut aus = Vec::with_capacity(padded.len());
     for block in padded.chunks(16) {
@@ -2603,7 +2609,7 @@ fn cbc_verschluesseln(key: &[u8; 32], iv: &[u8; 16], daten: &[u8]) -> Vec<u8> {
 
 fn cbc_entschluesseln(key: &[u8; 32], iv: &[u8; 16], daten: &[u8]) -> Option<Vec<u8>> {
     use aes::cipher::{BlockDecrypt, KeyInit};
-    if daten.is_empty() || daten.len() % 16 != 0 {
+    if daten.is_empty() || !daten.len().is_multiple_of(16) {
         return None;
     }
     let chiffre = aes::Aes256::new_from_slice(key).unwrap();
@@ -2944,9 +2950,9 @@ fn pdf_neuer_name(titel: &str, zusatz: &str) -> String {
 
 /// Bytes als neues Dokument in die Pipeline geben; liefert die neue ID.
 fn pdf_ingest_neu(zustand: &Geteilter, name: &str, bytes: &[u8]) -> Result<i64, String> {
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     match ingest::ingest(
-        &mut conn,
+        &conn,
         &zustand.konfig.data_dir,
         &zustand.konfig.ocr.tesseract,
         &zustand.konfig.ocr.sprachen,
@@ -3079,7 +3085,7 @@ fn md_esc(text: &str) -> String {
 }
 
 fn md_inline(text: &str) -> String {
-    let mut gesichert = md_esc(text);
+    let gesichert = md_esc(text);
     // **fett** und `code` – Reihenfolge egal, die Marker ueberlappen sich nicht.
     let mut ergebnis = String::new();
     let mut rest = gesichert.as_str();
@@ -3205,7 +3211,7 @@ fn md_zu_html(md: &str) -> String {
                 aus.push_str("<ul>");
                 in_ul = true;
             }
-            let inhalt = if t.starts_with("- ") { &t[2..] } else { &t[2..] };
+            let inhalt = t.split_at(2).1;
             aus.push_str(&format!("<li>{}</li>", md_inline(inhalt)));
             continue;
         }
@@ -3457,7 +3463,7 @@ async fn mail_ordner_setzen(State(zustand): State<Geteilter>, Json(felder): Json
     if konto.is_empty() {
         return Json(json!({ "fehler": "konto fehlt" }));
     }
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let _ = conn.execute("DELETE FROM mail_ordner WHERE konto = ?1", rusqlite::params![konto]);
     for o in &ordner {
         let _ = conn.execute(
@@ -3476,7 +3482,7 @@ async fn mail_addy_setzen(State(zustand): State<Geteilter>, Json(felder): Json<V
     if konto.is_empty() || addy.is_empty() {
         return Json(json!({ "fehler": "konto und addy werden gebraucht" }));
     }
-    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
     let aktualisiert = conn
         .execute(
             "UPDATE dokument SET mail_addy = ?1 WHERE mail_konto = ?2 AND mail_addy = ''",
@@ -3511,7 +3517,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
     // Geschwister-Dokumente desselben Kontos mitziehen, solange leer: die
     // Adress-Nachlage gilt dem Konto, nicht der einzelnen Mail.
     {
-        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
         if !addy_wert.is_empty() {
             let _ = conn.execute(
                 "UPDATE dokument SET mail_addy = ?1 WHERE mail_konto = ?2 AND mail_addy = ''",
@@ -3539,9 +3545,9 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                 ));
                 let bytes = text.clone().into_bytes();
                 let ergebnis = {
-                    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+                    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
                     ingest::ingest(
-                        &mut conn,
+                        &conn,
                         &zustand.konfig.data_dir,
                         &zustand.konfig.ocr.tesseract,
                         &zustand.konfig.ocr.sprachen,
@@ -3554,7 +3560,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                     // Kennzeichnung auch bei Duplikaten, aber nur solange die
                     // Adresse leer ist: Altimporte dürfen später nachziehen,
                     // eine gepflegte Zuordnung wird nie überschrieben.
-                    let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    let conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                     kennzeichnen(&conn, e.id);
                     if !e.duplikat {
                         mail_datei_ablegen(&conn, &mail_wurzel(&zustand.konfig), e.id, &konto_wert, &addy_wert, &ordner_wert, &e.titel);
@@ -3572,9 +3578,9 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
         };
         let sicher = mail::dateiname_sicher(&anhang.name);
         let ergebnis = {
-            let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+            let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
             ingest::ingest(
-                &mut conn,
+                &conn,
                 &zustand.konfig.data_dir,
                 &zustand.konfig.ocr.tesseract,
                 &zustand.konfig.ocr.sprachen,
@@ -3587,7 +3593,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
                 ids.push(e.id);
                 // Ein Lock für alle Updates unten; Kennzeichnung greift auch
                 // bei Duplikaten, aber nur wenn die Adresse noch leer ist.
-                let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                let conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                 kennzeichnen(&conn, e.id);
                 if !e.duplikat {
                     if let Some(text) = &u.mailtext {
@@ -3618,7 +3624,7 @@ async fn mail_uebernehmen(State(zustand): State<Geteilter>, Json(u): Json<Uebern
         }
     }
     {
-        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
         let _ = mail::merke_dokumente(&conn, "thunderbird", &u.quote, &ids);
     }
     println!("Mail-Übernahme (Thunderbird): Quote {} -> {} Dokumente", u.quote, ids.len());
@@ -3647,9 +3653,9 @@ async fn mail_lauf(
     let mut pro_quote: HashMap<String, Vec<i64>> = HashMap::new();
     for fund in funde {
         let ergebnis = {
-            let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+            let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
             ingest::ingest(
-                &mut conn,
+                &conn,
                 &zustand.konfig.data_dir,
                 &zustand.konfig.ocr.tesseract,
                 &zustand.konfig.ocr.sprachen,
@@ -3664,7 +3670,7 @@ async fn mail_lauf(
                     // Mailtext als Volltext mitführen: Durchsuchbarkeit und
                     // KI-Vorschläge sollen den Mail-Kontext kennen.
                     if !fund.mailtext.is_empty() {
-                        let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                        let conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                         let _ = conn.execute(
                             "UPDATE dokument SET inhalt = ?1 WHERE id = ?2",
                             rusqlite::params![
@@ -3673,7 +3679,7 @@ async fn mail_lauf(
                             ],
                         );
                     }
-                    let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                    let conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                     // Herkunft und Konto fürs Nachsortieren in der Navigation.
                     let _ = conn.execute(
                         "UPDATE dokument SET herkunft = 'mail', mail_konto = ?1, mail_ordner = ?2, mail_quote = ?3, mail_addy = ''
@@ -3701,7 +3707,7 @@ async fn mail_lauf(
         }
     }
     {
-        let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
         for (quote, ids) in &pro_quote {
             let _ = mail::merke_dokumente(&conn, &cfg.ordner, quote, ids);
         }
@@ -3801,9 +3807,9 @@ async fn watch_task(zustand: Geteilter) {
                     .unwrap_or_else(|| "unbenannt".into());
 
                 let ergebnis = {
-                    let mut conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
+                    let conn = zustand.db.lock().unwrap_or_else(|e| e.into_inner());
                     ingest::ingest(
-                        &mut conn,
+                        &conn,
                         &zustand.konfig.data_dir,
                         &zustand.konfig.ocr.tesseract,
                         &zustand.konfig.ocr.sprachen,
@@ -3814,7 +3820,7 @@ async fn watch_task(zustand: Geteilter) {
                 match ergebnis {
                     Ok(e) => {
                         if !e.duplikat {
-                            let mut conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
+                            let conn = zustand.db.lock().unwrap_or_else(|p| p.into_inner());
                             struktur_verschieben(&zustand, &conn, &[e.id]);
                             vorschlag_anlegen(&conn, &zustand.regeln, e.id, &e.text, &e.titel);
                             if zustand.konfig.ai.aktiv {

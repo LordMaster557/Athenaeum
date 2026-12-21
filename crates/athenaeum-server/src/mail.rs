@@ -221,10 +221,15 @@ pub async fn abrufen(
     // TLS-Kontext: Web-of-Trust-Wurzeln, rustls – kein OpenSSL.
     let mut roots = tokio_rustls::rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let tls_provider = {
+        // ring bleibt der Default-Provider; die Deprecated-Notiz betrifft
+        // Post-Quantum-Algorithmen – fuer den Heim-LAN-Mailabruf acceptieren
+        // wir das bewusst (Feedback-Paket 3, dokumentiert in STAND.md).
+        #[allow(deprecated)]
+        tokio_rustls::rustls::crypto::ring::default_provider()
+    };
     let tls_konfig = Arc::new(
-        tokio_rustls::rustls::ClientConfig::builder_with_provider(Arc::new(
-            tokio_rustls::rustls::crypto::ring::default_provider(),
-        ))
+        tokio_rustls::rustls::ClientConfig::builder_with_provider(Arc::new(tls_provider))
         .with_safe_default_protocol_versions()
         .map_err(|e| anyhow!("TLS-Protokoll-Versionen: {e}"))?
         .with_root_certificates(roots)

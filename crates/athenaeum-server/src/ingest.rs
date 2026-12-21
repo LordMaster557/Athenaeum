@@ -31,9 +31,8 @@ pub fn ingest(
     let hash = format!("{:x}", hasher.finalize());
 
     // 2. Duplikat? Dann altes Dokument zurückgeben, nichts schreiben.
-    if let Some(id) = conn
+    if let Ok(id) = conn
         .query_row("SELECT id FROM dokument WHERE sha256 = ?1", [&hash], |r| r.get(0))
-        .ok()
     {
         return Ok(IngestErgebnis {
             id,

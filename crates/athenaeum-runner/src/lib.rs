@@ -363,7 +363,7 @@ pub fn alle_mails_lesen(imap_wurzel: &Path) -> anyhow::Result<Vec<RunnerFund>> {
         for (name, pfad) in dateien {
             let bytes = std::fs::read(&pfad)?;
             for teil in mbox_teile(&bytes) {
-                let Ok(parsed) = mailparse::parse_mail(&teil) else { continue };
+                let Ok(parsed) = mailparse::parse_mail(teil) else { continue };
                 let betreff_roh = header(&parsed, "subject");
                 let datum = header(&parsed, "date");
                 let quote = header(&parsed, "message-id");

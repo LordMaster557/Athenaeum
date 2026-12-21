@@ -114,6 +114,7 @@ impl Default for ScanConfig {
 /// bereiche = ["Wohnung"]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
+#[derive(Default)]
 pub struct RegelConfig {
     /// Trefferwörter (werden gegen kleingeschriebenen Text geprüft,wortanfangs-bewusst).
     pub schluesselwoerter: Vec<String>,
@@ -123,15 +124,7 @@ pub struct RegelConfig {
     pub bereiche: Vec<String>,
 }
 
-impl Default for RegelConfig {
-    fn default() -> Self {
-        Self {
-            schluesselwoerter: Vec::new(),
-            typ: None,
-            bereiche: Vec::new(),
-        }
-    }
-}
+
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
