@@ -49,7 +49,19 @@ pub async fn auth_check(
         .split('&')
         .filter_map(|paar| paar.strip_prefix("token="))
         .any(|s| s == token);
-    if header_ok || query_ok {
+    // Cookie als dritte Quelle: <img>-Tags koennen keine Header mitschicken,
+    // bekommen das Token aber als Cookie (UI setzt es beim Entsperren).
+    let cookie_ok = req
+        .headers()
+        .get("cookie")
+        .and_then(|v| v.to_str().ok())
+        .map(|c| {
+            c.split(';')
+                .filter_map(|z| z.trim().strip_prefix("athenaeum_token="))
+                .any(|v| crate::krypto::mac_gleich(v.as_bytes(), token.as_bytes()))
+        })
+        .unwrap_or(false);
+    if header_ok || query_ok || cookie_ok {
         next.run(req).await
     } else {
         axum::response::IntoResponse::into_response((

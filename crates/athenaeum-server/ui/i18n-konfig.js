@@ -6,9 +6,12 @@
 // Feedback-Paket 1 (Token-Auth): Token aus ?token= uebernehmen, beim ersten
 // Zugriff einmal fragen und beim Fetch als Header X-Athenaeum-Token mitsenden.
 (function () {
-  const treffer = location.search.match(/[?&]token=([^&]+)/);
+  function athenaeumCookieSetzen(t) {
+  try { document.cookie = "athenaeum_token=" + t + "; path=/"; } catch (e) {}
+}
+const treffer = location.search.match(/[?&]token=([^&]+)/);
   if (treffer) {
-    try { localStorage.setItem("athenaeum_token", treffer[1]); } catch (e) {}
+    try { localStorage.setItem("athenaeum_token", treffer[1]); athenaeumCookieSetzen(treffer[1]); } catch (e) {}
     history.replaceState(null, "", location.pathname);
   }
 })();
@@ -18,7 +21,7 @@
     init = init || {};
     const headers = new Headers(init.headers || {});
     let token = "";
-    try { token = localStorage.getItem("athenaeum_token") || ""; } catch (e) {}
+    try { token = localStorage.getItem("athenaeum_token") || ""; if (token) athenaeumCookieSetzen(token); } catch (e) {}
     if (token) headers.set("X-Athenaeum-Token", token);
     init.headers = headers;
     return originalFetch(input, init).then(function (res) {
@@ -26,7 +29,7 @@
         sessionStorage.setItem("athenaeum_token_gefragt", "1");
         const eingegeben = prompt("Athenaeum-Token (steht in der Server-Config, api_token):");
         if (eingegeben) {
-          try { localStorage.setItem("athenaeum_token", eingegeben.trim()); } catch (e) {}
+          try { localStorage.setItem("athenaeum_token", eingegeben.trim()); athenaeumCookieSetzen(eingegeben.trim()); } catch (e) {}
           sessionStorage.removeItem("athenaeum_token_gefragt");
           return window.fetch(input, init);
         }
