@@ -810,9 +810,13 @@ fn main() {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "neu-laden" => {
                 if let Some(w) = app.get_webview_window("main") {
+                    // Auch per Menue tokenisiert navigieren (Feedback-Paket 1):
+                    // sonst laeuft die Ramme nach dem Neuladen ohne Token.
                     let js = format!(
                         "var r=document.getElementById('ramme');if(r)r.src='{}';",
-                        server_url().replace('\\', "\\\\").replace('\'', "\\'")
+                        url_mit_token(&server_url())
+                            .replace('\\', "\\\\")
+                            .replace('\'', "\\'")
                     );
                     let _ = w.eval(js);
                 }
