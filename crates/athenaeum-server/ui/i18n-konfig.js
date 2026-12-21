@@ -6,12 +6,24 @@
 // Feedback-Paket 1 (Token-Auth): Token aus ?token= uebernehmen, beim ersten
 // Zugriff einmal fragen und beim Fetch als Header X-Athenaeum-Token mitsenden.
 (function () {
-  function athenaeumCookieSetzen(t) {
+  // In-Memory-Fallback: Chromium sperrt localStorage in Third-Party-iframe
+// s (App-iframe gegenueber tauri.localhost). Das Token aus dem URL-Parameter
+// bleibt damit auch dort nutzbar.
+var athenaeumMemoToken = "";
+function athenaeumTokenHolen() {
+  try { const t = localStorage.getItem("athenaeum_token"); if (t) return t; } catch (e) {}
+  return athenaeumMemoToken;
+}
+function athenaeumTokenLegen(t) {
+  athenaeumMemoToken = t;
+  try { localStorage.setItem("athenaeum_token", t); } catch (e) {}
+}
+function athenaeumCookieSetzen(t) {
   try { document.cookie = "athenaeum_token=" + t + "; path=/"; } catch (e) {}
 }
 const treffer = location.search.match(/[?&]token=([^&]+)/);
   if (treffer) {
-    try { localStorage.setItem("athenaeum_token", treffer[1]); athenaeumCookieSetzen(treffer[1]); } catch (e) {}
+    try { athenaeumTokenLegen(treffer[1]); athenaeumCookieSetzen(treffer[1]); } catch (e) {}
     history.replaceState(null, "", location.pathname);
   }
 })();
@@ -21,7 +33,7 @@ const treffer = location.search.match(/[?&]token=([^&]+)/);
     init = init || {};
     const headers = new Headers(init.headers || {});
     let token = "";
-    try { token = localStorage.getItem("athenaeum_token") || ""; if (token) athenaeumCookieSetzen(token); } catch (e) {}
+    try { token = athenaeumTokenHolen(); if (token) athenaeumCookieSetzen(token); } catch (e) {}
     if (token) headers.set("X-Athenaeum-Token", token);
     init.headers = headers;
     return originalFetch(input, init).then(function (res) {
@@ -29,7 +41,7 @@ const treffer = location.search.match(/[?&]token=([^&]+)/);
         sessionStorage.setItem("athenaeum_token_gefragt", "1");
         const eingegeben = prompt("Athenaeum-Token (steht in der Server-Config, api_token):");
         if (eingegeben) {
-          try { localStorage.setItem("athenaeum_token", eingegeben.trim()); athenaeumCookieSetzen(eingegeben.trim()); } catch (e) {}
+          try { athenaeumTokenLegen(eingegeben.trim()); athenaeumCookieSetzen(eingegeben.trim()); } catch (e) {}
           sessionStorage.removeItem("athenaeum_token_gefragt");
           return window.fetch(input, init);
         }
