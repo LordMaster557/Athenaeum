@@ -44,7 +44,7 @@ Athenaeum ships one calm house look – glass-dark surfaces with gold accents �
 
 |  Start – library and mail bar  |  App with docs and help  |
 |:---:|:---:|
-| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-1.png) |
+| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-Dokus.png) |
 
 |  App with LLM suggestions  |  The owl on the column  |
 |:---:|:---:|

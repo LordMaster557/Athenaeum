@@ -42,7 +42,7 @@ Athenaeum は一つの静かな外観を持ちます – 暗いガラス表面�
 
 |  スタート – ライブラリとメールバー  |  アプリとドキュメント、ヘルプ  |
 |:---:|:---:|
-| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-1.png) |
+| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-Dokus.png) |
 
 |  LLM 提案付きアプリ  |  柱のフクロウ  |
 |:---:|:---:|

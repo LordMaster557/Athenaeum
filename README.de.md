@@ -42,7 +42,7 @@ Athenaeum hat einen ruhigen Haus-Look – glass-dunkle Flächen mit Gold-Akzente
 
 |  Start – Bibliothek und Mail-Leiste  |  App mit Dokus und Hilfe  |
 |:---:|:---:|
-| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-1.png) |
+| ![Start](Screenshots/Athenaeum-Web-GUI.png) | ![App](Screenshots/Athenaeum-App-Dokus.png) |
 
 |  App mit LLM-Vorschlägen  |  Die Eule auf der Säule  |
 |:---:|:---:|
